@@ -13,7 +13,7 @@
   <header class="topbar">
     <div class="appbar">
       <a class="brand" href="index.html" title="Orbis Lens home">Orbis Lens</a>
-      <nav class="modules" aria-label="Modules"><a class="mod" href="rta.html">RTA</a><a class="mod" href="arena.html">Arena</a><a class="mod" href="gear.html">Gear</a><a class="mod" href="guild.html">Guild War</a><a class="mod" href="pve.html">PvE</a><a class="mod active" href="summon.html" aria-current="page">Summon</a><a class="mod" href="live.html">Live</a></nav>
+      <nav class="modules" aria-label="Modules"><span class="modgroup" role="group" aria-label="PvP"><span class="modgroup-k">PvP</span><a class="mod" href="rta.html">RTA</a><a class="mod" href="arena.html">Arena</a><a class="mod" href="guild.html">Guild War</a></span><span class="modgroup" role="group" aria-label="PvE"><span class="modgroup-k">PvE</span><a class="mod" href="pve.html">PvE</a></span><span class="modgroup" role="group" aria-label="Both"><span class="modgroup-k">Both</span><a class="mod" href="gear.html">Gear</a><a class="mod active" href="summon.html" aria-current="page">Summon</a><a class="mod" href="live.html">Live</a></span></nav>
     </div>
   </header>
 
@@ -42,6 +42,15 @@
       <div id="sm-plan"></div>
     </div>
 
+    <div class="card wide" id="sel-card">
+      <h3>Selector ticket <small class="hint">(which hero to take)</small></h3>
+      <p class="hint">Add every hero the selector offers. The app ranks them by what it knows on this PC: top players' games, your RTA matches, arena fights, PvE setups, your notes and your roster. Every reason says where it comes from.</p>
+      <div class="sm-form"><label>Add a hero <input id="sel-hero" list="sel-all" autocomplete="off" placeholder="Hero name" /></label><button id="sel-add" class="btn">Add</button>
+        <label>Best for <select id="sel-focus"></select></label><span class="spacer"></span><button id="sel-clear" class="btn">Clear the list</button></div>
+      <div id="sel-out"></div>
+      <datalist id="sel-all"></datalist>
+    </div>
+
     <div class="card wide">
       <h3>Rates <span id="sm-rates-src"></span></h3>
       <div id="sm-rates"></div>
@@ -66,5 +75,7 @@
   <script src="js/sources/all-heroes.js"></script>
   <script src="js/summon.js"></script>
   <script src="js/summon-app.js"></script>
+  <script src="js/selector.js"></script>
+  <script src="js/selector-app.js"></script>
 </body>
 </html>

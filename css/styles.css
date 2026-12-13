@@ -332,7 +332,10 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
 /* -------- Orbis Lens: app bar (brand + module switcher) -------- */
 .appbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .brand { font-size: 18px; font-weight: 700; color: var(--accent); text-decoration: none; letter-spacing: .4px; }
-.modules { display: flex; gap: 4px; flex-wrap: wrap; }
+.modules { display: flex; gap: 4px 14px; flex-wrap: wrap; align-items: center; }
+/* the modules in two groups, PvP and PvE, plus the ones for both (#139) */
+.modgroup { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.modgroup-k { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
 .mod { padding: 5px 12px; border-radius: 16px; color: var(--muted); text-decoration: none; border: 1px solid var(--line); font-size: 13px; }
 .mod:hover { color: var(--text); border-color: var(--accent); }
 .mod.active { color: #1a1406; background: var(--accent); border-color: var(--accent); font-weight: 600; }
@@ -341,7 +344,8 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
 .home-hero { text-align: center; padding: 28px 8px 10px; }
 .home-hero h2 { font-size: 26px; color: var(--accent); margin-bottom: 6px; }
 .home-hero p { color: var(--muted); max-width: 640px; margin: 0 auto; }
-.modcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 20px; }
+.modcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-top: 10px; }
+.modsec { margin: 22px 0 0; font-size: 15px; letter-spacing: .04em; display: flex; align-items: baseline; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
 .modcard { display: flex; flex-direction: column; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; text-decoration: none; color: var(--text); transition: border-color .15s, transform .15s; }
 .modcard:hover { border-color: var(--accent); transform: translateY(-2px); }
 .modcard h3 { font-size: 17px; margin: 0; display: flex; align-items: center; gap: 8px; }
@@ -907,6 +911,13 @@ details.more-tools > .card, details.more-tools > .cards { margin-top: 10px; }
 .sm-extra input.bad { border-color: #e06060; }
 .sm-tally { margin: 8px 0; }
 .sm-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+/* summon: selector ticket (#139) */
+.sel-verdict { font-size: 15px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sel-table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.sel-table th, .sel-table td { padding: 4px 6px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+.sel-table .sel-hero { white-space: nowrap; }
+.sel-table .sel-why { font-size: 12px; }
+.sel-table tr.sel-full { opacity: .55; }
 .sm-tile { width: 92px; padding: 6px 4px; border: 1px solid var(--border, #333); border-radius: 8px; text-align: center; font-size: 12px; position: relative; }
 .sm-tile .pt { width: 56px; height: 56px; border-radius: 50%; }
 .sm-tile.s4 { border-color: #a070d0; }

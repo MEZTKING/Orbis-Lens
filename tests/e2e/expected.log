@@ -572,7 +572,7 @@ gear page card:  Arbiter VildredDark · Thief Close aoe ✓nuker ✓attack buffc
 RTA still has my tags: ["nuker","aoe","extra turn"]
 errors: []
 == tests/e2e/home-modules.e2e.js
-home status: 3 matches logged · 67% wins | Fights are logged by themselves from the game | Import gear.txt or read gear from the game | Moonlight · this device only · you are Ann | Write down the teams you use | Try a banner before you spend | Reads the game in the desktop app
+home status: 3 matches logged · 67% wins | Fights are logged by themselves from the game | Moonlight · this device only · you are Ann | Write down the teams you use | Import gear.txt or read gear from the game | Try a banner before you spend | Reads the game in the desktop app
 rta.html | url ok: true | active: RTA | subtabs: Draft,Auto,Speed,Heroes,Teams,Players,History,Top players,Data
   rta tab switch works: true
   brand -> home: true
@@ -905,6 +905,21 @@ snap during reading (live = item panel): true ["hero screen: Rhianna and Luciell
 45 snaps in a row: waiting 40 (at most 41: 40 + the one being read)
 snap of the moment of the click (item panel, then the game went back to a hero): true ["item: Necklace"] · same screen again: same
 stopped while reading snaps: {"left":0,"watching":false}
+errors: []
+== tests/e2e/summon-selector.e2e.js
+1) unknown name refused: true
+1) nothing known: The app knows nothing yet about these heroes. Get the top players' games (RTA page → Data → Top players) or play a few matches with the app open.
+   Mercedes 0: nothing known | Yulha 0: nothing known | Frieren 0: nothing known | Briar Witch Iseria 0: nothing known
+2) verdict: Best pick: Yulha
+2) from: Ranked from: top players (4000 games), your 3 RTA matches, your arena fights, your PvE setups, your roster. A copy of a hero you already have goes to its imprint: tick imprint full where it adds nothing.
+   Yulha 55: +27 Top players pick it in 21% of games and pre-ban it in 12% top players / +3 Top players win 53% of 900 games with it top players / +25 You picked it in 3 of your 3 RTA matches my matches
+   Mercedes 40: +20 You picked it in 1 of your 3 RTA matches my matches / +15 In your team in 1 of 1 arena fights arena / +5 In 1 of your PvE setups (Hunt 13) my PvE setups
+   Frieren new 30: +30 You don't have it yet: a new hero, not just another copy your roster
+   Briar Witch Iseria 24.5: +1.5 Top players pick it in 2% of games top players / -3 Top players win 47% of 60 games with it top players / +20 You picked it in 1 of your 3 RTA matches my matches / +6 Tier A my notes
+3) for PvE: Best pick for PvE: Frieren · Frieren new 30 | Yulha 18.3 | Mercedes 16.7 | Briar Witch Iseria 12.2
+3) imprint full + removed: Yulha 18.3 | Briar Witch Iseria 12.2 | Mercedes 1.7 (imprint full)
+3) after a reload: Yulha 18.3 | Briar Witch Iseria 12.2 | Mercedes 1.7 (imprint full) · stored: {"heroes":["c1005","c1131","c2024"],"focus":"pve","full":["c1005"]}
+4) app bar: PvP: RTA, Arena, Guild War | PvE: PvE | Both: Gear, Summon*, Live
 errors: []
 == tests/e2e/summon.e2e.js
 1) pools: From the app's own hero list official (CeciliaBot's lists co

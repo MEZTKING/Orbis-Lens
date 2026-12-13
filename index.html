@@ -13,7 +13,7 @@
   <header class="topbar">
     <div class="appbar">
       <a class="brand" href="index.html" title="Orbis Lens home">Orbis Lens</a>
-      <nav class="modules" aria-label="Modules"><a class="mod" href="rta.html">RTA</a><a class="mod" href="arena.html">Arena</a><a class="mod" href="gear.html">Gear</a><a class="mod" href="guild.html">Guild War</a><a class="mod" href="pve.html">PvE</a><a class="mod" href="summon.html">Summon</a><a class="mod" href="live.html">Live</a></nav>
+      <nav class="modules" aria-label="Modules"><span class="modgroup" role="group" aria-label="PvP"><span class="modgroup-k">PvP</span><a class="mod" href="rta.html">RTA</a><a class="mod" href="arena.html">Arena</a><a class="mod" href="guild.html">Guild War</a></span><span class="modgroup" role="group" aria-label="PvE"><span class="modgroup-k">PvE</span><a class="mod" href="pve.html">PvE</a></span><span class="modgroup" role="group" aria-label="Both"><span class="modgroup-k">Both</span><a class="mod" href="gear.html">Gear</a><a class="mod" href="summon.html">Summon</a><a class="mod" href="live.html">Live</a></span></nav>
     </div>
   </header>
 
@@ -29,6 +29,7 @@
       <p id="home-week-note" class="hint small" hidden></p>
     </section>
 
+    <h3 class="modsec modsec-pvp">PvP <span class="hint">Fights against other players</span></h3>
     <div class="modcards">
       <a class="modcard" href="rta.html">
         <h3><span class="ico" aria-hidden="true">⚔️</span> RTA</h3>
@@ -50,16 +51,6 @@
         </ul>
         <div class="stat-line" id="st-arena"></div>
       </a>
-      <a class="modcard" href="gear.html">
-        <h3><span class="ico" aria-hidden="true">🛡️</span> Gear</h3>
-        <ul>
-          <li>Gear score and score after reforge</li>
-          <li>Keep / enhance / reforge / extract / sell</li>
-          <li>Which hero each item suits best</li>
-          <li>Shop check: worth buying?</li>
-        </ul>
-        <div class="stat-line" id="st-gear"></div>
-      </a>
       <a class="modcard" href="guild.html">
         <h3><span class="ico" aria-hidden="true">🏰</span> Guild War</h3>
         <ul>
@@ -70,6 +61,9 @@
         </ul>
         <div class="stat-line" id="st-guild"></div>
       </a>
+    </div>
+    <h3 class="modsec modsec-pve">PvE <span class="hint">Fights against the game</span></h3>
+    <div class="modcards">
       <a class="modcard" href="pve.html">
         <h3><span class="ico" aria-hidden="true">🗺️</span> PvE</h3>
         <ul>
@@ -78,6 +72,19 @@
           <li>Runs logged: which setup clears most</li>
         </ul>
         <div class="stat-line" id="st-pve"></div>
+      </a>
+    </div>
+    <h3 class="modsec modsec-both">For both <span class="hint">Tools for every kind of content</span></h3>
+    <div class="modcards">
+      <a class="modcard" href="gear.html">
+        <h3><span class="ico" aria-hidden="true">🛡️</span> Gear</h3>
+        <ul>
+          <li>Gear score and score after reforge</li>
+          <li>Keep / enhance / reforge / extract / sell</li>
+          <li>Which hero each item suits best</li>
+          <li>Shop check: worth buying?</li>
+        </ul>
+        <div class="stat-line" id="st-gear"></div>
       </a>
       <a class="modcard" href="summon.html">
         <h3><span class="ico" aria-hidden="true">✨</span> Summon</h3>

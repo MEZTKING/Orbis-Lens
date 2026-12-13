@@ -7,7 +7,47 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-13 · #138 · Tier-list picture reader: a fine icon matcher (every hero on the owner's pictures right and sure) · this commit (previous: `08f2779`)
+## 2026-12-13 · #139 · Selector tickets: which hero to take; the app in PvP / PvE groups · this commit (previous: `72226cd`)
+
+**Asked for:** (with a screenshot of a "Special 5★ Covenant Hero Selector") "Make an option to give suggestions for a
+selection tickets like this, as i dont know which hero to get myslef since i have everyone, so what is the most optimal
+etc"; then "Separate the app between pve and pve" — asked back, the owner chose "Two groups, one app": PvP and PvE
+groups, Gear / Summon / Live for both. (Also asked meanwhile: a more Epic Seven-looking design with procedural images:
+next, not in this commit.)
+
+**Research**
+- What another copy of an owned hero gives: it is used for the hero's Memory Imprint (5★ start at B, up to SSS;
+  Imprint Concentration also takes a copy). The newer "Imprint Circuit" rules changed details no source settled, so the
+  app does not model grades: it ranks by how useful the hero is to you and lets you mark "imprint full" (SOURCES §3).
+- What the app already keeps that says how useful a hero is: the top players' statistics (IndexedDB `e7-records`
+  `model`: pick, pre-ban and win rates), your RTA matches, arena fights, PvE setups, note tiers and roster.
+- Reading the selector's hero list from screenshots is being built separately (a helper session); this commit has
+  typing the names.
+
+**Changed**
+- `js/selector.js` (new, pure, `E7Selector.rank`): points per source, each reason with its source label (see
+  HANDOFF); "Best for" Everything / RTA / Arena / PvE; a hero you don't have is worth more than a copy; "imprint full"
+  always last.
+- `js/selector-app.js` (new) + `summon.html` card "Selector ticket": add heroes by name, the best pick and the ones close
+  behind, a table with every reason, "imprint full" ticks, remove, clear; kept in `localStorage['e7-selector']`; reads
+  the other modules' data without writing it. Portraits fall back to the asset repository's icon for the newest heroes.
+- App bar on every page: the modules in groups PvP (RTA, Arena, Guild War), PvE (PvE), Both (Gear, Summon, Live);
+  `index.html`: the module cards in the same three groups. `css/styles.css`: `.modgroup`, `.modsec`, `.sel-*`.
+
+**Tested**
+- `tests/selector.test.js` (4): parts and sources, matches / fights for fun left out, too few games for a win rate,
+  focus, roster, imprint full last, normalize.
+- `tests/e2e/summon-selector.e2e.js` (new): nothing known; made-up data (top-player statistics in IndexedDB, matches,
+  fights, setups, a note, owned ticks) ranked with reasons; PvE focus; imprint full; remove; kept after a reload; the app
+  bar's groups.
+- Full check: unit 325, browser 66 clean, desktop build + 7 checks clean; besides the new test only the home page's
+  status line changed (the same lines in the new card order).
+- Not tested: Windows; real data (the owner's own statistics).
+
+**Open questions**
+- Guild War use is not a source yet (the war records are shared through the guild's database); imprint grades.
+
+## 2026-12-13 · #138 · Tier-list picture reader: a fine icon matcher (every hero on the owner's pictures right and sure) · `72226cd` (previous: `08f2779`)
 
 **Asked for:** "can we get all the images correct with high confidence as we will need it anyways when going through
 the game", then "Use fable to help". The work was done by a Fable helper session in its own copy (saved on the branch
