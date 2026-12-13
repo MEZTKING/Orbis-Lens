@@ -8,6 +8,8 @@
 //  4) DEVLOG #135: the owner's "New Set Users" picture (Warfare / Pursuit, 84 heroes; a row without a set is skipped)
 //  DEVLOG #136: 3) and 4) count how many heroes agree with the owner-checked built-in lists (the official site's icons
 //  are matched too)
+//  Fine matcher (js/facefine.js; game, skin, official and the bundled epic7db icons): every hero of 3) and 4) is named
+//  right and sure.
 //  DEVLOG #137: the "Give effect that procs the set" row is in the built-in list as "Triggers it for others" (Pursuit):
 //  looked up for Chloe; read from the picture with the set of the rows above it
 const __path = require('path');
@@ -71,7 +73,7 @@ const { chromium } = require('playwright');
           else if (!h.classList.contains('unsure')) sureWrong++;
         });
       });
-      const top = document.querySelector('.stp-top .hint').textContent.trim().split('(')[0].trim();
+      const top = document.querySelector('.stp-top .hint').textContent.trim().split(/\(|\. Change/)[0].trim();
       const rows = [...document.querySelectorAll('.stp-row')].map((r) => {
         const v = (f) => r.querySelector(`[data-stp-f="${f}"]`).value;
         const hs = r.querySelectorAll('.stp-hero').length;

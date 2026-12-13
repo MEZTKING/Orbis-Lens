@@ -213,13 +213,15 @@
       document.head.appendChild(el);
     });
   async function iconLibs() {
-    for (const src of ['js/faces.js', 'js/sources/wide-portraits.js', 'js/vision/icons.js']) {
+    for (const src of ['js/faces.js', 'js/facefine.js', 'js/sources/wide-portraits.js', 'js/sources/epic7db-icons.js', 'js/vision/icons.js']) {
       if (src === 'js/faces.js' && window.RTAFaces) continue;
+      if (src === 'js/facefine.js' && window.E7FaceFine) continue;
       if (src === 'js/sources/wide-portraits.js' && window.RTASources && window.RTASources.widePortraits) continue;
+      if (src === 'js/sources/epic7db-icons.js' && window.RTASources && window.RTASources.epic7dbIcons) continue;
       if (src === 'js/vision/icons.js' && window.E7Icons) continue;
       await loadScript(src);
     }
-    if (!window.E7Icons) throw new Error('the hero pictures could not be loaded');
+    if (!window.E7Icons || !window.E7FaceFine) throw new Error('the hero pictures could not be loaded');
   }
   // a story-only copy of a hero (code c0…) means the playable hero of the same name
   const playable = (code) => {
@@ -261,42 +263,38 @@
     say(`Found ${found.rows.length} rows and ${n} heroes. Loading the hero pictures (the first time takes a minute)…`);
     try {
       await iconLibs();
-      const tick = setInterval(() => {
-        if (window.E7Icons.ready && !window.E7Icons.ready()) say(`Found ${found.rows.length} rows and ${n} heroes. Loading the hero pictures: ${window.E7Icons.count()} of ${window.E7Icons.total}…`);
-      }, 1000);
-      await window.E7Icons.load();
-      clearInterval(tick);
-      // the official site's icons too: tier-list sites often show these older pictures (DEVLOG #136)
-      const tick2 = setInterval(() => say(`Found ${found.rows.length} rows and ${n} heroes. Loading the official hero icons too (tier-list sites often use them): ${window.E7Icons.officialCount()} of ${window.E7Icons.officialTotal}…`), 1000);
-      await window.E7Icons.loadOfficial();
-      clearInterval(tick2);
+      // every icon picture there is of a hero: the game's, the skins, the official site's older ones and the
+      // epic7db.com ones that look different (tier lists are made from any of these)
+      const tick = setInterval(() => say(`Found ${found.rows.length} rows and ${n} heroes. Loading the hero pictures: ${window.E7Icons.fineCount()} of ${window.E7Icons.fineTotal}…`), 1000);
+      try {
+        await window.E7Icons.loadFine();
+      } finally {
+        clearInterval(tick);
+      }
     } catch (e) {
       return say(`Could not load the hero pictures (${esc(e.message)}). Check the internet connection and try again.`);
     }
-    const F = window.RTAFaces;
-    const base = window.E7Icons.base();
-    const withSkins = window.E7Icons.all();
-    const withOfficial = withSkins.concat(window.E7Icons.official());
-    const rows = found.rows.map((r) => ({
-      label: thumb(cv, r.label, 60),
-      rect: r.label,
-      set: '',
-      use: 'any',
-      grade: 'good',
-      text: '',
-      icons: r.icons.map((rect) => {
-        const faces = F.fromRect(cv, rect, F.WIDE_VARIANTS);
-        let k = F.classify(faces, base);
-        // the game's icons first, then with skins, then with the official site's icons as well
-        for (const list of [withSkins, withOfficial]) {
-          if (F.isConfident(k)) break;
-          const s2 = F.classify(faces, list);
-          if (F.isConfident(s2) || (s2.best && k.best && s2.best.score > k.best.score)) k = s2;
-        }
+    // The fine matcher (js/facefine.js): the whole round picture, slid and zoomed until it fits. The game readers'
+    // matcher (js/faces.js) left 14 of the owner's 146 tier-list icons unsure or wrong; this one none.
+    const FF = window.E7FaceFine;
+    const templates = window.E7Icons.fine();
+    const rows = [];
+    let seen = 0;
+    for (const r of found.rows) {
+      const icons = [];
+      for (const rect of r.icons) {
+        const k = FF.match(FF.patchOf(cv, rect), templates, { group: playable });
         const ok = !!(k && k.best);
-        return { thumb: thumb(cv, rect, 52), code: ok ? playable(k.best.code) : '', sure: ok && F.isConfident(k), score: ok ? k.best.score : 0, use: ok && F.isConfident(k) };
-      }),
-    }));
+        const sure = ok && FF.isSure(k);
+        icons.push({ thumb: thumb(cv, rect, 52), code: ok ? playable(k.best.code) : '', sure, score: ok ? k.best.score : 0, use: sure });
+        // let the page breathe: the message moves and the window stays usable
+        if (++seen % 4 === 0) {
+          say(`Found ${found.rows.length} rows and ${n} heroes. Naming the heroes: ${seen} of ${n}…`);
+          await new Promise((res) => setTimeout(res, 0));
+        }
+      }
+      rows.push({ label: thumb(cv, r.label, 60), rect: r.label, set: '', use: 'any', grade: 'good', text: '', icons });
+    }
     say('Reading the labels…');
     try {
       if (!window.Tesseract) await loadScript(TESSERACT_URL);

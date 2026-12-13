@@ -9,6 +9,8 @@
  *   E7Icons.count() / .total / .fromCache
  *   E7Icons.loadOfficial() / .official()   the OFFICIAL site's icon of every hero as well (source 'official'; only the
  *                       tier-list picture reader asks for it, DEVLOG #136: tier-list sites often use these older icons)
+ *   E7Icons.loadFine() / .fine()   every icon picture (game, skins, official, bundled epic7db) as fine templates for
+ *                       js/facefine.js ([{ code, source, skin, px, fine }]); only the tier-list picture reader asks
  *   E7Icons.store       the template cache (IndexedDB 'e7-templates'), also used for the wide portraits
  *
  * Which picture (measured on the owner's real screens, 51 icons): the game's own icon file from the community asset
@@ -179,9 +181,85 @@
     return offState.promise;
   }
 
+  // FINE templates for pictures that show the plain icons (tier lists; js/facefine.js): every icon picture as 32×32
+  // pixels: the game's icons, the skins, the official site's icons (where that is another file) and the bundled
+  // epic7db.com icons that look different (js/sources/epic7db-icons.js, when loaded). Only the tier-list picture
+  // reader asks for these; nothing here changes what the game readers use. Kept between app starts like the others.
+  const fineTpl = [];
+  const fineJobs = [];
+  for (const h of HEROES) {
+    const game = GAME.has(h.code);
+    if (game) fineJobs.push({ code: h.code, url: R.GAME_ICON_URL(h.code), source: 'game icon' });
+    for (const nn of SKINS[h.code] || []) fineJobs.push({ code: h.code, url: R.GAME_ICON_URL(`${h.code}_s${nn}`), source: 'game icon', skin: true });
+    if (!game || R.PORTRAIT_URL(h.code) !== R.GAME_ICON_URL(h.code)) fineJobs.push({ code: h.code, url: R.PORTRAIT_URL_CORS(h.code), source: 'official' });
+  }
+  const fineState = { done: 0, promise: null };
+  const fineSig = `${LIST.listedAt || ''}|${fineJobs.length}|${MONTH}|fine-v1`;
+  function loadFine() {
+    if (fineState.promise) return fineState.promise;
+    const FF = window.E7FaceFine;
+    if (!FF) return Promise.reject(new Error('js/facefine.js is not loaded'));
+    const add = (x) => fineTpl.push({ code: x.code, source: x.source, ...(x.skin ? { skin: true } : {}), px: x.px, fine: FF.template(x.px) });
+    // the bundled pictures: no download
+    const E = (window.RTASources || {}).epic7dbIcons;
+    const bundled = () => {
+      if (!E || !E.icons || E.size !== FF.T) return;
+      for (const code of Object.keys(E.icons)) {
+        const bin = atob(E.icons[code]);
+        const px = new Uint8Array(FF.T * FF.T * 4);
+        for (let i = 0, o = 0; i < bin.length; i += 3, o += 4) {
+          px[o] = bin.charCodeAt(i);
+          px[o + 1] = bin.charCodeAt(i + 1);
+          px[o + 2] = bin.charCodeAt(i + 2);
+          px[o + 3] = 255;
+        }
+        add({ code, source: 'epic7db', px });
+      }
+    };
+    fineState.promise = new Promise((finish) => {
+      store.get('fine').then((c) => {
+        if (c && c.sig === fineSig && Array.isArray(c.items) && c.items.length) {
+          for (const x of c.items) add(x);
+          bundled();
+          fineState.done = fineJobs.length;
+          return finish();
+        }
+        let i = 0;
+        const end = () => {
+          if (fineState.done < fineJobs.length) return;
+          if (fineTpl.length >= fineJobs.length * 0.9) store.set('fine', { sig: fineSig, items: fineTpl.map((x) => ({ code: x.code, source: x.source, skin: !!x.skin, px: x.px })) });
+          bundled();
+          finish();
+        };
+        const next = () => {
+          if (i >= fineJobs.length) return end();
+          const j = fineJobs[i++];
+          const im = new Image();
+          im.crossOrigin = 'anonymous';
+          const done = () => {
+            fineState.done++;
+            next();
+          };
+          im.onload = () => {
+            try {
+              add({ ...j, px: FF.thumbOf(im) });
+            } catch (_) { /* unreadable: skipped */ }
+            done();
+          };
+          im.onerror = done;
+          im.src = j.url;
+        };
+        if (!fineJobs.length) return end();
+        for (let k = 0; k < 12; k++) next();
+      });
+    });
+    return fineState.promise;
+  }
+
   window.E7Icons = {
     load, ready, base, all: () => tpl, count: () => tpl.length, total: jobs.length, store,
     loadOfficial, official: () => offTpl, officialCount: () => offState.done, officialTotal: HEROES.length,
+    loadFine, fine: () => fineTpl, fineCount: () => fineState.done, fineTotal: fineJobs.length,
     get fromCache() {
       return state.fromCache;
     },

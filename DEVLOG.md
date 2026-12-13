@@ -7,7 +7,56 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-12 · #137 · Set tiers: "Triggers it for others" (the "Give effect that procs the set" row) · this commit (previous: `de740ac`)
+## 2026-12-13 · #138 · Tier-list picture reader: a fine icon matcher (every hero on the owner's pictures right and sure) · this commit (previous: `08f2779`)
+
+**Asked for:** "can we get all the images correct with high confidence as we will need it anyways when going through
+the game", then "Use fable to help". The work was done by a Fable helper session in its own copy (saved on the branch
+`wip-fable-face-matching`, which ships nothing), checked and brought in here. The owner chose to keep the bundled
+epic7db.com icons ("Sure", to "with the 26 epic7db pictures included, or without them?").
+
+**Research** (helper's measurements, checked here where marked)
+- Before: 14 of the owner's 146 tier-list icons unsure, 2 of them wrong (Silver Blade Aramintha read as Jena, Briar
+  Witch Iseria as Montmorancy). Not mostly look-alikes: `js/faces.js` is made for the game's icons (fixed steps of 7 %,
+  the game's ring offset, a mask that leaves out the badge and star areas). Tier lists show the plain round picture:
+  comparing the WHOLE circle and sliding / zooming each candidate until it fits gives 0.97-0.99 for the same artwork;
+  the best other hero anywhere scored 0.900.
+- Chloe and Silver Blade Aramintha matched neither the game's nor the official icon (0.80 / 0.81 at best): the video's
+  lists use epic7db.com's icons (0.985 / 0.976). That site sends no CORS header, so the app cannot read its pictures;
+  the 26 of its icons that differ from the game's / official ones are bundled (32×32, 107 KB).
+- Leave-one-out (the right hero's pictures removed): sure of another hero 0 of 181. Icons at half size: 181 of 181
+  right and sure; at a quarter size all right, 62 sure, none sure-but-wrong. 80-100 ms per icon (84 icons ≈ 8 s).
+
+**Changed**
+- `js/facefine.js` (new, `E7FaceFine`): the fine matcher (see HANDOFF); sure = score ≥ 0.93 and lead ≥ 0.05.
+- `js/vision/icons.js`: `E7Icons.loadFine()` / `fine()` / `fineCount()` / `fineTotal`: every game icon, skin and official
+  icon (where it is another file) plus the bundled epic7db icons as fine templates; cached in IndexedDB `e7-templates`
+  key `fine`. Only added: what the game readers use is unchanged.
+- `js/sources/epic7db-icons.js` (new, generated) and `tools/make-epic7db-icons.js` (new) to make it again.
+- `js/settiers-app.js`: the picture reader uses only the fine matcher (story copies grouped with the playable hero),
+  shows "Naming the heroes: x of n" and lets the page breathe every 4 icons.
+- `tests/facefine.test.js` (new, 10 tests on made-up pictures); `tests/e2e/gear-tierpic.e2e.js` (comment; the summary
+  line is cut before "Change a row's…").
+- Docs: HANDOFF (module, cache key, flow), SOURCES (epic7db.com, row 14), CLAUDE.md test list, ROADMAP 0q.
+
+**Tested**
+- Here, on the helper's branch before bringing it in: `npm test` 321 passed; `gear-tierpic` reads New Sets 35 of 35
+  and New Set Users 84 of 84, all sure, none sure but wrong, Riposte 27 of 27, `errors: []`; `rta-cr` and `rta-match`
+  (the other tests that use `E7Icons`) unchanged.
+- Full check: unit 321, browser 65 clean; the gear-tierpic lines changed as above. The desktop "watcher" check first
+  failed with "No windows found": this session moved to a new machine without the `openbox` window manager the
+  desktop checks use (it was installed by hand on the old one); installed again, the watcher check passes.
+- `tests/e2e/records.e2e.js`: "lookups made in total" is 20 now (was 21); the same with the previous commit's code, so
+  it comes from the new machine or the date, not from this change (the top-player update looks up 900001-900010
+  without 900009). Accepted in `tests/e2e/expected.log`.
+- Not tested: Windows / the Electron app; tier lists from other makers (the three pictures come from one video
+  maker; other looks only in the made-up unit tests). The first picture after the update loads the hero pictures once
+  more for the new cache.
+
+**Open questions**
+- `E7Icons.loadOfficial()` (#136) is no longer called by the picture reader; kept (small) in case a reader needs it.
+- Why the records test now makes one lookup fewer (see Tested) is not looked into yet.
+
+## 2026-12-12 · #137 · Set tiers: "Triggers it for others" (the "Give effect that procs the set" row) · `08f2779` (previous: `de740ac`)
 
 **Asked for:** after a sheet of the 13 heroes the picture reader was not sure about (sent as a picture, not kept in the
 repo), the owner: "Lua and Tenebria are right, add that row too and chloe is right aswell" (the New Set Users row

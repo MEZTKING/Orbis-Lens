@@ -197,8 +197,8 @@ errors: []
    ReversalSet any niche [Read: REVERSAL Niche/Tech of copium]: Abyssal Yufine, Lilias, Charlotte, Mercedes
 2) saved without a name refused: true
 2) saved: RiposteSet any top [c5110,c1173,c1023,c1176] | RiposteSet any good [c2165,c2013,c2027,c1122,c2038,c4144] | RiposteSet any niche [c2074,c3014,c2125,c2007,c1094,c5016] | ReversalSet any top [c1022,c1104,c1070,c1131,c6003] | ReversalSet any good [c2001,c1170] | ReversalSet any niche [c2016,c1089,c1009,c1005] · panel closed: true
-3) New Sets picture: agrees with the checked list: 34 of 35, sure but wrong: 0 · 6 rows, 35 heroes, 4 not sure | Weakening rta good 2 | Weakening pve good 7/1? | Weakening gw niche 12/2? | Fervor rta good 4 | Fervor pve good 1 | Fervor gw niche 9/1?
-4) New Set Users picture: agrees with the checked list: 83 of 84, sure but wrong: 0 · 7 rows, 84 heroes, 9 not sure | Warfare any top 3/1? | Warfare any niche 3 | Pursuit any top 24/3? | Pursuit any good 6 | Pursuit any niche 19/1? | Pursuit any niche 18/1? | Pursuit any helps 11/3?
+3) New Sets picture: agrees with the checked list: 35 of 35, sure but wrong: 0 · 6 rows, 35 heroes, all sure | Weakening rta good 2 | Weakening pve good 7 | Weakening gw niche 12 | Fervor rta good 4 | Fervor pve good 1 | Fervor gw niche 9
+4) New Set Users picture: agrees with the checked list: 84 of 84, sure but wrong: 0 · 7 rows, 84 heroes, all sure | Warfare any top 3 | Warfare any niche 3 | Pursuit any top 24 | Pursuit any good 6 | Pursuit any niche 19 | Pursuit any niche 18 | Pursuit any helps 11
 4) cancelled, lists: 2
 errors: []
 == tests/e2e/gear-tiers.e2e.js
@@ -723,7 +723,7 @@ servers tried for the opponent: ["find world_global","find world_eu","find world
 predicting the opponent's pick: ["Rival01 picked it in 80% of their last 10 arena games (+4)"]
 with their pick on the board: Rhianna and Luciella: A Symbol of Unity + Might / Speed (4 of 8 games) · starts at ~96% CR
 top players: Done: 9 players, 10 new games. · 9 games in the statistics, 45 heroes
-lookups made in total: 21
+lookups made in total: 20
 Guild War enemy card: official record Rival01 Korea · legend · last 10 arena games, 100% won, first pick in 40%Picks: Rhianna and Luciella 80%, Rinak 60%, Notos 50%, Perfumer Byblis 40%, Boss Arunka 30%, Frieren 20%Pre-bans: Zio 100%, Harsetti 100% · First picks: Notos 75%, Rhianna and Luciella 25% · Usually fastest: Rinak 40%, Rhianna and Luciella 30%Their win rate with: Rhianna and Luciella won 6 of 6 (100%), Rinak won 4 of 4 (100%), No
 errors: []
 == tests/e2e/rta-art.e2e.js
