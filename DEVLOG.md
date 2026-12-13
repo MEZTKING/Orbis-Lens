@@ -7,7 +7,52 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-13 · #140 · Selector tickets: the heroes read from screenshots of the selector · this commit (previous: `7877cc1`)
+## 2026-12-13 · #141 · A new look: night sky, gold trims and emblems, all drawn by the app · this commit (previous: `67b8104`)
+
+**Asked for:** "Change the app design and ui to be more unique to epic seven looking design use procedural image
+generation". A preview (screenshots of all 8 pages) was shown first; the owner answered "Sure" to putting it in as it is.
+Built by a Fable helper session in its own copy (branch `wip-fable-redesign`, which ships nothing), checked and wired in here.
+
+**Design**
+- Colours: deep night blue background (`#090c1c`), indigo panels (`#111735` / `#1a2248`), gold accents (`#d9b25c`,
+  light `#f8e2a4`, dark `#8f6a2a`). Element colours unchanged.
+- Cards, dialogs and the suggestion box: a thin double gold edge with drawn corner pieces. Buttons indigo, the main one
+  gold. The active tab / module: gold text and edge with a soft glow.
+- Headings, the brand, module card titles and dialog titles in Cinzel (a bundled font, see SOURCES §2); body text,
+  tables and inputs stay in the system font.
+
+**Procedural pictures** (`js/theme.js`, `E7Theme`; no picture files, nothing from the game)
+- Behind every page: a nebula (layered noise, 160×100 pixels stretched by CSS, about 37 KB, kept in sessionStorage
+  `e7-theme-nebula-2:<page>`) and an SVG sky on top (300 stars, made-up constellations, tilted orbit rings, dials).
+  Each page has its own sky (the seed is the page name); resizing never redraws it; nothing animates.
+- Gold filigree corners, a divider, and emblems for the 7 modules, the PvP / PvE / Both groups and the brand, made from
+  stars, rings, blades, a shield and a crystal.
+- Handed to the style sheet as custom properties on `<html>` plus the class `e7t`; the decoration rules only apply under
+  `html.e7t`, so `overlay.html` and `vision.html` (which don't load the script) stay plain and the overlay stays see-through.
+  Pop-out mini windows (`body.pip`) get no sky. If the script does not run, the page works with the plain colours and the emoji.
+- Speed (headless Chromium here): first open of a page 19 ms median, 43 ms worst; later opens about 3 ms.
+
+**Changed**
+- `js/theme.js` (new), `css/styles.css` (palette, components, an `html.e7t` block at the end), `css/fonts/` (Cinzel
+  woff2 + its licence), the 8 module pages load `js/theme.js` in `<head>`. No element was added, removed or renamed.
+- Docs: SOURCES §2 (the font), HANDOFF (code map, storage, the look), CLAUDE.md test list.
+
+**Tested**
+- `tests/theme.test.js` (new, 7: same seed → same picture, valid SVG, star counts, emblems); `npm test` 339.
+- The helper compared 14 browser tests against the commit before, identical; here the full check (below).
+- Screenshots of all 8 pages and of the overlay over a grey page looked at here and sent to the owner.
+- Full check: unit 339, browser 67 clean, desktop build + 7 checks clean. The only difference from the expected output is
+  the records test's "lookups made in total" (21 now, 20 last time; it moves between runs on the same code, see #138),
+  so the expected output was left as it is.
+- Not tested: Windows. To look at there: Cinzel may look lighter (DirectWrite); at 125 % / 150 % display scaling the
+  thin gold lines and card corners may look softer; the pop-out windows; the overlay over the real game.
+
+**Open questions**
+- `<meta name="theme-color">` in the pages still says the old `#12131a` (unused by the desktop app).
+
+---
+
+## 2026-12-13 · #140 · Selector tickets: the heroes read from screenshots of the selector · `67b8104` (previous: `7877cc1`)
 
 **Asked for:** the selector suggestions of #139 ("Make an option to give suggestions for a selection tickets like this",
 with a screenshot); reading the selector's hero list from screenshots, so the names need not be typed. Built by a
