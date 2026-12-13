@@ -1,6 +1,6 @@
 /*
  * Summon page, "Selector ticket" card (DEVLOG #139): which hero to take from a hero selector. The heroes are typed in
- * (or read from screenshots of the selector, js/selectorpic.js, when that is loaded) and ranked by js/selector.js from
+ * or read from screenshots of the selector (js/selectorpic.js, loaded when first needed, DEVLOG #140) and ranked by js/selector.js from
  * what is kept on this PC, every reason with its source:
  *   top players    IndexedDB 'e7-records' kv 'model' (the fitted top-player statistics from the RTA page; read only)
  *   my matches     localStorage 'rta-helper-v2' .matches (sources switched off and matches for fun left out)
@@ -175,6 +175,123 @@
     else if (['rta-helper-v2', 'e7-arena', 'e7-pve'].includes(e.key)) local = readLocal();
     else return;
     render();
+  });
+
+  // ---- from screenshots of the selector (js/selectorpic.js, DEVLOG #140) -------------------------------------------
+  const loadScript = (src) =>
+    new Promise((res, rej) => {
+      if ([...document.scripts].some((x) => x.getAttribute('src') === src)) return res();
+      const el = document.createElement('script');
+      el.src = src;
+      el.onload = () => res();
+      el.onerror = () => rej(new Error(`could not load ${src}`));
+      document.head.appendChild(el);
+    });
+  async function picLibs() {
+    const need = [
+      ['js/faces.js', () => window.RTAFaces],
+      ['js/sources/wide-portraits.js', () => SRC.widePortraits],
+      ['js/sources/class-templates.js', () => SRC.classTemplates],
+      ['js/vision/icons.js', () => window.E7Icons],
+      ['js/selectorpic.js', () => window.E7SelectorPic],
+    ];
+    for (const [src, have] of need) if (!have()) await loadScript(src);
+  }
+  const picOut = $('#sel-pic-out');
+  const sayPic = (html) => (picOut.innerHTML = html ? `<div class="sel-pic-status">${html}</div>` : '');
+  const thumbOf = (cv, ic) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 48;
+    c.getContext('2d').drawImage(cv, ic.x, ic.y, ic.w, ic.h, 0, 0, 48, 48);
+    return c.toDataURL('image/jpeg', 0.85);
+  };
+  const imageOf = (blob) =>
+    new Promise((res, rej) => {
+      const url = URL.createObjectURL(blob);
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => rej(new Error('not a picture'));
+      im.src = url;
+    });
+  let unsure = []; // heroes read but not sure: shown to check
+  async function readPictures(blobs) {
+    if (!blobs.length) return;
+    sayPic(`Reading ${blobs.length} picture${blobs.length > 1 ? 's' : ''}… (the first time the hero pictures are loaded: up to a minute)`);
+    try {
+      await picLibs();
+    } catch (e) {
+      return sayPic(`Could not load the picture reader (${esc(e.message)}). Check the internet connection and try again.`);
+    }
+    const P = window.E7SelectorPic;
+    const lists = [];
+    let none = 0;
+    for (const blob of blobs) {
+      try {
+        const im = await imageOf(blob);
+        const cv = P.canvasOf(im);
+        const r = await P.read(cv);
+        if (!r) {
+          none++;
+          continue;
+        }
+        lists.push(r.icons.filter((i) => !i.cut).map((i) => ({ ...i, thumb: thumbOf(cv, i) })));
+      } catch (_) {
+        none++;
+      }
+    }
+    const m = P.merge(lists);
+    const sure = m.heroes.filter((h) => h.sure);
+    let added = 0;
+    for (const h of sure) if (add(h.code)) added++;
+    unsure = [...m.heroes.filter((h) => !h.sure), ...m.unknown].map((h) => ({ thumb: h.thumb, code: h.code || '', score: h.score || 0 }));
+    save();
+    render();
+    const head = `Read ${m.heroes.length + m.unknown.length} hero${m.heroes.length + m.unknown.length === 1 ? '' : 'es'} from ${lists.length} picture${lists.length === 1 ? '' : 's'}: ${sure.length} sure, added ${added} new to the list.${none ? ` ${none} picture${none > 1 ? 's' : ''} showed no hero list of a selector.` : ''}`;
+    showUnsure(head);
+  }
+  function showUnsure(head) {
+    sayPic(`${esc(head)}${
+      unsure.length
+        ? `<div class="hint">Not sure about these: check the name and add them (or leave them out).</div><div class="sel-unsure">${unsure
+            .map((u, i) => `<span class="sel-u" data-sel-u="${i}"><img src="${u.thumb}" alt="" /><input list="sel-all" autocomplete="off" value="${esc(u.code ? nameOf(u.code) : '')}" /><button class="btn" data-sel-uadd>Add</button></span>`)
+            .join('')}</div>`
+        : ''
+    }`);
+  }
+  picOut.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sel-uadd]');
+    if (!b) return;
+    const box = b.closest('[data-sel-u]');
+    const inp = box.querySelector('input');
+    const code = codeOfName(inp.value);
+    if (!code) {
+      inp.classList.add('bad');
+      return;
+    }
+    add(code);
+    save();
+    render();
+    box.remove();
+  });
+  $('#sel-pic').addEventListener('click', () => $('#sel-pic-file').click());
+  $('#sel-pic-file').addEventListener('change', (e) => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    readPictures(files);
+  });
+  const card = $('#sel-card');
+  card.addEventListener('dragover', (e) => e.preventDefault());
+  card.addEventListener('drop', (e) => {
+    const files = [...((e.dataTransfer && e.dataTransfer.files) || [])].filter((f) => /^image\//.test(f.type));
+    if (!files.length) return;
+    e.preventDefault();
+    readPictures(files);
+  });
+  document.addEventListener('paste', (e) => {
+    const files = [...((e.clipboardData && e.clipboardData.items) || [])].filter((it) => it.kind === 'file' && /^image\//.test(it.type)).map((it) => it.getAsFile());
+    if (!files.length) return;
+    e.preventDefault();
+    readPictures(files);
   });
 
   window.E7SelectorApp = { add: (codes) => { let n = 0; for (const c of codes || []) if (add(c)) n++; save(); render(); return n; }, render };

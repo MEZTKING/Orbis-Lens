@@ -44,9 +44,11 @@
 
     <div class="card wide" id="sel-card">
       <h3>Selector ticket <small class="hint">(which hero to take)</small></h3>
-      <p class="hint">Add every hero the selector offers. The app ranks them by what it knows on this PC: top players' games, your RTA matches, arena fights, PvE setups, your notes and your roster. Every reason says where it comes from.</p>
+      <p class="hint">Add every hero the selector offers: type the names, or give it screenshots of the selector's hero list (scroll the list in the game and take a screenshot each time; paste or drop them here). The app ranks them by what it knows on this PC: top players' games, your RTA matches, arena fights, PvE setups, your notes and your roster. Every reason says where it comes from.</p>
       <div class="sm-form"><label>Add a hero <input id="sel-hero" list="sel-all" autocomplete="off" placeholder="Hero name" /></label><button id="sel-add" class="btn">Add</button>
-        <label>Best for <select id="sel-focus"></select></label><span class="spacer"></span><button id="sel-clear" class="btn">Clear the list</button></div>
+        <label>Best for <select id="sel-focus"></select></label><button id="sel-pic" class="btn" title="Screenshots of the selector's hero list (scroll the list and take a few); paste (Ctrl+V) or drop them here too">From screenshots…</button><input id="sel-pic-file" type="file" accept="image/*" multiple hidden />
+        <span class="spacer"></span><button id="sel-clear" class="btn">Clear the list</button></div>
+      <div id="sel-pic-out"></div>
       <div id="sel-out"></div>
       <datalist id="sel-all"></datalist>
     </div>

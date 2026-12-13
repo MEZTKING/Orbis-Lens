@@ -918,6 +918,11 @@ details.more-tools > .card, details.more-tools > .cards { margin-top: 10px; }
 .sel-table .sel-hero { white-space: nowrap; }
 .sel-table .sel-why { font-size: 12px; }
 .sel-table tr.sel-full { opacity: .55; }
+.sel-pic-status { margin: 6px 0; }
+.sel-unsure { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.sel-u { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #e0a040; border-radius: 8px; padding: 3px; }
+.sel-u img { width: 40px; height: 40px; border-radius: 50%; }
+.sel-u input { width: 150px; }
 .sm-tile { width: 92px; padding: 6px 4px; border: 1px solid var(--border, #333); border-radius: 8px; text-align: center; font-size: 12px; position: relative; }
 .sm-tile .pt { width: 56px; height: 56px; border-radius: 50%; }
 .sm-tile.s4 { border-color: #a070d0; }

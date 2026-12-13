@@ -7,7 +7,39 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-13 · #139 · Selector tickets: which hero to take; the app in PvP / PvE groups · this commit (previous: `72226cd`)
+## 2026-12-13 · #140 · Selector tickets: the heroes read from screenshots of the selector · this commit (previous: `7877cc1`)
+
+**Asked for:** the selector suggestions of #139 ("Make an option to give suggestions for a selection tickets like this",
+with a screenshot); reading the selector's hero list from screenshots, so the names need not be typed. Built by a
+Fable helper session in its own copy (branch `wip-fable-selector-reader`, which ships nothing), checked and wired in here.
+
+**Research** (helper's, checked here on the owner's screenshot `tests/fixtures/screens/selector-covenant-phone.jpg`,
+added in #139's commit)
+- The selector's icons: a thin tan ring, the class symbol over its top left, stars over its bottom, no element badge;
+  the picked one has a pale yellow square frame; the scroll area cuts a row. Found by the ring colour and circles that
+  line up (no fixed places), so other window sizes and the PC version should work.
+- On the screenshot: 12 icons, 3 cut; the 9 whole ones named and sure with the game readers' matcher (leads
+  0.12-0.28): Baal & Sezan (picked), Bomb Model Kanna, Hwayoung, Flan, Melissa, Fenne, Nahkwol, Setsuka, Taeyou; the
+  fine matcher (#138) independently the same. Same heroes at 1280 and 900 wide (one unsure at 900) and cropped to
+  16:9; two scrolled pieces merged into the 9, each once.
+
+**Changed**
+- `js/selectorpic.js` (new, `E7SelectorPic`: `find`, `merge`, `playable`, browser `read`; see HANDOFF).
+- `js/selector-app.js` + `summon.html`: "From screenshots…" (several at once), paste (Ctrl+V) or drop on the card; sure
+  heroes are added, unsure ones shown with their picture and a name box to check and add. The reader's scripts load
+  when first needed.
+- `css/styles.css`: `.sel-pic-status`, `.sel-unsure`, `.sel-u`.
+
+**Tested**
+- `tests/selectorpic.test.js` (new, 7, drawn grids); `tests/e2e/selector-pic.e2e.js` (new: the screenshot, other sizes,
+  two pieces merged); `tests/e2e/summon-selector.e2e.js` step 5: the screenshot through the button adds the 9 heroes.
+- Full check: unit 332, browser 67 clean, desktop build + 7 checks clean; only the new tests' lines were added.
+- Not tested: Windows; a screenshot from the Steam PC version; other selectors (4★, owned marks on the icons).
+
+**Open questions**
+- The big name on the left (the picked hero) is not read; the yellow frame marks it.
+
+## 2026-12-13 · #139 · Selector tickets: which hero to take; the app in PvP / PvE groups · `7877cc1` (previous: `72226cd`)
 
 **Asked for:** (with a screenshot of a "Special 5★ Covenant Hero Selector") "Make an option to give suggestions for a
 selection tickets like this, as i dont know which hero to get myslef since i have everyone, so what is the most optimal

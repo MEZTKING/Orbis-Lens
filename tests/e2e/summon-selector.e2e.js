@@ -5,6 +5,7 @@
 //     roster): ranked best first, every reason with its source; the best pick named
 //  3) "Best for" PvE; "imprint full" puts a hero last; removing a hero; everything kept after a reload
 //  4) the app bar's groups (PvP / PvE / Both)
+//  5) DEVLOG #140: the owner's selector screenshot read with the file button: the 9 whole heroes added
 const BASE = process.env.E7_BASE || 'http://localhost:8766/';
 const { chromium } = require('playwright');
 (async () => {
@@ -65,6 +66,12 @@ const { chromium } = require('playwright');
   await p.reload();
   await p.waitForSelector('.sel-table');
   console.log('3) after a reload:', (await list()).map((l) => l.split(':')[0]).join(' | '), '· stored:', await p.evaluate(() => localStorage.getItem('e7-selector')));
+  // 5) DEVLOG #140: the owner's screenshot of a "Special 5★ Covenant Hero Selector", read from the file button
+  await p.click('#sel-clear');
+  await p.setInputFiles('#sel-pic-file', require('path').join(__dirname, '..', 'fixtures', 'screens', 'selector-covenant-phone.jpg'));
+  await p.waitForFunction(() => /Read \d+ hero/.test((document.querySelector('#sel-pic-out') || {}).textContent || ''), null, { timeout: 180000 });
+  console.log('5) screenshot:', (await p.textContent('#sel-pic-out')).replace(/\s+/g, ' ').trim());
+  console.log('5) list:', (await list()).map((l) => l.split(':')[0].replace(/ [-\d.]+$/, '')).join(' | '));
   // 4)
   console.log('4) app bar:', await p.evaluate(() => [...document.querySelectorAll('.modules .modgroup')].map((g) => `${g.querySelector('.modgroup-k').textContent}: ${[...g.querySelectorAll('a')].map((a) => a.textContent + (a.classList.contains('active') ? '*' : '')).join(', ')}`).join(' | ')));
   console.log('errors:', JSON.stringify(errs));

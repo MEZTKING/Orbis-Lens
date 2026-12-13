@@ -896,6 +896,27 @@ update at start · just updated: not run
 update at start · 7 hours ago but switched off: not run
 card: Update at start done: 9 players, 10 new games. · switch shown: true
 errors: []
+== tests/e2e/selector-pic.e2e.js
+1) 2354×1080: 12 icons, 3 cut; 3 columns × 4 rows, ring radius 67, step 176 × 180; read in under <n> s (icons loaded before)
+   row 1 col 1 [1442,249 134×134] SELECTED Baal & Sezan (c1015) score 0.94 lead 0.19 sure; next: Enott
+   row 1 col 2 [1618,249 134×134] Bomb Model Kanna (c1097) score 0.96 lead 0.14 sure; next: Specter Tenebria
+   row 1 col 3 [1793,249 134×134] Hwayoung (c1128) score 0.97 lead 0.17 sure; next: Ludwig
+   row 2 col 1 [1442,429 135×135] Flan (c1110) score 0.96 lead 0.20 sure; next: Talia
+   row 2 col 2 [1617,428 135×135] Melissa (c1096) score 0.89 lead 0.20 sure; next: New Kid Adin
+   row 2 col 3 [1794,429 134×134] Fenne (c1170) score 0.95 lead 0.28 sure; next: Alexa
+   row 3 col 1 [1441,610 135×135] Nahkwol (c1151) score 0.96 lead 0.15 sure; next: Birgitta
+   row 3 col 2 [1617,610 134×134] Setsuka (c1176) score 0.95 lead 0.12 sure; next: Fallen Cecilia
+   row 3 col 3 [1794,609 134×134] Taeyou (c1127) score 0.94 lead 0.24 sure; next: Summer's Disciple Alexa
+   row 4 col 1 [1443,787 132×132] cut
+   row 4 col 2 [1617,787 132×132] cut
+   row 4 col 3 [1791,789 132×132] cut
+2) fine matcher: agrees on 9 of 9, sure on 9
+3) 1280 wide (1280×587): 12 icons, 3 cut, selected Baal & Sezan, same heroes, 0 unsure
+3) 900 wide (900×413): 12 icons, 3 cut, selected Baal & Sezan, same heroes, 1 unsure
+3) 16:9 crop (1920×1080): 12 icons, 3 cut, selected Baal & Sezan, same heroes, 0 unsure
+4) piece A: Baal & Sezan, Bomb Model Kanna, Hwayoung, Flan, Melissa, Fenne · piece B: Flan, Melissa, Fenne, Nahkwol, Setsuka, Taeyou (3 cut)
+4) merged: Baal & Sezan [selected], Bomb Model Kanna, Hwayoung, Flan ×2, Melissa ×2, Fenne ×2, Nahkwol, Setsuka, Taeyou · not read: 0
+errors: []
 == tests/e2e/snaps.e2e.js
 snapped at once: [true,true,true] · waiting right after: 3
 read from the snaps: ["item: Necklace CriticalHitChancePercent 11","hero screen: Rhianna and Luciella","crafted: 10 items"]
@@ -919,6 +940,8 @@ errors: []
 3) for PvE: Best pick for PvE: Frieren · Frieren new 30 | Yulha 18.3 | Mercedes 16.7 | Briar Witch Iseria 12.2
 3) imprint full + removed: Yulha 18.3 | Briar Witch Iseria 12.2 | Mercedes 1.7 (imprint full)
 3) after a reload: Yulha 18.3 | Briar Witch Iseria 12.2 | Mercedes 1.7 (imprint full) · stored: {"heroes":["c1005","c1131","c2024"],"focus":"pve","full":["c1005"]}
+5) screenshot: Read 9 heroes from 1 picture: 9 sure, added 9 new to the list.
+5) list: Baal & Sezan new | Melissa new | Bomb Model Kanna new | Flan new | Taeyou new | Hwayoung new | Nahkwol new | Fenne new | Setsuka new
 4) app bar: PvP: RTA, Arena, Guild War | PvE: PvE | Both: Gear, Summon*, Live
 errors: []
 == tests/e2e/summon.e2e.js

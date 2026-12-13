@@ -25,7 +25,7 @@ Can be done without the owner:
 0p. ~~Gear: read the inventory's "Full" format a whole screen at once~~ done in #77. Still open: other window sizes
    (only 2000×1070 seen), slots other than weapons in the Full format (icons are shared, positions the same), sets
    learned only when an item of the set is clicked once, Heroic items at +12 or more counted as Epic.
-0s. Selector tickets (DEVLOG #139): reading the selector's hero list from screenshots (in progress); Guild War use as a
+0s. Selector tickets (DEVLOG #139, screenshots #140): a screenshot from the Steam PC version to check the reader there; Guild War use as a
    source (the shared war records); the hero's imprint grade instead of only "imprint full" (what a copy adds differs
    by grade and by the newer imprint rules, which the app does not know).
 0r. Summon simulator (DEVLOG #133): the Covenant, Mystic and Moonlight rates are from community guides; check them on
