@@ -351,14 +351,15 @@
    * The heroes of several screenshots of one selector (scrolled between them), each hero once, in the order seen.
    * lists: [[{ code, score, sure, selected, … }]] (one list per screenshot, icons in reading order; icons without a
    * code are kept apart as `unknown`). A hero seen again keeps its place; the better reading (sure, then score) wins.
-   * A later screenshot that overlaps an earlier one puts its new heroes after the ones they follow.
+   * A screenshot that overlaps an earlier one puts its new heroes next to the ones they sit beside (before or after).
    * → { heroes: [{ code, score, sure, selected, seen }], unknown: [{ shot, index, … }] }
    */
   function merge(lists) {
     const heroes = [];
     const unknown = [];
     (lists || []).forEach((list, shot) => {
-      let after = -1; // place of the last known hero of this screenshot
+      let after = -1; // place of the last hero of this screenshot
+      let lead = []; // new heroes seen before the first known one: they go in front of it
       (list || []).forEach((it, index) => {
         if (!it || !it.code) {
           if (it) unknown.push({ ...it, shot, index });
@@ -370,11 +371,18 @@
           const better = (it.sure && !h.sure) || (!!it.sure === !!h.sure && (it.score || 0) > (h.score || 0));
           heroes[at] = { ...(better ? { ...h, ...it } : h), selected: !!(h.selected || it.selected), seen: h.seen + 1 };
           after = at;
-        } else {
+          if (lead.length) {
+            heroes.splice(at, 0, ...lead);
+            after += lead.length;
+            lead = [];
+          }
+        } else if (after < 0 && heroes.length) lead.push({ ...it, selected: !!it.selected, seen: 1 });
+        else {
           after = after >= 0 ? after + 1 : heroes.length;
           heroes.splice(after, 0, { ...it, selected: !!it.selected, seen: 1 });
         }
       });
+      heroes.push(...lead); // nothing in common with the earlier screenshots: at the end
     });
     return { heroes, unknown };
   }
