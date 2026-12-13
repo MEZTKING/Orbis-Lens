@@ -19,7 +19,7 @@ const OUT = process.env.SHOTS || path.join(__dirname, 'shots');
   for (const f of ['index', 'rta']) { await p.goto(BASE + f + '.html'); await p.waitForTimeout(500); await shot(f + '-900'); }
   // the overlay over a mid-grey page: it must stay see-through
   await p.setViewportSize({ width: 1300, height: 900 });
-  await p.setContent(`<body style="margin:0;background:#808080"><iframe src="${BASE}overlay.html" style="border:0;width:1300px;height:900px" allowtransparency="true"></iframe></body>`);
+  await p.setContent(`<body style="margin:0;background:#808080 repeating-linear-gradient(45deg, transparent 0 40px, rgba(255,255,255,.08) 40px 80px)"><iframe src="${BASE}overlay.html?desktop=1" style="border:0;width:1300px;height:900px" allowtransparency="true"></iframe></body>`);
   await p.waitForTimeout(600);
   const fr = p.frames()[1];
   await fr.evaluate(() => {

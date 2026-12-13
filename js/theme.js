@@ -226,14 +226,17 @@
 
   // ---- gold trim ----
   const GOLD_DEF = "<linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='" + GOLD_HI + "'/><stop offset='.5' stop-color='" + GOLD + "'/><stop offset='1' stop-color='" + GOLD_LO + "'/></linearGradient>";
-  // a filigree corner, 44 x 44; which: 'tl' | 'tr' | 'bl' | 'br'
-  function cornerSVG(which) {
+  // a filigree corner, 44 x 44; which: 'tl' | 'tr' | 'bl' | 'br'; small: without the curls (for small sizes)
+  function cornerSVG(which, small) {
     const flip = { tl: '', tr: "transform='translate(44 0) scale(-1 1)'", bl: "transform='translate(0 44) scale(1 -1)'", br: "transform='translate(44 44) scale(-1 -1)'" }[which || 'tl'];
     let g = "<path d='M1 40V7Q1 1 7 1H40' stroke-width='1.3'/>";                       // the outer line
     g += "<path d='M5.5 24V9Q5.5 5.5 9 5.5H24' stroke-width='.8' stroke-opacity='.6'/>"; // the inner line (double border)
-    g += "<path d='" + spiralPath(16.5, 12.5, 5.6, 1.35, Math.PI / 2, -1) + "' stroke-width='1'/>";
-    g += "<path d='" + spiralPath(12.5, 16.5, 5.6, 1.35, 0, 1) + "' stroke-width='1'/>";
-    g += "<path d='" + starPath(8.6, 8.6, 3.6, 1.1, 4, 0) + "' fill='url(#g)' stroke='none'/>";
+    if (small) g = "<path d='M2 40V8Q2 2 8 2H40' stroke-width='2'/><path d='M9 26V9H26' stroke-width='1.4' stroke-opacity='.55'/><path d='" + starPath(15.5, 15.5, 5.6, 1.6, 4, 0) + "' fill='url(#g)' stroke='none'/>";
+    else {
+      g += "<path d='" + spiralPath(16.5, 12.5, 5.6, 1.35, Math.PI / 2, -1) + "' stroke-width='1'/>";
+      g += "<path d='" + spiralPath(12.5, 16.5, 5.6, 1.35, 0, 1) + "' stroke-width='1'/>";
+      g += "<path d='" + starPath(8.6, 8.6, 3.6, 1.1, 4, 0) + "' fill='url(#g)' stroke='none'/>";
+    }
     g += "<path d='" + pts(polygonPoints(40, 1, 1.5, 4, 0)) + pts(polygonPoints(1, 40, 1.5, 4, 0)) + "' fill='" + GOLD + "' stroke='none'/>";
     return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' width='44' height='44'><defs>" + GOLD_DEF + "</defs><g fill='none' stroke='url(#g)' stroke-linecap='round' " + flip + '>' + g + '</g></svg>';
   }
@@ -347,7 +350,7 @@
     const neb = nebulaURL(doc, seed);
     if (neb) set('--e7-nebula', neb);
     set('--e7-sky', dataURL(skySVG(seed)));
-    for (const c of ['tl', 'tr', 'bl', 'br']) set('--e7-corner-' + c, dataURL(cornerSVG(c)));
+    for (const c of ['tl', 'tr', 'bl', 'br']) { set('--e7-corner-' + c, dataURL(cornerSVG(c))); set('--e7-corner-s-' + c, dataURL(cornerSVG(c, true))); }
     set('--e7-divider', dataURL(dividerSVG()));
     for (const n of EMBLEMS) { set('--e7-ico-' + n, dataURL(emblemSVG(n))); set('--e7-glyph-' + n, dataURL(emblemSVG(n, { plain: true }))); }
     el.classList.add('e7t');
