@@ -63,6 +63,7 @@ const dataUrl = (f) => 'data:image/jpeg;base64,' + __fs.readFileSync(__path.join
   await g.selectOption('#f-gear', '');
   // 2) item upgrades
   await g.waitForTimeout(300);
+  await g.evaluate(() => window.GearApp.showTab('upgrades')); // drawn when the tab shows (DEVLOG #142)
   const up = await g.evaluate(() => [...document.querySelectorAll('#up-out .up-col')].map((c) => `${c.querySelector('h4').textContent}: ${c.querySelectorAll('.up-row').length}${c.querySelector('.up-row') ? ' · first: ' + c.querySelector('.up-row').textContent.replace(/\s+/g, ' ').trim().slice(0, 120) : ''}`));
   console.log('2) item upgrades:\n   ' + up.join('\n   '));
   await g.evaluate(() => document.querySelector('#up-box').scrollIntoView());

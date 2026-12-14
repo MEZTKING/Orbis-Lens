@@ -22,6 +22,16 @@
     document.querySelectorAll('.gtab').forEach((p) => p.classList.toggle('active', p.dataset.gtab === name));
     document.querySelectorAll('#gear-tabs .tab').forEach((b) => b.classList.toggle('active', b.dataset.gtab === name));
     try { localStorage.setItem(TAB_KEY, name); } catch (e) { /* private mode */ }
+    if (name === 'upgrades' && upStale) renderUpTab();
+  }
+  // The two lists of the Upgrades tab are only drawn while that tab shows (DEVLOG #142): with ~2,000 items they took
+  // most of every click on the other tabs. Hidden, they are marked old and drawn when the tab opens.
+  let upStale = false;
+  const tabShowing = (name) => { const p = document.querySelector(`.gtab[data-gtab="${name}"]`); return !!p && p.classList.contains('active'); };
+  function renderUpTab() {
+    upStale = false;
+    renderUpgrades();
+    renderClean();
   }
   /** Show the tab an element lives in (a link from one tab to something in another). */
   function revealTab(el) {
@@ -457,10 +467,10 @@
     renderMoves();
     renderPresets();
     renderDesigns();
-    renderUpgrades();
     renderPriority();
     renderSkip();
-    renderClean();
+    if (tabShowing('upgrades')) renderUpTab();
+    else upStale = true;
   }
   $('#gs-summary').addEventListener('click', (e) => {
     const b = e.target.closest('[data-v]');
@@ -1236,6 +1246,14 @@
   // grouped by slot and set, as the game's inventory filters them (DEVLOG #100); "done" ticks, kept until the item is
   // gone from your items (a re-import / the next reading)
   let clView = 'groups';
+  // a group's rows are only built when the group is opened (DEVLOG #142): closed, they were most of the page
+  let clRows = () => '';
+  function clFill(d) {
+    if (!d || d.dataset.filled) return d;
+    d.dataset.filled = '1';
+    d.insertAdjacentHTML('beforeend', clRows(d.dataset.clKey));
+    return d;
+  }
   function renderClean() {
     const CL = window.E7GearClean;
     if (!CL || !evald) return;
@@ -1267,9 +1285,10 @@
       .map(([k, l]) => {
         const [slot, set] = k.split('|');
         const left = l.filter((x) => !done(x)).length;
-        return `<details class="cl-group"${left ? '' : ' data-all-done="1"'}><summary>${set ? setBadge(set) : ''} <b>${esc(slot)} · ${esc(setLabel(set) || 'no set')}</b> <small class="hint">${left} to do${l.length - left ? ` · ${l.length - left} done` : ''}</small> <button class="btn link" data-cl-group="${esc(k)}">${left ? 'tick all done' : 'untick all'}</button></summary>${list(l, (x) => x.why, 200)}</details>`;
+        return `<details class="cl-group" data-cl-key="${esc(k)}"${left ? '' : ' data-all-done="1"'}><summary>${set ? setBadge(set) : ''} <b>${esc(slot)} · ${esc(setLabel(set) || 'no set')}</b> <small class="hint">${left} to do${l.length - left ? ` · ${l.length - left} done` : ''}</small> <button class="btn link" data-cl-group="${esc(k)}">${left ? 'tick all done' : 'untick all'}</button></summary></details>`;
       })
       .join('');
+    clRows = (k) => (groups.has(k) ? list(groups.get(k), (x) => x.why, 200) : '');
     $('#cl-out').innerHTML = `<p><b>${p.spare}</b> spare items now${p.remove.length + p.park.length ? ` · <b>${p.after}</b> after this plan (−${p.remove.length + p.park.length})` : ''}${p.locked.length ? ` · another ${p.locked.length} once unlocked` : ''}${nDone ? ` · <b>${nDone}</b> ticked as done` : ''}.</p>
       <div class="btn-row"><label class="inline"><input type="radio" name="cl-view" value="groups"${clView === 'groups' ? ' checked' : ''} /> by slot and set (the game's filters)</label><label class="inline"><input type="radio" name="cl-view" value="lists"${clView === 'lists' ? ' checked' : ''} /> least valuable first</label></div>
       ${clView === 'groups' ? `<div class="cl-groups"><h4>Extract / sell <small class="hint">${p.remove.filter((x) => !done(x)).length}</small></h4><p class="hint">In the game: Inventory → the slot's tab → filter by that set, then extract / sell these. Never listed: worn items, items in a preset, upgrades, items worth enhancing.</p>${groupHtml || '<p class="hint">Nothing.</p>'}</div><div class="up-cols">` : '<div class="up-cols">'}
@@ -1295,13 +1314,17 @@
       renderClean();
       for (const k of open) {
         const d = document.querySelector(`#cl-out [data-cl-group="${CSS.escape(k)}"]`);
-        if (d) d.closest('details').open = true;
+        if (d) clFill(d.closest('details')).open = true;
       }
       return;
     }
+    const sum = e.target.closest('summary');
+    if (sum) clFill(sum.closest('details.cl-group')); // before it opens
     if (e.target.closest('[data-cl-done]')) return;
     openItem(e.target.closest('[data-item]'));
   });
+  // opened another way (keyboard, a script): "toggle" does not bubble, so it is caught on its way down
+  $('#cl-out').addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('details.cl-group') && e.target.open) clFill(e.target); }, true);
   $('#cl-out').addEventListener('change', (e) => {
     if (e.target.name === 'cl-view') {
       clView = e.target.value;

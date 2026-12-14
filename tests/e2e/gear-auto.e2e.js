@@ -55,8 +55,10 @@ const { autoAsk, ask } = require('./_ask.js');
   await g.waitForTimeout(300);
   console.log('   moves listed:', await g.evaluate(() => window.GearApp.gs.moves.length));
   // 3)
-  const clean = () => g.evaluate(() => ({ head: document.querySelector('#cl-out p').textContent.trim(), cols: [...document.querySelectorAll('#cl-out h4')].map((h) => h.textContent.replace(/\s+/g, ' ').trim()), groups: [...document.querySelectorAll('#cl-out .cl-group summary')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()) }));
+  // the Upgrades tab's lists are drawn when that tab shows (DEVLOG #142)
+  const clean = () => g.evaluate(() => (window.GearApp.showTab('upgrades'), { head: document.querySelector('#cl-out p').textContent.trim(), cols: [...document.querySelectorAll('#cl-out h4')].map((h) => h.textContent.replace(/\s+/g, ' ').trim()), groups: [...document.querySelectorAll('#cl-out .cl-group summary')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()) }));
   console.log('3) clean-up:', JSON.stringify(await clean()));
+  console.log('   rows built while the groups are closed:', await g.$$eval('#cl-out .cl-group .cl-row', (r) => r.length), '· groups:', await g.$$eval('#cl-out .cl-group', (r) => r.length));
   await g.fill('#sk-hero', 'Rhianna and Luciella');
   await g.click('#sk-add');
   await g.waitForTimeout(300);
@@ -66,7 +68,10 @@ const { autoAsk, ask } = require('./_ask.js');
   await g.waitForTimeout(200);
   const ticked = await clean();
   console.log('   first group ticked done:', ticked.head, '·', ticked.groups[ticked.groups.length - 1]);
-  await g.evaluate(() => (document.querySelector('#cl-out [data-cl-done]:checked').closest('details').open = true));
+  // a group's rows are built when it is opened (DEVLOG #142): open the group that is all done
+  await g.evaluate(() => (document.querySelector('#cl-out details.cl-group[data-all-done]').open = true));
+  await g.waitForSelector('#cl-out [data-cl-done]:checked');
+  console.log('   that group opened: rows built', await g.$$eval('#cl-out .cl-group[open] .cl-row', (r) => r.length));
   const one = await g.$('#cl-out [data-cl-done]:checked');
   if (one) await one.uncheck();
   await g.waitForTimeout(150);

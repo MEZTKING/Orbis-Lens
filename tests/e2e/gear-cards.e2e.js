@@ -28,6 +28,8 @@ const { chromium } = require('playwright');
     await g.screenshot({ path: `${OUT}/gear-cards-${vp.width}.png`, fullPage: false });
     console.log(`${vp.width}px: tiles ${tiles}, detail ${JSON.stringify(det)}, horizontal overflow ${overflow}`);
     if (vp.width > 1000) {
+      // DEVLOG #142: the Upgrades tab's lists are not drawn while another tab shows
+      console.log('lists of the Upgrades tab drawn while it is hidden:', await g.$$eval('#up-out > *, #cl-out > *', (x) => x.length));
       await g.selectOption('#f-view', 'table');
       const rows = await g.$$eval('#gs-rows tr', (r) => r.length);
       const cardsHidden = await g.$eval('#gs-browse', (e) => e.classList.contains('hidden'));

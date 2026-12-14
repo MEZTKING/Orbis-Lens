@@ -565,7 +565,7 @@ function createMain() {
     width: 1280,
     height: 860,
     title: `Orbis Lens ${app.getVersion()}`,
-    backgroundColor: '#12131a',
+    backgroundColor: '#090c1c', // the pages' night colour (css/styles.css --bg), shown until a page has drawn
     webPreferences: { backgroundThrottling: false, preload: PRELOAD }, // keep reading the game while this window is behind it
   });
   main.loadURL(`${ORIGIN}/index.html`);
@@ -612,7 +612,7 @@ function createMain() {
     // the page fits the height to what it shows
     const b = (config.miniBounds || {})[frameName] || {};
     const at = Number.isFinite(b.x) && Number.isFinite(b.y) ? { x: b.x, y: b.y } : {};
-    return { action: 'allow', overrideBrowserWindowOptions: mini ? { alwaysOnTop: true, width: b.width || (frameName === 'rta-mini' ? 270 : 380), height: b.height || (frameName === 'rta-mini' ? 230 : 620), minWidth: 200, minHeight: 90, ...at, autoHideMenuBar: true, backgroundColor: '#12131a', webPreferences: { backgroundThrottling: false } } : { backgroundColor: '#12131a' } };
+    return { action: 'allow', overrideBrowserWindowOptions: mini ? { alwaysOnTop: true, width: b.width || (frameName === 'rta-mini' ? 270 : 380), height: b.height || (frameName === 'rta-mini' ? 230 : 620), minWidth: 200, minHeight: 90, ...at, autoHideMenuBar: true, backgroundColor: '#090c1c', webPreferences: { backgroundThrottling: false } } : { backgroundColor: '#090c1c' } };
   });
   main.on('closed', () => {
     main = null;

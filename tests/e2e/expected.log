@@ -87,8 +87,10 @@ errors: []
 2) preset saved: Eligos auto · 6 items
    moves listed: 5
 3) clean-up: {"head":"24 spare items now · 15 after this plan (−9).","cols":["Extract / sell 9","Locked 0","Park on a hero 0"],"groups":["Weapon · Weakening 2 to do tick all done","Helmet · Reversal 1 to do tick all done","Necklace · Counter 1 to do tick all done","Ring · Speed 1 to do tick all done","Ring · Reversal 1 to do tick all done","Boots · Weakening 1 to do tick all done","Boots · Pursuit 1 to do tick all done","Boots · Lifesteal 1 to do tick all done"]}
+   rows built while the groups are closed: 0 · groups: 8
    with Rhianna in "don't gear" (her six slots are full):  ["Extract / sell 9","Locked 0","Park on a hero 0"]
    first group ticked done: 24 spare items now · 15 after this plan (−9) · 2 ticked as done. · Weapon · Weakening 0 to do · 2 done untick all
+   that group opened: rows built 2
    after a reload: 24 spare items now · 15 after this plan (−9) · 1 ticked as done. · ticks saved: 1
    least valuable first: ["Extract / sell 8","Locked 0","Park on a hero 0"]
 4) target: Remembered for Eligos: damage · spd 230+ · Speed (add them to "Heroes you are gearing" to gear them with the others)
@@ -100,6 +102,7 @@ errors: []
 errors: []
 == tests/e2e/gear-cards.e2e.js
 1400px: tiles 150, detail {"main":"✚ Effect Resistance60%","subs":5,"score":"Score (estimated)87"}, horizontal overflow false
+lists of the Upgrades tab drawn while it is hidden: 0
 table view: rows 150, cards hidden true, remembered "table"
 by hero: 8 heroes; [["Arbiter Vildred",6,"Immunity"],["Belian",6,"Critical"],["Landy",6,"no full set"]]
 detail from hero view: Epic Weapon

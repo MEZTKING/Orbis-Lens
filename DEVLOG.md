@@ -7,7 +7,57 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-13 · #141 · A new look: night sky, gold trims and emblems, all drawn by the app · this commit (previous: `67b8104`)
+## 2026-12-14 · #142 · Performance check: the Gear page with a big inventory was slow; the new look is cheap · this commit (previous: `bb43ec6`)
+
+**Asked for:** "check for performance issues" (right after the new look of #141).
+
+**Research** (measured here in headless Chromium, the commit before the new look (`67b8104`) next to the current one;
+CPU slowed 4× for the page-open and drawing numbers to look like a weak PC; scripts kept out of the repo)
+- **The new look, opening a page** (4× slowed; divide by about 4 for a normal PC): first picture on screen about 50 to
+  100 ms later the first time a page opens in a session, about 50 ms later after that. Where it goes: drawing the
+  decoration (`E7Theme.ms`: 75-100 ms the first time, 11-18 after), and the browser reading the small SVG pictures
+  (the home page has about 24 of them: emblems and corners; the big sky and the nebula cost almost nothing).
+  Tried: handing the pictures over as blob addresses instead of data addresses: slower overall, not kept.
+- **Scrolling:** the same before and after on all 8 pages (the sky is a fixed layer, not redrawn). The RTA page's first
+  scroll is slow in both (hero pictures arriving), later ones are not.
+- **Resizing the window / moving over the home cards:** about 4 to 5 times more drawing than before (the sky is drawn
+  again at the new size; the cards' glow), still far inside one frame per step on a normal PC.
+- **While nothing happens:** every page uses no CPU (the Live page for its first ~10 s, loading its reference pictures;
+  the same before). The overlay page is unchanged (it does not load the decoration).
+- **Gear page with 1,984 items** (the test file's 248 items × 8): **a click on an item took about 0.6 s of work
+  (1.0-1.6 s measured with the click), a reload 1.7 s, and the page held 120,000 elements.** Cause: every redraw also
+  built the two lists of the Upgrades tab while that tab was hidden, the clean-up list with every row of every closed
+  group (103,000 elements). Older than the new look (#93 / #100), found here.
+- **RTA page with 1,500 matches kept:** a pick 41 ms of work, opening any tab under 50 ms: fine (it only draws the tab
+  that shows).
+
+**Changed**
+- `js/gear-app.js`: the Upgrades tab's lists (`renderUpgrades`, `renderClean`) are drawn only while that tab shows;
+  hidden, they are marked old and drawn when the tab opens (`showTab`). The clean-up list builds a group's rows when
+  the group is opened (click, keyboard or script), not before.
+- `desktop/main.js`: the main window and pop-outs start in the pages' new night colour (`#090c1c`) instead of the old
+  grey, shown for the moment before a page has drawn.
+- Tests: `gear-auto` and `gear-upgrades` open the Upgrades tab before reading it (as a person would); two new lines in
+  `gear-auto` (rows built while the groups are closed: 0; after opening one) and one in `gear-cards` (lists of the
+  hidden Upgrades tab: 0).
+
+**Result** (same 1,984 items, not slowed): a click on an item 546-658 → 63-71 ms of work; a reload 1.7 → 0.5 s;
+elements on the page 120,759 → 15,193; "tick all done" in a group 1.3 → 0.25 s.
+
+**Tested**
+- The measurements above; `gear-auto`, `gear-upgrades`, `gear-cards` browser tests.
+- Full check: unit 339, browser 67 clean, desktop build + 7 checks clean. New in the expected output: the three new
+  lines. Not taken over: the records test's lookup count (moves between runs, #138) and two rta lines whose text is
+  cut after a date and time (one character more or less by the time of day).
+- Not tested: Windows; the real desktop app with the owner's own data (gear, matches, Guild War history, the top
+  players' games); Guild War, Arena and PvE pages with a lot of data; the game watcher while the game runs (not changed).
+
+**Open questions**
+- The hidden table of the Items tab (150 rows) is still drawn next to the cards: small, left alone.
+
+---
+
+## 2026-12-13 · #141 · A new look: night sky, gold trims and emblems, all drawn by the app · `bb43ec6` (previous: `67b8104`)
 
 **Asked for:** "Change the app design and ui to be more unique to epic seven looking design use procedural image
 generation". A preview (screenshots of all 8 pages) was shown first; the owner answered "Sure" to putting it in as it is.
