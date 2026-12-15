@@ -102,6 +102,17 @@
       return null;
     }
   };
+  // The list is asked for once per hero chip, hundreds of times while a page draws: it is read and parsed once and
+  // kept until the drawing is done (DEVLOG #143; parsing it each time was half of the Guild War tab's drawing).
+  let listMem;
+  const forgetList = () => { listMem = undefined; };
+  const readList = () => {
+    if (listMem === undefined) {
+      listMem = readJSON(LIST_KEY);
+      Promise.resolve().then(forgetList);
+    }
+    return listMem;
+  };
   const enabled = () => (typeof localStorage === 'undefined' ? true : localStorage.getItem('e7-use-cecilia') !== 'off');
   function setEnabled(on) {
     localStorage.setItem('e7-use-cecilia', on ? 'on' : 'off');
@@ -125,6 +136,7 @@
         try {
           localStorage.setItem(LIST_KEY, JSON.stringify(val));
         } catch (_) { /* storage full: keep in memory only */ }
+        forgetList();
         return val;
       })
       .catch((e) => {
@@ -137,7 +149,7 @@
   /** Automatic tags for a hero from the cached list (sync; empty until the list has loaded once). */
   function tagsFor(code) {
     if (!enabled()) return [];
-    const c = readJSON(LIST_KEY);
+    const c = readList();
     const h = c && c.heroes && c.heroes[code];
     return h ? tagsFromEffects(h.effects) : [];
   }
@@ -157,7 +169,7 @@
     return data;
   }
   function heroPage(code) {
-    const c = readJSON(LIST_KEY);
+    const c = readList();
     const h = c && c.heroes && c.heroes[code];
     return h ? `${SITE}/#/hero/${h.slug}` : SITE;
   }

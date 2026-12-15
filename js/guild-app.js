@@ -39,6 +39,10 @@
   let backend = null;
   let records = [];
   let state = GW.buildState([]);
+  // The guild's counter book, built once for each set of records (DEVLOG #143): the overlay and the pop-out ask for a
+  // verdict per player, and each one built the whole book again. `state` is replaced, never changed in place.
+  let bookMemo = { state: null, book: null };
+  const bookNow = () => (bookMemo.state === state ? bookMemo.book : (bookMemo = { state, book: GW.counterBook(state) }).book);
   let activeTab = 'war';
   // three fortresses on each side of a war, named per side and war (owner, DEVLOG #38/#39): read from the game's overview
   // into war.forts = { enemy: [left, middle, right], ours: [...] }; until then generic names
@@ -252,7 +256,7 @@
     const q = R.normName($('#target-search').value);
     const f = $('#target-filter').value;
     const fort = $('#target-fort') ? $('#target-fort').value : '';
-    const book = GW.counterBook(state);
+    const book = bookNow();
     const meP = meProfile();
     const verdicts = new Map(
       sum.targets.map((s) => {
@@ -1478,7 +1482,7 @@
   function showAttackCounters() {
     showAttackMech();
     const tm = (attackTarget.teams || [])[Number($('#attack-form').team.value) - 1] || {};
-    const c = GW.suggestCounters(tm.heroes || [], GW.counterBook(state), { members: state.members, limit: 3 });
+    const c = GW.suggestCounters(tm.heroes || [], bookNow(), { members: state.members, limit: 3 });
     $('#atk-counters').innerHTML = c.length ? `Worked before: ${c.map((x) => `<button type="button" class="link" data-fill="${esc(x.attack.join(','))}">${esc(x.attack.map(nameOf).join(' + '))}</button> (${x.wins}-${x.games - x.wins})`).join(' · ')}` : '';
   }
   $('#attack-form').team.addEventListener('change', showAttackCounters);
@@ -1508,7 +1512,7 @@
   // --------------------------------------------------------------- counters
   function renderCounters() {
     const codes = $$('#tab-counters .h3').map((i) => codeOf(i.value)).filter(Boolean);
-    const book = GW.counterBook(state);
+    const book = bookNow();
     const out = $('#counter-out');
     if (codes.length < 2) out.innerHTML = '<p class="hint">Enter at least 2 heroes.</p>';
     else {
@@ -1605,12 +1609,21 @@
     $('#roster-info').textContent = `${owned.length} owned heroes found in your RTA helper data on this device. Shared: ${mm && mm.roster ? mm.roster.length : 0}.`;
   }
   /** Owned heroes from the RTA helper's own store on this device (Fribbels import + owned ticks). */
+  // Read once and kept until the RTA page (another window) saves again (DEVLOG #143): this is asked for with every
+  // verdict, and the RTA store with a season of matches is several hundred KB to parse.
+  let localRosterCache = null;
+  addEventListener('storage', (e) => {
+    if (e.key && e.key !== 'rta-helper-v2') return;
+    localRosterCache = null;
+    mySpeedsCache = null;
+  });
   function localRoster() {
+    if (localRosterCache) return localRosterCache;
     try {
       const s = JSON.parse(localStorage.getItem('rta-helper-v2') || 'null');
       if (!s) return [];
       const set = new Set([...((s.fribbels && s.fribbels.heroes) || []).map((h) => h.code), ...(s.manualOwned || [])]);
-      return [...set];
+      return (localRosterCache = [...set]);
     } catch (_) {
       return [];
     }
@@ -1655,19 +1668,24 @@
     const q = $('#enemy-search').value.trim();
     const out = $('#enemy-out');
     if (!q) {
+      // one pass over the defenses and one counter book for all of them (DEVLOG #143: with 60 wars kept the book was
+      // built again for every player, almost 2 s to open this tab)
       const players = new Map();
       for (const t of state.targets) {
         const k = GW.playerKey(t.player);
-        const p = players.get(k) || { name: t.player, wars: new Set() };
+        const p = players.get(k) || { name: t.player, wars: new Set(), latest: t };
         p.wars.add(t.warId);
+        if (String(t.updatedAt).localeCompare(String(p.latest.updatedAt)) > 0) p.latest = t;
         players.set(k, p);
       }
+      const book = bookNow();
+      const meP = meProfile();
+      const R0 = rules();
       out.innerHTML =
         [...players.values()]
           .sort((a, b) => b.wars.size - a.wars.size)
           .map((p) => {
-            const latest = state.targets.filter((t) => GW.playerKey(t.player) === GW.playerKey(p.name)).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
-            const v = GW.targetVerdict(state, latest, meProfile(), rules(), undefined, nameOf);
+            const v = GW.targetVerdict(state, p.latest, meP, R0, book, nameOf);
             return `<button class="btn" data-enemy="${esc(p.name)}">${dot(v)} ${esc(p.name)} <small class="hint">${p.wars.size} war${p.wars.size > 1 ? 's' : ''}</small></button>`;
           })
           .join(' ') || '<p class="hint">Enemy players appear here once you add their defenses.</p>';
@@ -1694,7 +1712,7 @@
     const p = GW.playerProfile(state, name);
     const meP = meProfile();
     const latest = p.appearances[0] && p.appearances[0].target;
-    const v = latest ? GW.targetVerdict(state, latest, meP, rules(), undefined, nameOf) : { level: 'grey', label: DOT_TEXT.grey, lines: [], teams: [] };
+    const v = latest ? GW.targetVerdict(state, latest, meP, rules(), bookNow(), nameOf) : { level: 'grey', label: DOT_TEXT.grey, lines: [], teams: [] };
     const rta = rtaProfile(name);
     $('#hist-title').innerHTML = `${dot(v)} ${esc(p.name)}`;
     $('#hist-body').innerHTML = `
@@ -2012,7 +2030,7 @@
     openHistory,
     verdict(target) {
       const st = GW.targetStatus(target, state.attacks.filter((a) => a.targetId === target.id), rules());
-      const v = GW.targetVerdict(state, target, meProfile(), rules(), undefined, nameOf);
+      const v = GW.targetVerdict(state, target, meProfile(), rules(), bookNow(), nameOf);
       return { ...v, status: st };
     },
     attacksLeft() {

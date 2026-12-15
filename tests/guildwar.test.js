@@ -276,3 +276,51 @@ test('guildwar: a defender the fortress map showed beaten counts as cleared, als
   assert.strictEqual(open.cleared, false);
   assert.strictEqual(open.fromGame, false);
 });
+
+// DEVLOG #143: the defenses near a team are found through an index of the book; the answers must be the ones the
+// plain walk through the whole book gave.
+test('suggestCounters / recordVs with the index give what a walk through the whole book gives', () => {
+  let seed = 11;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const pool = 'abcdefghijkl'.split('');
+  const pick = (n) => { const s = []; while (s.length < n) { const c = pool[Math.floor(rnd() * pool.length)]; if (!s.includes(c) || rnd() < 0.05) s.push(c); } return s; };
+  const targets = [], attacks = [];
+  for (let t = 0; t < 60; t++) {
+    targets.push({ id: 't' + t, teams: [{ heroes: pick(1 + Math.floor(rnd() * 3)) }, { heroes: pick(3) }] });
+    for (let a = 0; a < 3; a++) attacks.push({ id: `a${t}-${a}`, targetId: 't' + t, team: (a % 2) + 1, by: 'M' + (a % 4), heroes: pick(3), result: rnd() < 0.6 ? 'win' : 'loss', speeds: rnd() < 0.3 ? { [pool[0]]: 200 + a } : {} });
+  }
+  const state = { targets, attacks, members: [] };
+  const book = GW.counterBook(state);
+  const naiveCounters = (heroes) => {
+    const dk = GW.teamKey(heroes), want = new Set(heroes), rows = [];
+    for (const [k, list] of book) {
+      const exact = k === dk;
+      if (!exact && k.split('+').filter((c) => want.has(c)).length < 2) continue;
+      for (const r of list) if (r.wins > 0) rows.push(`${r.attack.join('+')}|${exact}|${r.wins}/${r.games}`);
+    }
+    return rows;
+  };
+  const naiveVs = (heroes) => {
+    const want = new Set(heroes); let simWins = 0, simLosses = 0;
+    for (const [k, l] of book) {
+      if (k === GW.teamKey(heroes) || k.split('+').filter((c) => want.has(c)).length < 2) continue;
+      for (const r of l) { simWins += r.wins; simLosses += r.games - r.wins; }
+    }
+    return { simWins, simLosses };
+  };
+  let exactSeen = 0;
+  for (let i = 0; i < 300; i++) {
+    const heroes = i < 120 ? targets[i % 60].teams[i % 2].heroes : pick(1 + Math.floor(rnd() * 3));
+    const got = GW.suggestCounters(heroes, book, { limit: 1e6 });
+    const want = naiveCounters(heroes);
+    // every row the walk finds is in the answer (merged by attack team and exact / similar), nothing else
+    const sum = (rows, f) => rows.reduce((n, r) => n + f(r), 0);
+    assert.strictEqual(sum(got, (r) => r.wins), sum(want, (r) => Number(r.split('|')[2].split('/')[0])), 'wins for ' + heroes);
+    assert.strictEqual(sum(got, (r) => r.games), sum(want, (r) => Number(r.split('/')[1])), 'games for ' + heroes);
+    assert.deepStrictEqual([...new Set(got.map((r) => `${GW.teamKey(r.attack)}|${r.exact}`))].sort(), [...new Set(want.map((r) => `${GW.teamKey(r.split('|')[0].split('+'))}|${r.split('|')[1]}`))].sort());
+    if (got.some((r) => r.exact)) exactSeen++;
+    const vs = GW.recordVs(book, heroes);
+    assert.deepStrictEqual({ simWins: vs.simWins, simLosses: vs.simLosses }, naiveVs(heroes));
+  }
+  assert.ok(exactSeen > 50, 'exact defenses were among the cases');
+});

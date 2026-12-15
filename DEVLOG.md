@@ -7,7 +7,45 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-14 · #142 · Performance check: the Gear page with a big inventory was slow; the new look is cheap · this commit (previous: `bb43ec6`)
+## 2026-12-15 · #143 · Guild War page with months of wars kept: the Enemies tab and every redraw made fast · this commit (previous: `9cb0ace`)
+
+**Asked for:** "keep improving the app". Taken first: the pages #142 had not been measured with a lot of data
+(Guild War, Arena, PvE, home, Summon).
+
+**Research** (headless Chromium here, not slowed; made-up data: 60 wars = about five months, 30 members, 1,800 enemy
+defenses, 4,200 attacks, 6,090 records, heroes picked mostly from 40 "meta" ones)
+- **Guild War → Enemies tab: 1.7 s to open.** For each of the 300 enemy players the whole counter book (every attack
+  of every war) was built again, and each player's newest defense was found by going through all defenses.
+- **Guild War → War tab: 140-170 ms for every redraw** (it redraws whenever a guildmate saves something). Half of it
+  was the hero chips: each chip read and parsed CeciliaBot's saved hero list from storage again. The rest: finding
+  the defenses "sharing two heroes" by walking the whole counter book for every team on the page.
+- The overlay's and the pop-out's verdict per player (`GuildApp.verdict`) also built the book each time and parsed the
+  whole RTA store for "my heroes" each time (30 times per map read).
+- **Fine as they are:** Arena with its full 2,000 fights (63 ms), the home page, Summon and PvE with big stores
+  (under 40 ms of work each), Guild War's Counters, Members and Setup tabs (under 25 ms).
+
+**Changed**
+- `js/guildwar.js`: an index of the counter book (which defenses hold each hero), built once per book;
+  `suggestCounters` and `recordVs` use it instead of walking the whole book. Same answers, same order.
+- `js/guild-app.js`: one counter book per set of records (`bookNow`), used by every tab, the overlay's and the pop-out's
+  verdicts; the Enemies tab goes through the defenses once; "my heroes" from the RTA store is read once and again only
+  when the RTA page saves (the typed speeds are then read again too, they were kept until a reload before).
+- `js/ceciliabot.js`: the saved hero list is parsed once per drawing instead of once per chip.
+
+**Result** (same data): Enemies tab 1,691 → 33 ms; a War tab redraw 136-174 → 26-35 ms; the page's first drawing
+408 → 93 ms.
+
+**Tested**
+- `tests/guildwar.test.js` (+1, 18): 300 teams against a random book, the indexed answers against a plain walk through
+  the whole book (wins, games, which attack teams, exact or similar, the similar-defense record).
+- The measurements above, before and after on the same data.
+- Full check: unit 340, browser 67 clean, desktop build + 7 checks clean; the browser output is the expected one
+  (but for the three lines that move with the run and the time of day, see #142).
+- Not tested: Windows; the owner's real guild data; Firebase with a big guild (the reading itself is the service's).
+
+---
+
+## 2026-12-14 · #142 · Performance check: the Gear page with a big inventory was slow; the new look is cheap · `9cb0ace` (previous: `bb43ec6`)
 
 **Asked for:** "check for performance issues" (right after the new look of #141).
 

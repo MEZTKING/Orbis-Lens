@@ -165,19 +165,46 @@
     return out;
   }
 
+  // Which defenses of a book hold each hero, built once per book (DEVLOG #143): looking for the defenses that share
+  // two heroes with a team went through the whole book, for every team on the page.
+  const bookIndex = new WeakMap();
+  function indexOf(book) {
+    let ix = bookIndex.get(book);
+    if (ix && ix.size === book.size) return ix;
+    ix = { size: book.size, keys: [], lists: [], at: new Map(), byHero: new Map() };
+    for (const [k, list] of book) {
+      const i = ix.keys.length;
+      ix.keys.push(k);
+      ix.lists.push(list);
+      ix.at.set(k, i);
+      for (const c of k.split('+')) {
+        if (!ix.byHero.has(c)) ix.byHero.set(c, []);
+        ix.byHero.get(c).push(i);
+      }
+    }
+    bookIndex.set(book, ix);
+    return ix;
+  }
+  /** The book's defenses that are this team or share at least two heroes with it, in the book's order: [{ key, list, exact }]. */
+  function nearDefenses(book, heroes) {
+    const ix = indexOf(book);
+    const dk = teamKey(heroes);
+    const count = new Map();
+    for (const c of new Set(heroes || [])) for (const i of ix.byHero.get(c) || []) count.set(i, (count.get(i) || 0) + 1);
+    const hit = [];
+    for (const [i, n] of count) if (n >= 2 || ix.keys[i] === dk) hit.push(i);
+    if (ix.at.has(dk) && !count.has(ix.at.get(dk))) hit.push(ix.at.get(dk));
+    return hit.sort((a, b) => a - b).map((i) => ({ key: ix.keys[i], list: ix.lists[i], exact: ix.keys[i] === dk }));
+  }
+
   /**
    * Counter ideas for a defense team, from guild history. Exact matches first,
    * then defenses sharing 2 of 3 heroes. Optionally only teams a member owns.
    * Returns [{ attack: [codes], wins, games, exact, by: [names], owners?: [names] }]
    */
   function suggestCounters(defenseHeroes, book, { members = [], limit = 5 } = {}) {
-    const dk = teamKey(defenseHeroes);
-    const want = new Set(defenseHeroes || []);
     const rows = [];
-    for (const [k, list] of book) {
-      const overlap = k.split('+').filter((c) => want.has(c)).length;
-      const exact = k === dk;
-      if (!exact && overlap < 2) continue;
+    for (const { list, exact } of nearDefenses(book, defenseHeroes)) {
       for (const r of list) if (r.wins > 0) rows.push({ attack: r.attack, wins: r.wins, games: r.games, exact, by: [...r.by], winSpeeds: { ...r.winSpeeds } });
     }
     const merged = new Map();
@@ -313,10 +340,8 @@
     const games = list.reduce((n, r) => n + r.games, 0);
     let simLosses = 0;
     let simWins = 0;
-    const want = new Set(heroes);
-    for (const [k, l] of book) {
-      if (k === teamKey(heroes)) continue;
-      if (k.split('+').filter((c) => want.has(c)).length < 2) continue;
+    for (const { list: l, exact } of nearDefenses(book, heroes)) {
+      if (exact) continue;
       for (const r of l) {
         simWins += r.wins;
         simLosses += r.games - r.wins;
