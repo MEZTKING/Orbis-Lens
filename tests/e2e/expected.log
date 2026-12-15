@@ -33,7 +33,7 @@ off -> tags: []
 errors: []
 == tests/e2e/craft.e2e.js
 1) Success screen: 10/10 exactly · ["lv85 Attack 100"] · inventory readers: 0 events
-   marks: ["EXTRACT · 21","EXTRACT · 21","EXTRACT · 21","EXTRACT · 16","EXTRACT · 25","EXTRACT · 22","EXTRACT · 20","EXTRACT · 13","EXTRACT · 17","EXTRACT · 22"]
+   marks: ["ROLL SPD · 21","EXTRACT · 21","ROLL SPD · 21","EXTRACT · 16","EXTRACT · 25","EXTRACT · 22","EXTRACT · 20","EXTRACT · 13","EXTRACT · 17","ROLL SPD · 22"]
 2) Arrange: 10/10 · Steel Workshop result read: 10 items
 3) steel-workshop-wide.jpg: nothing · marks taken off the game · Not the Steel Workshop result
 3) gear-view-full-wide.jpg: nothing ·  · Not the Steel Workshop result
@@ -56,7 +56,7 @@ gh db: Most recommended picksLilias 1×Ravi 1×Destina 1× Most recommended bans
 gh vs Landy: Recommended against LandyLilias 1×Ravi 1×Destina 1× Recommended with Landy—
 gh src: 1 recommendation lists read · 3 heroes recommended as picks, 0 as bans
 gear src: 248 items from gear3.txt (<date>) · 48 equipped · 8 heroes with gear
-summary: Keep 71Enhance 25Reforge 16Extract 108Sell 28
+summary: Keep 71Enhance 45Reforge 16Extract 91Sell 25
 first rows: Ring · ImmunityEpic lv85 +15 Main: Res 60% CD 25%4CC 5%Eff 15%2Atk% 10%2 87→ 99 reforged Arbiter Vildred +9 Seaside Bellona +3 KeepUpgrade for a hero (+9 fit) Necklace · HitEpic lv85 +15 Main: CD 60% Eff 18%3Spd 154CC 5%Res 5% 86→ 99 reforged Landy +3 Ravi +3 KeepSpeed piece (15 speed) Boots · CriticalEpic lv85 +15 Main: Atk% 60% CC 4%Def% 15%2Spd 134HP% 13%2 85→ 99 reforged Lilias +25.8 Ravi +20.
 for AV: 55 items Ring · ImmunityEpic lv85 +15 Main: Res 60% CD 25%4CC 5%Eff 15%2Atk% 10%2 87→ 99 reforged Arbiter Vildred +9 KeepUpgrade for a hero (+9 fit) Ring · DestructionEpic lv85 +15 Main: Res 60% Spd 3CC 14%4HP% 10%2Def% 12%2 75→ 88 reforged Arbiter Vildred +2
 profile Belian: Knight · sets: Critical · mains: Necklace Atk, Ring Def, Boots Def Atk%0.09your build + class defaultDef%0.71your build + class defaultHP%0.71your build + class defaultRes0.53your build + class defaultEff0.09your build + class defaultSpd1.00your buil
@@ -86,13 +86,13 @@ errors: []
    any hero: {"builds":["#1 · Spd 236 · CC 100% · CD 347% · Atk 4146 · HP 8189","#2 · Spd 234 · CC 100% · CD 350% · Atk 4092 · HP 8189","#3 · Spd 243 · CC 99% · CD 343% · Atk 4146 · HP 8637","#4 · Spd 241 · CC 97% · CD 348% · Atk 4092 · HP 8637","#5 · Spd 234 · CC 100% · CD 349% · Atk 3989 · HP 8189"],"slots":6,"speed":"Speed236","cmp":true,"others":5,"warn":false}
 2) preset saved: Eligos auto · 6 items
    moves listed: 5
-3) clean-up: {"head":"24 spare items now · 15 after this plan (−9).","cols":["Extract / sell 9","Locked 0","Park on a hero 0"],"groups":["Weapon · Weakening 2 to do tick all done","Helmet · Reversal 1 to do tick all done","Necklace · Counter 1 to do tick all done","Ring · Speed 1 to do tick all done","Ring · Reversal 1 to do tick all done","Boots · Weakening 1 to do tick all done","Boots · Pursuit 1 to do tick all done","Boots · Lifesteal 1 to do tick all done"]}
-   rows built while the groups are closed: 0 · groups: 8
-   with Rhianna in "don't gear" (her six slots are full):  ["Extract / sell 9","Locked 0","Park on a hero 0"]
-   first group ticked done: 24 spare items now · 15 after this plan (−9) · 2 ticked as done. · Weapon · Weakening 0 to do · 2 done untick all
+3) clean-up: {"head":"24 spare items now · 20 after this plan (−4).","cols":["Extract / sell 4","Locked 0","Park on a hero 0"],"groups":["Helmet · Reversal 1 to do tick all done","Ring · Speed 1 to do tick all done","Boots · Pursuit 1 to do tick all done","Boots · Lifesteal 1 to do tick all done"]}
+   rows built while the groups are closed: 0 · groups: 4
+   with Rhianna in "don't gear" (her six slots are full):  ["Extract / sell 4","Locked 0","Park on a hero 0"]
+   first group ticked done: 24 spare items now · 20 after this plan (−4) · 2 ticked as done. · Ring · Speed 0 to do · 1 done untick all
    that group opened: rows built 2
-   after a reload: 24 spare items now · 15 after this plan (−9) · 1 ticked as done. · ticks saved: 1
-   least valuable first: ["Extract / sell 8","Locked 0","Park on a hero 0"]
+   after a reload: 24 spare items now · 20 after this plan (−4) · 1 ticked as done. · ticks saved: 1
+   least valuable first: ["Extract / sell 3","Locked 0","Park on a hero 0"]
 4) target: Remembered for Eligos: damage · spd 230+ · Speed (add them to "Heroes you are gearing" to gear them with the others)
    list: 1 Eligos damage · spd 230+ · Speed2 Rhianna and Luciella damage · spd 309+ (by class)3 Arbiter Vildred damage · spd 230+ (by class)
     1. Eligos damage · spd 230+ · Speed Spd 239→236 · CC 87→100% · CD 350→347% · Atk 3591→4146 · HP 8259→8189 · Def 1055→889 · 5 items to change · from Arbiter Vildred
@@ -111,9 +111,9 @@ errors: []
 == tests/e2e/gear-details.e2e.js
 1) items read: 33 · with pictures: 33 (2 from a details panel) · design pictures (#79): 17 · watcher log size <n> characters (pictures not in it)
 2) cards: 33 · with the game picture: 33
-3) what to do: Enhance Worth a try. Enhance to +9, look at the new roll, then decide. About 100% of the time it ends at 85+ (after reforge).
+3) what to do: Enhance Worth a try. Enhance to +9, look at the new roll, then decide. About 100% of the time it ends at 85+ (after reforge). It has 4 speed: your speed rule says roll it for speed as well.
    screenshot shown: true · boxes to fix: 13 · numbers: 220 6 4 16 13 · Score55
-   simulator: Simulate enhancing to +15 Usual result: score 86–90 (worst 82, best 94; after reforge ~99) 100% of the time it ends at 85+ (your "keep" line) · 2% of the time it gets good speed One try:+9 Attack +5%+12 Effect Resistance +4%+15 Effect Resistance +5%Result: Atk
+   simulator: Simulate enhancing to +15 Usual result: score 86–90 (worst 82, best 94; after reforge ~99) 100% of the time it ends at 85+ (your "keep" line) · speed 4 now, at most 16: 2% of the time it ends at 12+ One try:+9 Attack +5%+12 Effect Resistance +4%+15 Effect Resi
 4) after fixing speed 4 → 5: 1 fixed by you · read: Speed 4 · Score55
    read again from the game → still: 220 6 5 16 13 1 fixed by you
    "Back to what was read": 220 6 4 16 13 · fixed note gone: true
@@ -127,31 +127,37 @@ errors: []
     judged: {"read":16,"added":16,"counts":{"worn":14,"keep":2},"failed":0} · labels: ["grey:WORN","grey:WORN","grey:WORN","grey:WORN","grey:WORN","grey:WORN","grey:WORN","grey:WORN","grey:WORN","grey:WORN","grey:WORN","grey:WORN","grey:WORN","green:KEEP 101","green:KEEP 101","grey:WORN","grey:↓ scroll to read","grey:↓ scroll to read","grey:↓ scroll to read","grey:↓ scroll to read"]
 2) Full, +0..+15 weapons: Weapon · 16 tiles, 16/16 exactly right · panel read too: Weapon WeakeningSet
     +6 lv85 Epic WeakeningSet SELECTED | +15 lv85 Epic - locked | +15 lv85 Epic - locked | +15 lv85 Epic - locked | +0 lv85 Epic WeakeningSet | +0 lv85 Epic - | +9 lv85 Epic - | +0 lv85 Epic - | +0 lv85 Epic - | +0 lv85 Epic - | +0 lv85 Epic WeakeningSet | +0 lv85 Epic - | +6 lv85 Epic WeakeningSet | +0 lv85 Epic WeakeningSet | +0 lv85 Epic - | +0 lv85 Epic -
-    labels: ["ENHANCE 55","REFORGE 79","REFORGE 82","REFORGE 83","EXTRACT 25","EXTRACT 26","ENHANCE 55","EXTRACT 30","EXTRACT 32","EXTRACT 34","EXTRACT 28","EXTRACT 27","ENHANCE 46","EXTRACT 31","EXTRACT 27","EXTRACT 24","↓ scroll to read","↓ scroll to read","↓ scroll to read","↓ scroll to read"]
+    labels: ["ENHANCE 55","REFORGE 79","REFORGE 82","REFORGE 83","EXTRACT 25","ROLL SPD 26","ENHANCE 55","ROLL SPD 30","EXTRACT 32","EXTRACT 34","ROLL SPD 28","EXTRACT 27","ENHANCE 46","EXTRACT 31","ROLL SPD 27","ROLL SPD 24","↓ scroll to read","↓ scroll to read","↓ scroll to read","↓ scroll to read"]
 3) gear-view-score-top-wide.jpg → Not the inventory in the Full format · tiles 0 · labels taken off true
 3) gear-weapon-wide.jpg → Not the inventory in the Full format · tiles 0 · labels taken off false
 3) gear-view-menu2-wide.jpg → Not the inventory in the Full format · tiles 0 · labels taken off false
 4) saved from the screen: 33 items, 33 different (32 tiles + the details panels' items)
 5) learned from the panel: ["WeakeningSet"] · selected tile now: +6 lv85 Epic WeakeningSet SELECTED · next time Weakening tiles: 5
 6) owner's PC, "all" tab: Inventory (Full) read · 9 tiles read · 3 Weakening from the badge
-   marks: ["EXTRACT 32","EXTRACT 34","EXTRACT 31","EXTRACT 26","EXTRACT 28","EXTRACT 25","EXTRACT 33","EXTRACT 27","EXTRACT 32","✗ numbers unclear","✗ open its slot tab","✗ open its slot tab","↓ scroll to read","↓ scroll to read","↓ scroll to read","↓ scroll to read"]
+   marks: ["EXTRACT 32","EXTRACT 34","EXTRACT 31","EXTRACT 26","ROLL SPD 28","ROLL SPD 25","EXTRACT 33","EXTRACT 27","EXTRACT 32","✗ numbers unclear","✗ open its slot tab","✗ open its slot tab","↓ scroll to read","↓ scroll to read","↓ scroll to read","↓ scroll to read"]
 errors: []
 == tests/e2e/gear-panel.e2e.js
-1) gear-weapon-wide.jpg {"note":"Item already read: Weapon · Attack 220","item":"Epic Weapon +6 lv85 · WeakeningSet · Attack 220 · AttackPercent 6, Speed 4, EffectResistancePercent 16, CriticalHitDamagePercent 13","problems":[],"gone":false,"verdict":"enhance (score 45) 2 rolls left: expected ~57, best ~61, already 4 speed"}
-1) gear-helmet-heroic-wide.jpg {"note":"Item already read: Helmet · Health 540","item":"Heroic Helmet +0 lv85 · ResistSet · Health 540 · EffectivenessPercent 8, CriticalHitDamagePercent 4, HealthPercent 8","problems":[],"gone":false,"verdict":"extract (score 21) Even a good outcome (~61) stays below 60"}
+1) gear-weapon-wide.jpg {"note":"Item already read: Weapon · Attack 220","item":"Epic Weapon +6 lv85 · WeakeningSet · Attack 220 · AttackPercent 6, Speed 4, EffectResistancePercent 16, CriticalHitDamagePercent 13","problems":[],"gone":false,"verdict":"enhance (score 45) 3 rolls left: expected ~63, best ~69, already 4 speed · roll it for speed (your speed rule)"}
+1) gear-helmet-heroic-wide.jpg {"note":"Item already read: Helmet · Health 540","item":"Heroic Helmet +0 lv85 · ResistSet · Health 540 · EffectivenessPercent 8, CriticalHitDamagePercent 4, HealthPercent 8","problems":[],"gone":false,"verdict":"extract (score 21) Usually ends around 51, below 60 (a lucky one ~61)"}
 1) gear-helmet-equipped-wide.jpg {"note":"Item already read: Helmet · Health 2765","item":"Epic Helmet +15 lv88 · ImmunitySet · Health 2765 · HealthPercent 8, DefensePercent 7, Speed 17, EffectivenessPercent 17","problems":[],"gone":false,"verdict":"keep (score 66) Speed piece (17 speed)"}
-1) gear-armor-wide.jpg {"note":"Item already read: Armor · Defense 60","item":"Epic Armor +0 lv85 · WeakeningSet · Defense 60 · EffectResistancePercent 5, HealthPercent 8, Speed 3, CriticalHitChancePercent 3","problems":[],"gone":false,"verdict":"extract (score 24) Even a good outcome (~64) stays below 60"}
-1) gear-boots-wide.jpg {"note":"Item already read: Boots · DefensePercent 29","item":"Epic Boots +7 lv85 · WeakeningSet · DefensePercent 29 · AttackPercent 14, CriticalHitChancePercent 10, Speed 2, CriticalHitDamagePercent 7","problems":[],"gone":false,"verdict":"extract (score 42) Even a good outcome (~58) stays below 60"}
-1) gear-necklace-wide.jpg {"note":"Item already read: Necklace · CriticalHitChancePercent 11","item":"Epic Necklace +0 lv85 · WeakeningSet · CriticalHitChancePercent 11 · EffectResistancePercent 6, HealthPercent 8, Speed 2, EffectivenessPercent 5","problems":[],"gone":false,"verdict":"extract (score 23) Even a good outcome (~63) stays below 60"}
+1) gear-armor-wide.jpg {"note":"Item already read: Armor · Defense 60","item":"Epic Armor +0 lv85 · WeakeningSet · Defense 60 · EffectResistancePercent 5, HealthPercent 8, Speed 3, CriticalHitChancePercent 3","problems":[],"gone":false,"verdict":"enhance (score 24) Roll it for speed: 3 speed on a red piece (your speed rule: from 2) · 5 rolls left"}
+1) gear-boots-wide.jpg {"note":"Item already read: Boots · DefensePercent 29","item":"Epic Boots +7 lv85 · WeakeningSet · DefensePercent 29 · AttackPercent 14, CriticalHitChancePercent 10, Speed 2, CriticalHitDamagePercent 7","problems":[],"gone":false,"verdict":"enhance (score 42) 3 rolls left: expected ~60, best ~66, already 2 speed · roll it for speed (your speed rule)"}
+1) gear-necklace-wide.jpg {"note":"Item already read: Necklace · CriticalHitChancePercent 11","item":"Epic Necklace +0 lv85 · WeakeningSet · CriticalHitChancePercent 11 · EffectResistancePercent 6, HealthPercent 8, Speed 2, EffectivenessPercent 5","problems":[],"gone":false,"verdict":"enhance (score 23) Roll it for speed: 2 speed on a red piece (your speed rule: from 2) · 5 rolls left"}
 1) gear-ring-wide.jpg {"note":"Item already read: Boots · DefensePercent 29","item":"Epic Boots +7 lv85 · WeakeningSet · DefensePercent 29 · AttackPercent 14, CriticalHitChancePercent 10, Speed 2, CriticalHitDamagePercent 7","problems":[],"gone":false,"verdict":"dup"}
 2) 16:9 weapon: {"note":"Item already read: Weapon · Attack 220","item":"Epic Weapon +6 lv85 · WeakeningSet · Attack 220 · AttackPercent 6, Speed 4, EffectResistancePercent 16, CriticalHitDamagePercent 13","problems":[],"gone":false,"verdict":"dup"}
 2b) gear-view-score-wide.jpg {"note":"Item already read: Weapon · Attack 220","gone":false,"verdict":null}
 2b) gear-view-menu-wide.jpg {"note":"Not an item's details panel","gone":true,"verdict":null}
 2b) gear-view-full-wide.jpg {"note":"Item already read: Weapon · Attack 220","gone":false,"verdict":"dup"}
 3) substat modification: {"note":"Not an item's details panel","item":null,"problems":null,"gone":true,"verdict":null}
-4) saved items: 21 · overlay posts: [["yellow left ENHANCE · score 55 → 62 | Import gear.txt on the Gear page to see whom it suits"],["red left EXTRACT · score 25 → 28 | Import gear.txt on the Gear page to see whom it suits"],["green left KEEP · score 91 | Import gear.txt on the Gear page to see whom it suits"],["red left EXTRACT · score 28 → 31 | Import gear.txt on the Gear page to see whom it suits"],["red left EXTRACT · score 53 → 62 | Import gear.txt on the Gear page to see whom it suits"],["red left EXTRACT · score 27 → 30 | Import gear.txt on the Gear page to see whom it suits"],["red left EXTRACT · score 53 → 62 | Import gear.txt on the Gear page to see whom it suits"],["yellow left ENHANCE · score 55 → 62 | Import gear.txt on the Gear page to see whom it suits"],["yellow left ENHANCE · score 55 → 62 | Import gear.txt on the Gear page to see whom it suits"]]
+4) saved items: 21 · overlay posts: [["yellow left ENHANCE · score 55 → 62 | Import gear.txt on the Gear page to see whom it suits"],["red left EXTRACT · score 25 → 28 | Import gear.txt on the Gear page to see whom it suits"],["green left KEEP · score 91 | Import gear.txt on the Gear page to see whom it suits"],["yellow left ENHANCE · score 28 → 31 | Import gear.txt on the Gear page to see whom it suits"],["yellow left ENHANCE · score 53 → 62 | Import gear.txt on the Gear page to see whom it suits"],["yellow left ENHANCE · score 27 → 30 | Import gear.txt on the Gear page to see whom it suits"],["yellow left ENHANCE · score 53 → 62 | Import gear.txt on the Gear page to see whom it suits"],["yellow left ENHANCE · score 55 → 62 | Import gear.txt on the Gear page to see whom it suits"],["yellow left ENHANCE · score 55 → 62 | Import gear.txt on the Gear page to see whom it suits"]]
+4b) ENHANCE · score 55 → 62 / Worth a try. Enhance to +9, look at the new roll, then decide. It has 4 speed: your speed rule says roll it for speed as well. / 3 rolls left (+9, +12, +15). / At +15: usually score 86–90 (worst 82, best 94), about 99 after reforge. / It reaches your "keep" line (85) 88% of the time at +15, 100% once reforged. / Speed 4 now, at most 16 at +15; 2% of the time it ends at 12+.
+4b) EXTRACT · score 25 → 28 / Extract it (level 85+ gives materials). / 5 rolls left (+3, +6, +9, +12, +15); a new substat at +12. / At +15: usually score 73–77 (worst 65, best 85), about 85 after reforge. / It reaches your "keep" line (85) 0% of the time at +15, 55% once reforged. / Not worth the gold: it usually ends below your "keep" line, and it has no speed substat.
+4b) KEEP · score 91 / Keep it: speed piece (17 speed).
+4b) ENHANCE · score 28 → 31 / Roll it for speed: 3 speed on a red piece (your speed rule: from 2). Enhance to +3 and see whether the roll went into speed. / 5 rolls left (+3, +6, +9, +12, +15). / At +15: usually score 76–81 (worst 69, best 89), about 91 after reforge. / It reaches your "keep" line (85) 5% of the time at +15, 96% once reforged. / Speed 3 now, at most 23 at +15; 5% of the time it ends at 12+.
+4b) ENHANCE · score 53 → 62 / Worth a try. Enhance to +9, look at the new roll, then decide. It has 2 speed: your speed rule says roll it for speed as well. / 3 rolls left (+9, +12, +15). / At +15: usually score 83–87 (worst 79, best 91), about 98 after reforge. / It reaches your "keep" line (85) 59% of the time at +15, 100% once reforged. / Speed 2 now, at most 14 at +15; 1% of the time it ends at 12+.
+4b) ENHANCE · score 27 → 30 / Roll it for speed: 2 speed on a red piece (your speed rule: from 2). Enhance to +3 and see whether the roll went into speed. / 5 rolls left (+3, +6, +9, +12, +15). / At +15: usually score 75–80 (worst 68, best 87), about 89 after reforge. / It reaches your "keep" line (85) 2% of the time at +15, 89% once reforged. / Speed 2 now, at most 22 at +15; 4% of the time it ends at 12+.
    gear page info: Game watcher: watching "test" · screen: other / not taught · 21 items read from the screen · positions built in · Not an item's details panel
-5) item read before, with heroes: dup · [["KEEP · score 91 | Upgrade for Lilias (+36.3), Tamarinne (+34.4)"]]
+5) item read before, with heroes: dup · [["KEEP · score 91 | Keep it and put it on Lilias or Tamarinne. | Upgrade for Lilias (+36.3), Tamarinne (+34.4)"]]
 errors: []
 == tests/e2e/gear-plans.e2e.js
 1) designs seen: 22 · with a name: ["Abyss Drake Bonesword (Weapon)","Armor of Agony (Armor)","Boots of Agony (Boots)","Bow of Agony (Weapon)","Bow of Grudges (Weapon)","Hellish Essence Crown (Helmet)","Palace Maid Headdress (Helmet)","Restraints of Agony (Necklace)"]
@@ -175,11 +181,11 @@ errors: []
 1) gear-view-full-wide.jpg: game's score read on 16/16 tiles exactly · panel: 55
 2) the first Full screen again: Inventory (Full) read · <n> ms ( 16 scores kept)
    the Bow of Agony panel again (another screen, same panel): published from what was read before: true · Item already read: Weapon · Attack 220
-3) default: {"card":"55","detail":"Score55","keep":"85","mode":"game","todo":"Enhance Worth a try. Enhance to +9, look at the new roll, then decide. About 100% of the time it ends at 85+ (after reforge)."}
-   Fribbels gear score: {"card":"45","detail":"Gear score45","keep":"60","mode":"wss","todo":"Enhance Worth a try. Enhance to +9, look at the new roll, then decide. About 100% of the time it ends at 60+ (after reforge)."}
+3) default: {"card":"55","detail":"Score55","keep":"85","mode":"game","todo":"Enhance Worth a try. Enhance to +9, look at the new roll, then decide. About 100% of the time it ends at 85+ (after reforge). It has 4 speed: your speed rule says roll it for speed as well."}
+   Fribbels gear score: {"card":"45","detail":"Gear score45","keep":"60","mode":"wss","todo":"Enhance Worth a try. Enhance to +9, look at the new roll, then decide. About 100% of the time it ends at 60+ (after reforge). It has 4 speed: your speed rule says roll it for speed as well."}
    gear.txt items: estimated game scores, e.g. Weapon +0: 21 (gear score 19) · Helmet +15: 54 (gear score 54) · Armor +9: 48 (gear score 44) · Necklace +15: 41 (gear score 42)
 4) reading speed: fast ×0.5 · options: Fastest (4× as often: for reading the whole inventory) / Fast (reads twice as often) / Normal / Slow (lighter on the PC)
-5) storage full, the necklace panel: ["EXTRACT · score 27 → 30 / Even a good outcome (~63) stays below 60 / Import gear.txt on the Gear page to see whom it suits / ⚠ Not saved: the app's storage is full"]
+5) storage full, the necklace panel: ["ENHANCE · score 27 → 30 / Roll it for speed: 2 speed on a red piece (your speed rule: from 2). Enhance to +3 and see whether the roll went into speed. / 5 rolls left (+3, +6, +9, +12, +15). / At +15: usually score 75–80 (worst 68, best 87), about 89 after reforge. / It reaches your \"keep\" line (85) 2% of the time at +15, 89% once reforged. / Speed 2 now, at most 22 at +15; 4% of the time it ends at 12+. / Import gear.txt on the Gear page to see whom it suits / ⚠ Not saved: the app's storage is full"]
    designs stored small: yes
 errors: []
 == tests/e2e/gear-tierpic.e2e.js
@@ -205,9 +211,9 @@ errors: []
 4) cancelled, lists: 2
 errors: []
 == tests/e2e/gear-tiers.e2e.js
-0) verdicts before: Keep 32, Enhance 2, Reforge 5, Extract 9, Sell 0
+0) verdicts before: Keep 32, Enhance 7, Reforge 5, Extract 4, Sell 0
 1) list: Test list, <date>26 · WeakeningSet rta good [c1142] · unknown hero refused: true
-2) verdicts after: Keep 32, Enhance 2, Reforge 5, Extract 9, Sell 0 · changed: false · ★ marks: 3 · Weakening set: good for RTA (Test list, <date>26)
+2) verdicts after: Keep 32, Enhance 7, Reforge 5, Extract 4, Sell 0 · changed: false · ★ marks: 3 · Weakening set: good for RTA (Test list, <date>26)
 3) look up: Eligos: Weakening · Good · RTA Test list, <date>26 | Weakening is rated for: Eligos · Good · RTA Test list, <date>26 Ambitious Tywin · Good · R
    auto-gear: Set tier lists: Weakening · Good · RTA Test list, <date>26 · 4-piece set now: WeakeningSet
 4) list off · verdicts back to before: true
@@ -217,7 +223,8 @@ errors: []
 1) ring named Ring of Agony → design picture + +15
 1) helmet named Bow of Agony → drawn art + +15
 2) item upgrades:
-   Enhance next: 12 · first: Bow of Agony · Attack 220 · +6score 55 → usually 86–90 at +15 · 100% reach 85+
+   Enhance next: 12 · first: 85Health Necklace · Critical Hit Chance 60% · +0score 53 → usually 81–86 at +15 · 100% reach 85+
+   Roll for speed (12 of 73): 12 · first: 88+9Destruction Armor · Defense 60 · +9speed 13 on a purple piece, +9 · at most 17 · 100% end at 12+
    Reforge: 12 · first: 85+15Critical Boots · Attack 60% · +15score 85 → 99 (+14)
    Modify a substat: 10 · first: 85+15Health Boots · Defense 60 · +15Health 338 → Critical Hit Chance ~8% · score about +7
    clicked the first → details of that item: true · simulator shown: true
@@ -614,7 +621,7 @@ status 1 (gear page): Added: Boots · Speed · +15 · Speed 45 → KEEP
 log 1 (gear page): keep Boots · Speed · +15 · Speed 45 Upgrade for a hero (+50.2 fit) · best for Ravi (+50.2)
 snapshot for Set boxes (gear page): [1280,720,"full",1280]
 status 2 (gear page): Added: Ring · Hit · +15 · Defense 300 → EXTRACT
-overlay draws (item on screen):  EXTRACT · score 41 → 45Low gear score (20) and not an upgrade for anyoneFits Lilias best (not an upgrade)
+overlay draws (item on screen):  EXTRACT · score 41 → 45Extract it (level 85+ gives materials).Even reforged (level 85 → 90): score 41 → 45 · Def% 5% → 6%, HP% 4% → 5%, Res 4% → 5%, Atk 33 → 44.Your "keep" line is 85; a speed substa
 reader on other screen: Not an item's details panel
 watcher log: <time> rta:stage<time> Screen: other / not taught<time> Gear: added Ring · Hit · +15 · Defense 300 → EXTRACT<time> Gear: added Boots · Speed · +15 · Speed 45 → KEEP<time> Screen: Item details (inventory)<time> rta:draft<time> rta:stage
 scanned items: [["Boots","SpeedSet",15,"Speed",45,"CriticalHitChancePercent 14, AttackPercent 18, Speed 12, EffectivenessPercent 6"],["Ring","HitSet",15,"Defense",300,"DefensePercent 5, HealthPercent 4, EffectResistancePercent 4, Attack 33"]]

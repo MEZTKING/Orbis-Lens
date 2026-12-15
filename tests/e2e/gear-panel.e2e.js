@@ -50,7 +50,11 @@ const dataUrl = (f) => 'data:image/jpeg;base64,' + __fs.readFileSync(__path.join
   // the inventory's other display formats (Equipment Score, Full) and its filter menu over the panel
   for (const f of ['gear-view-score-wide.jpg', 'gear-view-menu-wide.jpg', 'gear-view-full-wide.jpg']) console.log('2b)', f, JSON.stringify((({ note, gone, verdict }) => ({ note, gone, verdict }))(await show(f))));
   console.log('3) substat modification:', JSON.stringify(await show('gear-substat-mod-wide.jpg')));
-  console.log('4) saved items:', await lv.evaluate(() => (window.GearStore.load().scanned || []).length), '· overlay posts:', JSON.stringify(await lv.evaluate(() => window.__ov.filter((p) => p.layer === 'gear').map((p) => p.items.map((x) => `${x.level} ${x.side} ${x.title} | ${x.lines[1]}`)))));
+  console.log('4) saved items:', await lv.evaluate(() => (window.GearStore.load().scanned || []).length), '· overlay posts:', JSON.stringify(await lv.evaluate(() => window.__ov.filter((p) => p.layer === 'gear').map((p) => p.items.map((x) => `${x.level} ${x.side} ${x.title} | ${x.lines[x.lines.length - 1]}`)))));
+  // 4b) DEVLOG #145: the card says everything about what to do with the item, line by line
+  // (one line per different card: the check keeps a test's last 25 lines)
+  const cards = [...new Set((await lv.evaluate(() => window.__ov.filter((p) => p.layer === 'gear').map((p) => p.items[0]))).map((c) => `${c.title} / ${c.lines.slice(0, -1).join(' / ')}`))];
+  for (const c of cards) console.log('4b)', c);
   // 5) with the owner-like roster from gear.txt: whom the item suits
   await lv.evaluate(() => (window.__ov = []));
   const gp = await ctx.newPage();

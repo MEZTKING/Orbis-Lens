@@ -7,7 +7,60 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-15 · #144 · Secret Shop refresher: the app refreshes the shop and buys bookmarks, through a separate engine · this commit (previous: `f247df3`)
+## 2026-12-15 · #145 · Gear: the owner's speed rule (always roll a piece with speed), and full "what to do" on the game for an opened item · this commit (previous: `316c401`)
+
+**Asked for:** "when upgrading gear piece, if it has 2 or more speed on a red piece or 3 or more speed (configurable),
+you should always roll it for speed even if the gear is trash" and, while that was being built, "when a piece of gear
+is fullscrened you should give a full details about what to do with that gear piece".
+
+**Read as** (assumptions, say so if wrong): red = Epic; "3 or more" = any other rarity; the speed is the speed
+substat; "upgrading" = below +15. "Fullscreened" = an item opened in the game (its details panel), where the card on
+the game so far had two lines (the reason, whom it suits).
+
+**Changed**
+- `js/gearsort.js`: rules `speedRollEpic` (2) and `speedRollOther` (3), 0 = off. An item below +15 with that much
+  speed is always **Enhance**, with the reason "Roll it for speed: N speed on a red piece (your speed rule: from 2)";
+  a piece that was worth enhancing anyway keeps its reason and gets "· roll it for speed (your speed rule)". At +15
+  the rule is over and the usual lines judge what came out. Worn pieces stay Keep (the rule is noted on them).
+- `js/gearsim.js`: `outcomes` also gives the speed outlook (now, the most it can reach, how often it ends at the
+  "always keep" speed) and `chanceAt15` (the keep line reached before reforge); `advice` has the speed sentence;
+  **`details`** (new): everything about one item line by line; `upgradePlan().speed`: the pieces the rule names.
+- `js/vision/consumers/gear.js`, `vision.html`, `live.html`, `overlay.html`: the card for an opened item now lists
+  what to do now, the rolls left, how it usually ends at +15 and after reforge, how often it reaches the keep line,
+  the speed outlook, at +15 the reforge with every number that changes and the weakest substat with what to change it
+  to, a set tier list's reason, and whom it suits. Numbers are the Gear page's simulation (same seed), in the score
+  the owner chose. The Full format and the Steel Workshop label a piece only the speed rule keeps `ROLL SPD`.
+- `gear.html`, `js/gear-app.js`, `css/styles.css`: the two lines under Import & rules → Rules; a "Roll for speed" list
+  on the Upgrades tab (12 likeliest shown, with the count); the simulator's speed sentence uses the owner's line.
+
+**Bugs found and fixed while building**
+- "N rolls left" was capped by the rolls counted in the substats, which for screen-read items are only estimated
+  from the values: the owner's +7 boots fixture read "2 rolls left" with +9, +12 and +15 to come. Now by the enhance
+  level alone (one roll every 3 levels).
+- A poor unfinished piece always read "Even a good outcome (~64) stays below 60", also when 64 is above 60. Now
+  "Usually ends around 54, below 60 (a lucky one ~64)" in that case.
+- "Keep it: good gear score (66)" next to "score 91" (the game's score): the sentence now uses the shown score.
+
+**Tested**
+- `tests/gearsort.test.js` (+1 test, +1 case): red from 2, others from 3, level-72 pieces, moved lines, 0 = off, over
+  at +15, a good piece keeps its reason, worn pieces, the wording of poor pieces, rolls left by the level.
+- `tests/gearsim.test.js` (+2): the speed outlook (also Heroic: one roll is the new substat), the sentence, the list;
+  `details` for a speed-rule piece, an extract, a +15 keep (reforge numbers, weakest substat), a +15 extract, the
+  game's score, a worn piece.
+- Browser: `gear-panel` now prints every card line for the owner's seven item pictures (4b); `gear-grid` shows
+  `ROLL SPD` on the owner's Full-format pictures; the Gear page's rule inputs, list and details by hand.
+- **Not tested: the real game.** The card is longer now (up to 8 lines, 360 px wide); whether it covers something
+  the owner wants to see in the inventory is for them to say.
+
+**Open**
+- The rule says "roll" until +15, also when speed did not rise (the card shows the most it can still reach and how
+  often it ends at 12+). A "stop when it can no longer reach N speed" line could be added if the owner wants it.
+- Unfinished pieces are judged by the score before reforge, +15 pieces by the score after reforge (as before); the
+  card shows both numbers.
+
+---
+
+## 2026-12-15 · #144 · Secret Shop refresher: the app refreshes the shop and buys bookmarks, through a separate engine · `316c401` (previous: `f247df3`)
 
 **Asked for:** "incorprate this https://github.com/NitrogenSulfide/Epic-Seven-E7-Secret-Shop-Refresh/releases/tag/v0.3.0".
 That tool is a bot (it clicks in the game), and the app's rule was "only read the screen, never send input". The

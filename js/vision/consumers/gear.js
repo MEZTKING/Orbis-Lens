@@ -13,6 +13,7 @@
   const bus = window.E7Bus;
   const GS = window.GearStore;
   const S = window.RTAGearSort;
+  const SIM = window.E7GearSim; // the enhance simulator and the item's full "what to do" (DEVLOG #145)
   const HEROES = window.RTASources.allHeroes || window.RTASources.officialSnapshot.heroes; // official + newest heroes (fribbels-data)
   const byCode = new Map(HEROES.map((h) => [h.code, h]));
   const nameOf = (c) => (byCode.get(c) || {}).name || c;
@@ -158,7 +159,20 @@
             : 'Import gear.txt on the Gear page to see whom it suits';
       // the item panel sits at the right edge: the card goes on its left (DEVLOG #74); a coloured dot per verdict
       const level = on ? 'grey' : { keep: 'green', reforge: 'green', enhance: 'yellow', extract: 'red', sell: 'red' }[res.verdict] || 'grey';
-      window.E7Overlay.post('gear', [{ ...rect, kind: 'card', side: rect.x > 0.5 ? 'left' : 'right', level, title: `${on ? 'WORN' : res.verdict.toUpperCase()} · ${scoreText(slim, res, gs)}`, lines: [...(on || /^Upgrade for a hero/.test(res.reason) ? [whom] : [res.reason, whom]), ...(notSaved ? ['⚠ Not saved: the app\'s storage is full'] : [])] }]);
+      // everything about what to do with it (DEVLOG #145; before: the reason and whom it suits): what to do now, the
+      // rolls left, how it usually ends (the Gear page's simulation: same seed, same numbers), its speed, reforge, a
+      // substat worth changing, whom it suits
+      let lines = on || /^Upgrade for a hero/.test(res.reason) ? [whom] : [res.reason, whom];
+      if (SIM) {
+        const judged = fr || res;
+        const out = Number(slim.enhance) < 15 ? SIM.outcomes(slim, { runs: 1000, rng: SIM.rngFrom(12345), keep: gs.rules.keepWss, speedKeep: gs.rules.speedKeep }) : null;
+        const now = scoreNum(slim, res, gs);
+        const show = { label: gameMode(gs) ? 'score' : 'gear score', now, after: now + (res.reforgedWss - res.wss), at15: (w) => (gameMode(gs) ? S.gameAt15(w) : w) };
+        // (worn by a hero gear.txt names: that line comes first, in place of "one of your heroes wears it")
+        lines = SIM.details({ ...judged, item: slim, wss: res.wss, reforgedWss: res.reforgedWss }, { rules: gs.rules, out, nameOf, worn: !!slim.worn || !!on, show, whom: on ? '' : whom }).lines;
+        if (on) lines[0] = whom;
+      }
+      window.E7Overlay.post('gear', [{ ...rect, kind: 'card', cls: 'ov-wide', side: rect.x > 0.5 ? 'left' : 'right', level, title: `${on ? 'WORN' : res.verdict.toUpperCase()} · ${scoreText(slim, res, gs)}`, lines: [...lines, ...(notSaved ? ['⚠ Not saved: the app\'s storage is full'] : [])] }]);
     }
   });
   // the item panel closed: take the verdict off the game
@@ -215,7 +229,8 @@
       const r = byId.get(slim.id);
       const verdict = t.worn ? 'worn' : r ? r.verdict : '?';
       counts[verdict] = (counts[verdict] || 0) + 1;
-      const title = t.worn ? 'WORN' : r ? `${SHORT[r.verdict] || r.verdict.toUpperCase()} ${scoreNum(slim, r, gs)}` : '?';
+      // (ROLL SPD, DEVLOG #145: poor by its score, but your speed rule says roll it for speed)
+      const title = t.worn ? 'WORN' : r ? `${r.verdict === 'enhance' && r.speedRoll && r.speedRoll.only ? 'ROLL SPD' : SHORT[r.verdict] || r.verdict.toUpperCase()} ${scoreNum(slim, r, gs)}` : '?';
       return { ...t.rect, kind: 'label', side: 'below', level: t.worn ? 'grey' : r ? COLOR[r.verdict] || 'grey' : 'grey', title };
     });
     // tiles not read: a red mark with the reason; rows cut off at the bottom: "scroll" (DEVLOG #82)
@@ -289,7 +304,7 @@
     const labels = (tiles || []).map((t, i) => {
       const r = byId.get(`craft-${i}`);
       const keep = r && (r.verdict === 'enhance' || r.verdict === 'keep' || r.verdict === 'reforge');
-      const v = keep ? (r.verdict === 'enhance' ? 'ENHANCE' : 'KEEP') : 'EXTRACT';
+      const v = keep ? (r.verdict === 'enhance' ? (r.speedRoll && r.speedRoll.only ? 'ROLL SPD' : 'ENHANCE') : 'KEEP') : 'EXTRACT';
       counts[v] = (counts[v] || 0) + 1;
       return { ...t.rect, kind: 'label', side: 'below', level: keep ? (r.verdict === 'enhance' ? 'yellow' : 'green') : 'red', title: `${v}${t.item.gameScore ? ' · ' + t.item.gameScore : ''}` };
     });

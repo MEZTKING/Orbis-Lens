@@ -89,11 +89,13 @@
     return Math.round(v);
   }
 
-  /** Remaining enhancement rolls before +15. */
+  /**
+   * Remaining enhancement rolls before +15: one every 3 levels (+3 … +15), whatever the rarity (a missing substat
+   * arrives in place of a roll). Before DEVLOG #145 this was also capped by the rolls counted in the substats, which
+   * are only an estimate for items read from the screen: a +7 item could read "2 rolls left" with three to come.
+   */
   function rollsLeft(item) {
-    const total = MAX_ROLLS_15[item.rank] || 9;
-    const done = (item.subs || []).reduce((n, s) => n + rollsOf(s), 0);
-    return Math.max(0, Math.min(total - done, Math.ceil((15 - num(item.enhance)) / 3)));
+    return Math.max(0, Math.min(5, Math.ceil((15 - num(item.enhance)) / 3)));
   }
 
   /** Slim every item in a gear.txt (Fribbels / RexQian fork export) and link it to a hero code. */
@@ -210,7 +212,24 @@
   // scoreMode (DEVLOG #83): which gear score the app shows: 'game' = Epic Seven's own Equipment Score (default), 'wss' =
   // the Fribbels / RexQian gear score. The rules stay in gear score (WSS) inside; the Gear page shows them in the chosen one.
   const PER_SLOT = 2; // upgrade candidates per hero and slot (DEVLOG #90)
-  const DEFAULT_RULES = { keepWss: 60, reforgeWss: 60, speedKeep: 12, upgradeMargin: 3, scoreMode: 'game' };
+  // speedRollEpic / speedRollOther (DEVLOG #145, the owner's rule): an item below +15 with at least this much speed in
+  // its substats is always worth rolling for speed, whatever the rest looks like: a red (Epic) piece from 2, any other
+  // piece from 3. 0 switches that half of the rule off.
+  const DEFAULT_RULES = { keepWss: 60, reforgeWss: 60, speedKeep: 12, upgradeMargin: 3, scoreMode: 'game', speedRollEpic: 2, speedRollOther: 3 };
+  const RANK_COLOR = { Epic: 'red', Heroic: 'purple', Rare: 'blue', Good: 'green', Normal: 'grey' };
+  const speedOf = (item) => ((item && item.subs) || []).filter((s) => s.type === 'Speed').reduce((n, s) => n + num(s.value), 0);
+  /**
+   * The owner's speed rule: does this item (below +15) have enough speed to be rolled for speed?
+   * -> null, or { speed, from (the line it passed), red, color } .
+   */
+  function speedRoll(item, rules = DEFAULT_RULES) {
+    const R = { ...DEFAULT_RULES, ...rules };
+    if (!item || num(item.enhance) >= 15) return null;
+    const red = item.rank === 'Epic';
+    const from = num(red ? R.speedRollEpic : R.speedRollOther);
+    const speed = speedOf(item);
+    return from > 0 && speed >= from ? { speed, from, red, color: RANK_COLOR[item.rank] || 'red' } : null;
+  }
 
   /*
    * Epic Seven's Equipment Score (DEVLOG #83). Not published by the game; worked out from 41 of the owner's items whose
@@ -265,7 +284,9 @@
       .sort((a, b) => b.delta - a.delta || b.fit - a.fit)
       .slice(0, 3);
     const top = best[0];
-    const speed = (item.subs || []).filter((s) => s.type === 'Speed').reduce((n, s) => n + num(s.value), 0);
+    const speed = speedOf(item);
+    const sr = speedRoll(item, R);
+    let byScore = true; // false: only the speed rule says "enhance"
     let verdict;
     let reason;
     const highLevel = item.level >= 85;
@@ -294,14 +315,21 @@
     } else if (potential.expected >= R.keepWss || (speed >= 4 && item.rank === 'Epic') || (top && top.delta > R.upgradeMargin + 5)) {
       verdict = 'enhance';
       reason = `${left} roll${left === 1 ? '' : 's'} left: expected ~${potential.expected}, best ~${potential.best}${speed ? `, already ${speed} speed` : ''}`;
+      if (sr) reason += ' · roll it for speed (your speed rule)';
+    } else if (sr) {
+      // the owner's speed rule (DEVLOG #145): enough speed to roll for more, even when the rest is poor
+      byScore = false;
+      verdict = 'enhance';
+      reason = `Roll it for speed: ${sr.speed} speed on a ${sr.color} piece (your speed rule: from ${sr.from}) · ${left} roll${left === 1 ? '' : 's'} left`;
     } else {
       verdict = dump;
-      reason = `Even a good outcome (~${potential.best}) stays below ${R.keepWss}`;
+      // (before #145 this always read "Even a good outcome (~best) stays below", also when the best was above the line)
+      reason = potential.best < R.keepWss ? `Even a good outcome (~${potential.best}) stays below ${R.keepWss}` : `Usually ends around ${potential.expected}, below ${R.keepWss} (a lucky one ~${potential.best})`;
     }
     // which set tier list made the difference (DEVLOG #132): named in the reason
     const why = best.find((b) => b.tier && b.tierBonus > 0 && b.delta > R.upgradeMargin);
     if (why && (verdict === 'keep' || verdict === 'enhance') && !item.equipped) reason += ` · ${why.tier}`;
-    return { item, wss: now, reforgedWss: ref, potential, best, verdict, reason, ...(why ? { tier: why.tier } : {}) };
+    return { item, wss: now, reforgedWss: ref, potential, best, verdict, reason, ...(why ? { tier: why.tier } : {}), ...(sr ? { speedRoll: { ...sr, only: !item.equipped && !byScore } } : {}) };
   }
 
   /** Evaluate the whole inventory. heroes: official list (code, role). */
@@ -336,7 +364,7 @@
     return { profiles, results: items.map((it) => evaluate(it, profiles, byHero, rules, allowed)) };
   }
 
-  const api = { STATS, WSS_WEIGHT, REFORGE, MAX_ROLLS_15, DEFAULT_RULES, MAIN_AT_15, mainShare, gameScore, gameAt15, ROLE_DEFAULT, rollsOf, isReforgeable, reforgedSubs, wss, rollsLeft, slimInventory, heroProfile, fit, evaluate, evaluateAll };
+  const api = { STATS, WSS_WEIGHT, REFORGE, MAX_ROLLS_15, DEFAULT_RULES, MAIN_AT_15, mainShare, gameScore, gameAt15, ROLE_DEFAULT, rollsOf, isReforgeable, reforgedSubs, wss, rollsLeft, speedOf, speedRoll, slimInventory, heroProfile, fit, evaluate, evaluateAll };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RTAGearSort = api;
 })(typeof window !== 'undefined' ? window : globalThis);

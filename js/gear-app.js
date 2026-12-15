@@ -143,7 +143,7 @@
   }
 
   // ------------------------------------------------------------------- rules
-  const RULE_INPUTS = { '#r-keep': 'keepWss', '#r-reforge': 'reforgeWss', '#r-speed': 'speedKeep', '#r-margin': 'upgradeMargin' };
+  const RULE_INPUTS = { '#r-keep': 'keepWss', '#r-reforge': 'reforgeWss', '#r-speed': 'speedKeep', '#r-margin': 'upgradeMargin', '#r-spd-red': 'speedRollEpic', '#r-spd-other': 'speedRollOther' };
   // keep / reforge lines are shown in the chosen score (stored in gear score)
   const SHIFTED = { keepWss: true, reforgeWss: true };
   for (const [sel, k] of Object.entries(RULE_INPUTS)) {
@@ -247,13 +247,13 @@
       const ref = S.reforgedSubs(it);
       return `<div class="gd-block sim"><b>Reforge (level 85 → 90)</b><div class="sim-subs">${ref.map((x, k) => `<span>${esc(STAT_NAME[x.type] || x.type)} ${esc(val(it.subs[k]))} → <b>${esc(val(x))}</b></span>`).join('')}</div><div>${SCN()} ${SC(r)} → <b>${SCref(r)}</b></div></div>`;
     }
-    const out = SIM.outcomes(it, { runs: 1000, rng: SIM.rngFrom(12345), keep: gs.rules.keepWss });
+    const out = SIM.outcomes(it, { runs: 1000, rng: SIM.rngFrom(12345), keep: gs.rules.keepWss, speedKeep: gs.rules.speedKeep });
     const one = SIM.simulate(it, SIM.rngFrom(simSeed * 7919));
     const steps = one.steps.map((x) => `<div class="sim-step"><span class="sim-at">+${x.at}</span> ${x.kind === 'new' ? 'new substat: ' : ''}${esc(STAT_NAME[x.type] || x.type)} <b>+${x.add}${pct(x.type) ? '%' : ''}</b></div>`).join('');
     const reforged = Number(it.level) === 85 ? ` → <b>${SC15(one.reforgedWss)}</b> after reforge` : '';
     return `<div class="gd-block sim"><b>Simulate enhancing to +15</b>
       <div class="sim-range" title="1000 simulated enhancements">Usual result: ${SCN().toLowerCase()} <b>${SC15(out.low)}–${SC15(out.high)}</b> <span class="hint">(worst ${SC15(out.worst)}, best ${SC15(out.best)}${Number(it.level) === 85 ? `; after reforge ~${SC15(out.reforged.mid)}` : ''})</span></div>
-      <div class="hint">${Math.round(out.chanceKeep * 100)}% of the time it ends at ${SC15(gs.rules.keepWss)}+ (your "keep" line)${out.speedChance ? ` · ${Math.round(out.speedChance * 100)}% of the time it gets good speed` : ''}</div>
+      <div class="hint">${Math.round(out.chanceKeep * 100)}% of the time it ends at ${SC15(gs.rules.keepWss)}+ (your "keep" line)${out.speed.now ? ` · speed ${out.speed.now} now, at most ${out.speed.max}: ${Math.round(out.speed.chance * 100)}% of the time it ends at ${out.speed.keep}+` : ''}</div>
       <div class="sim-run"><div class="hint">One try:</div>${steps}<div>Result: ${one.item.subs.map((x) => `${esc(S.STATS[x.type] || x.type)} ${esc(val(x))}`).join(' · ')}</div><div>${SCN()} <b>${SC15(one.wss)}</b>${reforged}</div></div>
       <button class="btn" data-act="reroll">Roll again</button></div>`;
   }
@@ -268,7 +268,7 @@
       .map((b) => `<div class="clickable" data-hero="${esc(b.code)}">${portrait(b.code)} ${esc(nameOf(b.code))} <small class="${b.delta > gs.rules.upgradeMargin ? 'up' : 'hint'}">${b.delta > 0 ? '+' + b.delta : 'current'}</small>${tierMark(b)}</div>`)
       .join('') || '<span class="hint">Not an upgrade for anyone</span>';
     const SET_SIZE = G.SETS[it.set] ? G.SETS[it.set][1] : '';
-    const out = SIM && Number(it.enhance) < 15 ? SIM.outcomes(it, { runs: 1000, rng: SIM.rngFrom(12345), keep: gs.rules.keepWss }) : null;
+    const out = SIM && Number(it.enhance) < 15 ? SIM.outcomes(it, { runs: 1000, rng: SIM.rngFrom(12345), keep: gs.rules.keepWss, speedKeep: gs.rules.speedKeep }) : null;
     const adv = SIM ? SIM.advice(r, { rules: gs.rules, out, nameOf, worn: !!it.worn, show: showFor(r) }) : { action: VERDICT_LABEL[r.verdict], tone: '', text: r.reason };
     const head = `<div class="gd-head">${iconBox(it)}<div><div class="gd-rank">${esc(it.rank)} ${esc(it.gear)}</div><div class="gd-name">${esc(it.name && it.name.length > 2 ? it.name : `${setLabel(it.set)} ${it.gear}`)}</div>
         <div class="hint">Level ${it.level} · +${it.enhance}${screen ? ' · <span class="src other">screen</span>' : ' · <span class="src fribbels">Fribbels</span>'}${it.worn ? ' · on a hero' : ''}${fixed.length ? ` · <b class="fixed-note">${fixed.length} fixed by you</b>` : ''}</div></div></div>`;
@@ -929,6 +929,7 @@
     const col = (title, hint, list, fn) => `<div class="up-col"><h4>${title}</h4><p class="hint">${hint}</p>${list.length ? list.map((x) => row(x, fn(x))).join('') : '<p class="hint">Nothing right now.</p>'}</div>`;
     $('#up-out').innerHTML =
       col('Enhance next', 'Below +15, most likely to end up good (1000s of simulated tries)', plan.enhance, (x) => `${SCN().toLowerCase()} ${SC(x.r)} → usually <b>${SC15(x.out.low)}–${SC15(x.out.high)}</b> at +15 · ${Math.round(x.out.chanceKeep * 100)}% reach ${SC15(gs.rules.keepWss)}+`) +
+      col(`Roll for speed${plan.speedCount > plan.speed.length ? ` (${plan.speed.length} of ${plan.speedCount})` : ''}`, `Your speed rule: below +15 with speed from ${gs.rules.speedRollEpic || '–'} on a red piece, from ${gs.rules.speedRollOther || '–'} on any other, whatever the rest looks like`, plan.speed, (x) => `speed <b>${x.out.speed.now}</b> on a ${esc(x.r.speedRoll.color)} piece, +${Number(x.r.item.enhance) || 0} · at most ${x.out.speed.max} · ${Math.round(x.out.speed.chance * 100)}% end at ${x.out.speed.keep}+${x.r.item.equipped ? ` · on ${esc(nameOf(x.r.item.equipped))}` : ''}`) +
       col('Reforge', '+15, level 85: what reforging (to level 90) adds', plan.reforge, (x) => `${SCN().toLowerCase()} ${SC(x.r)} → <b>${SCref(x.r)}</b> (+${x.gain})${x.r.item.equipped ? ` · on ${esc(nameOf(x.r.item.equipped))}` : ''}`) +
       col('Modify a substat', 'Items you keep: the weakest substat and a better one for it (an estimate with average rolls)', plan.modify, (x) => `${esc(STAT_NAME[x.sub.type] || x.sub.type)} ${esc(val(x.sub))} → <b>${esc(STAT_NAME[x.to.type] || x.to.type)} ~${esc(val(x.to))}</b> · ${SCN().toLowerCase()} about +${x.gain}`);
   }

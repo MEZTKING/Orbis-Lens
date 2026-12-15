@@ -66,6 +66,9 @@ const { autoAsk, ask } = require('./_ask.js');
   // DEVLOG #100: by slot and set; a group ticked as done; one item unticked; the ticks kept after a reload
   await g.click('#cl-out [data-cl-group]');
   await g.waitForTimeout(200);
+  // (a second group too, DEVLOG #145: with the speed rule the groups hold one item each, and one tick is taken off below)
+  await g.click('#cl-out details.cl-group:not([data-all-done]) [data-cl-group]');
+  await g.waitForTimeout(200);
   const ticked = await clean();
   console.log('   first group ticked done:', ticked.head, '·', ticked.groups[ticked.groups.length - 1]);
   // a group's rows are built when it is opened (DEVLOG #142): open the group that is all done

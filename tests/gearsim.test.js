@@ -77,3 +77,72 @@ test('item upgrades: enhance, reforge and modify lists (DEVLOG #80)', () => {
   assert.ok(!/Defense/.test(p.modify[0].to.type));
   assert.ok(p.modify[0].gain >= 4);
 });
+
+test("the speed rule in the simulator (DEVLOG #145): speed outlook, the sentence, the list", () => {
+  const mk = (o) => ({ id: 'x', gear: 'Armor', set: 'HealthSet', rank: 'Epic', level: 85, enhance: 0, main: { type: 'Defense', value: 60 }, ...o });
+  const poor = (speed) => [{ type: 'Health', value: 160 }, { type: 'Defense', value: 30 }, { type: 'Attack', value: 35 }, { type: 'Speed', value: speed }];
+  // speed now, the most it can reach (every roll into speed, 4 each), how often it ends at the "always keep" speed
+  const o = M.outcomes(mk({ subs: poor(3) }), { runs: 2000, rng: M.rngFrom(7), speedKeep: 12 });
+  assert.equal(o.speed.now, 3);
+  assert.equal(o.speed.max, 23);
+  assert.ok(o.speed.chance > 0.02 && o.speed.chance < 0.15, String(o.speed.chance));
+  assert.ok(o.chanceAt15 <= o.chanceKeep);
+  // a Heroic piece: its +12 roll is the new substat, so one roll fewer can go into speed
+  assert.equal(M.outcomes(mk({ rank: 'Heroic', subs: poor(3).slice(1) }), { runs: 50, rng: M.rngFrom(7) }).speed.max, 3 + 4 * 4);
+  assert.equal(M.outcomes(mk({ subs: poor(3).slice(0, 3) }), { runs: 50, rng: M.rngFrom(7) }).speed.max, 0);
+  assert.deepEqual(M.outcomes(mk({ enhance: 15, subs: poor(13) })).speed, { now: 13, max: 13, keep: 12, chance: 1 });
+  // the sentence
+  const r = S.evaluate(mk({ subs: poor(3) }), [], new Map());
+  const a = M.advice(r, { out: o });
+  assert.equal(a.action, 'Enhance');
+  assert.match(a.text, /^Roll it for speed: 3 speed on a red piece \(your speed rule: from 2\)\. Enhance to \+3 and see whether the roll went into speed\. About \d+% of the time it ends at 12\+ speed\.$/);
+  assert.match(M.advice(S.evaluate(mk({ enhance: 12, subs: poor(3) }), [], new Map())).text, /Enhance it to \+15: the last roll\./);
+  // the list on the Upgrades tab: every piece the rule names, the likeliest first; worn ones too
+  const items = [mk({ id: 'a', subs: poor(2) }), mk({ id: 'b', enhance: 6, subs: poor(7) }), mk({ id: 'c', subs: poor(1) }), mk({ id: 'd', enhance: 15, subs: poor(9) }), mk({ id: 'e', equipped: 'c1', enhance: 9, subs: poor(4) })];
+  const plan = M.upgradePlan(items.map((it) => S.evaluate(it, [], new Map())), { runs: 200 });
+  assert.deepEqual(plan.speed.map((x) => x.r.item.id), ['b', 'a', 'e'].sort((x, y) => plan.speed.findIndex((p) => p.r.item.id === x) - plan.speed.findIndex((p) => p.r.item.id === y)));
+  assert.equal(plan.speed[0].r.item.id, 'b');
+  assert.equal(plan.speedCount, 3);
+});
+
+test('everything about one item, line by line (DEVLOG #145)', () => {
+  const mk = (o) => ({ id: 'x', gear: 'Armor', set: 'HealthSet', rank: 'Epic', level: 85, enhance: 0, main: { type: 'Defense', value: 60 }, ...o });
+  const lines = (it, opts = {}) => {
+    const r = S.evaluate(it, [], new Map());
+    const out = it.enhance < 15 ? M.outcomes(it, { runs: 500, rng: M.rngFrom(3) }) : null;
+    return M.details(r, { out, whom: 'Fits Krau best (not an upgrade)', ...opts }).lines;
+  };
+  // a poor red piece with speed: roll for speed, the rolls, how it usually ends, the keep line, the speed, whom
+  const a = lines(mk({ subs: [{ type: 'Health', value: 160 }, { type: 'Defense', value: 30 }, { type: 'Attack', value: 35 }, { type: 'Speed', value: 3 }] }));
+  assert.match(a[0], /^Roll it for speed: 3 speed on a red piece/);
+  assert.ok(!/About \d+%/.test(a[0]), 'the numbers have their own lines');
+  assert.equal(a[1], '5 rolls left (+3, +6, +9, +12, +15).');
+  assert.match(a[2], /^At \+15: usually gear score \d+–\d+ \(worst \d+, best \d+\), about \d+ after reforge\.$/);
+  assert.match(a[3], /^It reaches your "keep" line \(60\) \d+% of the time at \+15(, \d+% once reforged)?\.$/);
+  assert.match(a[4], /^Speed 3 now, at most 23 at \+15; \d+% of the time it ends at 12\+\.$/);
+  assert.equal(a[a.length - 1], 'Fits Krau best (not an upgrade)');
+  // a Heroic piece without speed: extract, with the reason
+  const b = lines(mk({ rank: 'Heroic', subs: [{ type: 'Health', value: 160 }, { type: 'Defense', value: 30 }, { type: 'Attack', value: 35 }] }));
+  assert.equal(b[0], 'Extract it (level 85+ gives materials).');
+  assert.equal(b[1], '5 rolls left (+3, +6, +9, +12, +15); a new substat at +12.');
+  assert.ok(b.includes('Not worth the gold: it usually ends below your "keep" line, and it has no speed substat.'));
+  // at +15: reforge with every number that changes; the weakest substat and what to change it to
+  const c = lines(mk({ enhance: 15, subs: [{ type: 'HealthPercent', value: 22, rolls: 3 }, { type: 'DefensePercent', value: 15, rolls: 2 }, { type: 'Speed', value: 13, rolls: 4 }, { type: 'Health', value: 330, rolls: 2 }] }));
+  assert.match(c[0], /^Keep it/);
+  assert.equal(c[1], 'Reforging it (level 85 → 90): gear score 69 → 84 · HP% 22% → 26%, Def% 15% → 18%, Spd 13 → 16, HP 330 → 442.');
+  assert.match(c[2], /^Weakest substat: HP 330\. Changed to .* it would add about \d+ to its gear score\.$/);
+  // a +15 piece to extract: what reforging would give, and the lines it missed
+  const d = lines(mk({ enhance: 15, subs: [{ type: 'Health', value: 160 }, { type: 'DefensePercent', value: 20 }, { type: 'Speed', value: 6 }, { type: 'HealthPercent', value: 10 }] }));
+  assert.equal(d[0], 'Extract it (level 85+ gives materials).');
+  assert.match(d[1], /^Even reforged \(level 85 → 90\): gear score 45 → 55/);
+  assert.equal(d[2], 'Your "keep" line is 60; a speed substat of 12+ is always kept (it has 6).');
+  // in the game's score (the page's choice), the numbers follow
+  const r = S.evaluate(mk({ enhance: 15, subs: [{ type: 'HealthPercent', value: 24 }, { type: 'DefensePercent', value: 20 }, { type: 'EffectResistancePercent', value: 16 }, { type: 'Attack', value: 35 }] }), [], new Map());
+  const g = M.details(r, { show: { label: 'score', now: 86, after: 100, at15: (w) => w + 25 } }).lines;
+  assert.match(g[0], /^Reforge it \(level 85 → 90\): score 86 → 100\./);
+  // a worn piece below +15 with speed: keep, and the speed rule is said
+  const w = S.evaluate(mk({ equipped: 'c1', enhance: 9, subs: [{ type: 'Health', value: 160 }, { type: 'Defense', value: 30 }, { type: 'Attack', value: 35 }, { type: 'Speed', value: 4 }] }), [], new Map());
+  const wl = M.details(w, { out: M.outcomes(w.item, { runs: 100, rng: M.rngFrom(3) }), nameOf: () => 'Krau' }).lines;
+  assert.match(wl[0], /^Keep it: Krau wears it\./);
+  assert.ok(wl.includes('Your speed rule: 4 speed on a red piece (from 2), roll it for speed.'));
+});
