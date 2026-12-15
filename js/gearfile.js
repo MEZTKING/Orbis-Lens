@@ -1,7 +1,7 @@
 /*
  * Importing your gear file (DEVLOG #94). Browser: window.E7GearFile.
  *   importText(text, name, { heroes, mtime, path })  -> { count, kept }   the gear store's gear.txt items replaced (source
- *        'fribbels', kept apart from the screen items as always) and the RTA Helper's Fribbels roster updated. A file
+ *        'fribbels', or 'aria' for an Aria Importer file (DEVLOG #146): `fileKind`; kept apart from the screen items as always) and the RTA Helper's Fribbels roster updated. A file
  *        without design codes (the optimizer's own autosave.json drops them) keeps the codes of the last import, by
  *        the game's item id (`kept`).
  *   follow({ heroes, onImported, onError })  desktop: re-import the chosen file (E7Desktop.gearFile) whenever it is newer
@@ -15,7 +15,9 @@
   function importText(text, name, { heroes = [], mtime = null, path = null } = {}) {
     const S = root.RTAGearSort;
     const GS = root.GearStore;
-    const data = JSON.parse(text);
+    // an Aria Importer file (DEVLOG #146, js/ariafile.js) comes back in the shape of a gear.txt
+    const file = root.E7AriaFile ? root.E7AriaFile.read(text) : { data: JSON.parse(text), text, aria: null };
+    const data = file.data;
     const items = S.slimInventory(data, heroes);
     if (!items.length) throw new Error('No items found in this file.');
     const gs = GS.load();
@@ -26,7 +28,7 @@
         it.design = old.get(it.id);
         kept++;
       }
-    const next = { ...gs, fileName: name, importedAt: new Date().toISOString(), fileMtime: mtime, filePath: path, items };
+    const next = { ...gs, fileName: name, importedAt: new Date().toISOString(), fileMtime: mtime, filePath: path, items, fileKind: file.aria ? 'aria' : 'fribbels', units: file.aria ? file.aria.units : {} };
     GS.save(next);
     // keep the RTA Helper's roster + speeds in step (its own 'fribbels' source)
     try {
@@ -34,8 +36,8 @@
       const G = root.RTAGear;
       const main = JSON.parse(localStorage.getItem(MAIN_KEY) || 'null');
       if (R && G && main && typeof main === 'object') {
-        const r = R.parseFribbels(text, heroes);
-        main.fribbels = { source: 'fribbels', fileName: name, importedAt: next.importedAt, ...r, builds: G.extractBuilds(data, heroes) };
+        const r = R.parseFribbels(file.text, heroes);
+        main.fribbels = { source: 'fribbels', fileName: name, importedAt: next.importedAt, ...(file.aria ? { via: 'Aria Importer' } : {}), ...r, builds: G.extractBuilds(data, heroes) };
         localStorage.setItem(MAIN_KEY, JSON.stringify(main));
       }
     } catch (_) { /* the helper picks it up on its own import */ }

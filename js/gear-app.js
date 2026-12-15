@@ -124,18 +124,63 @@
     const when = gs.importedAt ? new Date(gs.importedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
     $('#gf-state').textContent = info.path
       ? info.missing
-        ? `${info.path} is not there any more.`
+        ? info.aria
+          ? `waiting for Aria Importer to write ${info.path}: it is imported as soon as it is there.`
+          : `${info.path} is not there any more.`
         : `watching ${info.path}${gs.filePath === info.path && when ? ` · last re-import ${when}` : ''}`
       : info.suggest
-        ? 'off. The Fribbels optimizer saves everything to its autosave whenever its data changes: use that, or your gear.txt.'
-        : 'off. Choose your gear.txt (or the Fribbels optimizer\'s autosave.json) and every new version is imported by itself.';
+        ? 'off. Use Aria Importer\'s file, or the Fribbels optimizer\'s autosave (it saves everything whenever its data changes), or your gear.txt.'
+        : 'off. Use Aria Importer\'s file, or choose your gear.txt (or the Fribbels optimizer\'s autosave.json): every new version is imported by itself.';
     $('#gf-auto').classList.toggle('hidden', !(info.suggest && !info.path));
+    $('#gf-aria').classList.toggle('hidden', !!(info.path && info.aria));
     $('#gf-stop').classList.toggle('hidden', !info.path);
+  }
+  // ---- Aria Importer, the gear exporter (DEVLOG #146): a separate program; the desktop app downloads the pinned
+  // release and starts it when asked, and its file is the gear file that is re-imported by itself
+  const DA = window.E7Desktop && window.E7Desktop.aria;
+  const ARIA = window.E7AriaFile ? window.E7AriaFile.TOOL : null;
+  function renderAria(st) {
+    if (!ARIA) return;
+    const el = $('#aria-state');
+    if (!DA || !st) {
+      el.textContent = `· get ${ARIA.file} from its page, run it as described, then import Documents\\${ARIA.folder}\\${ARIA.files[0]} here.`;
+      return;
+    }
+    const mb = (n) => Math.round(n / 1048576);
+    el.textContent = !st.supported
+      ? '· works on Windows only.'
+      : st.installing
+        ? `· downloading… ${mb(st.installing.got)} MB of ${mb(st.installing.total || ARIA.bytes)} MB`
+        : st.error
+          ? `· ${st.error}`
+          : st.present
+            ? `· version ${st.tool.version} is on this PC${st.exportFile ? ` · its file: ${st.exportFile.name}, written ${new Date(st.exportFile.mtime).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ' · no file written yet'}.`
+            : `· not on this PC yet (${mb(ARIA.bytes)} MB, version ${ARIA.version}, checked against its published fingerprint).`;
+    el.classList.toggle('bad', !!st.error);
+    $('#aria-get').classList.toggle('hidden', !st.supported || st.present);
+    $('#aria-get').disabled = !!st.installing;
+    $('#aria-start').classList.toggle('hidden', !st.supported || !st.present);
+    $('#aria-remove').classList.toggle('hidden', !st.present);
+  }
+  renderAria(null);
+  if (DA) {
+    const act = (fn) => () => fn().then(renderAria, (e) => renderAria({ supported: true, error: e.message, tool: ARIA, present: false }));
+    $('#aria-get').addEventListener('click', act(() => DA.install()));
+    // started: its file is the one to re-import from now on (watched until it is written)
+    $('#aria-start').addEventListener('click', act(async () => {
+      const st = await DA.start();
+      if (!st.error && DF) DF.useAria().then(renderGearFile);
+      return st;
+    }));
+    $('#aria-remove').addEventListener('click', act(() => DA.remove()));
+    DA.onChanged(renderAria);
+    DA.status().then(renderAria);
   }
   if (DF) {
     const refresh = () => DF.info().then(renderGearFile);
     $('#gf-choose').addEventListener('click', () => DF.choose().then(renderGearFile));
     $('#gf-auto').addEventListener('click', () => DF.useAutosave().then(renderGearFile));
+    $('#gf-aria').addEventListener('click', () => DF.useAria().then(renderGearFile));
     $('#gf-stop').addEventListener('click', () => DF.stop().then(renderGearFile));
     DF.onChanged(() => setTimeout(refresh, 1500));
     addEventListener('storage', (e) => e.key === GS.KEY && refresh());
@@ -271,7 +316,7 @@
     const out = SIM && Number(it.enhance) < 15 ? SIM.outcomes(it, { runs: 1000, rng: SIM.rngFrom(12345), keep: gs.rules.keepWss, speedKeep: gs.rules.speedKeep }) : null;
     const adv = SIM ? SIM.advice(r, { rules: gs.rules, out, nameOf, worn: !!it.worn, show: showFor(r) }) : { action: VERDICT_LABEL[r.verdict], tone: '', text: r.reason };
     const head = `<div class="gd-head">${iconBox(it)}<div><div class="gd-rank">${esc(it.rank)} ${esc(it.gear)}</div><div class="gd-name">${esc(it.name && it.name.length > 2 ? it.name : `${setLabel(it.set)} ${it.gear}`)}</div>
-        <div class="hint">Level ${it.level} · +${it.enhance}${screen ? ' · <span class="src other">screen</span>' : ' · <span class="src fribbels">Fribbels</span>'}${it.worn ? ' · on a hero' : ''}${fixed.length ? ` · <b class="fixed-note">${fixed.length} fixed by you</b>` : ''}</div></div></div>`;
+        <div class="hint">Level ${it.level} · +${it.enhance}${screen ? ' · <span class="src other">screen</span>' : ` · <span class="src fribbels">${gs.fileKind === 'aria' ? 'Aria Importer' : 'Fribbels'}</span>`}${it.worn ? ' · on a hero' : ''}${fixed.length ? ` · <b class="fixed-note">${fixed.length} fixed by you</b>` : ''}</div></div></div>`;
     const todo = `<div class="gd-todo tone-${adv.tone}"><span class="vd ${r.verdict}">${esc(adv.action)}</span> ${esc(adv.text)}</div>`;
     const shot = pic && pic.shot ? `<div class="shot-box"><img alt="The item as the game showed it" src="${pic.shot}" /></div><div class="shot-cap">What the game showed (${new Date(pic.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}). If a number below is wrong, change it.</div>` : '';
     const numbers = screen
@@ -411,8 +456,9 @@
   }
 
   function render() {
+    $('#gs-kind').textContent = gs.fileKind === 'aria' ? 'Aria Importer' : 'Fribbels'; // which program wrote the file (#146)
     $('#gs-src').innerHTML =
-      (gs.items.length ? `${gs.items.length} items from <b>${esc(gs.fileName)}</b> (${new Date(gs.importedAt).toLocaleDateString()}) · ${gs.items.filter((i) => i.equipped).length} equipped · ${evald.profiles.length} heroes with gear` : 'No gear.txt imported.') +
+      (gs.items.length ? `${gs.items.length} items from <b>${esc(gs.fileName)}</b>${gs.fileKind === 'aria' ? ' (Aria Importer)' : ''} (${new Date(gs.importedAt).toLocaleDateString()}) · ${gs.items.filter((i) => i.equipped).length} equipped · ${evald.profiles.length} heroes with gear` : 'No gear file imported.') +
       (gs.scanned.length ? `<br>${gs.scanned.length} items read from the game screen <span class="src other">screen</span>${gs.useScanned ? '' : ' (switched off)'}` : '');
     for (const [sel, k] of Object.entries(RULE_INPUTS)) $(sel).value = gs.rules[k] + (SHIFTED[k] ? RULE_OFF() : 0);
     $('#r-score').value = gameMode() ? 'game' : 'wss';

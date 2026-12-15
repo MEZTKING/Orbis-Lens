@@ -155,13 +155,18 @@
     <section class="gtab" data-gtab="setup">
     <div class="cards">
       <div class="card">
-        <h3>Your gear <span class="src fribbels">Fribbels</span></h3>
-        <p class="hint">Import <b>gear.txt</b> from the Fribbels optimizer (<a href="https://github.com/RexQian/Fribbels-Epic-7-Optimizer" target="_blank" rel="noopener">RexQian fork</a>). Shared with the RTA Helper: importing here also updates your roster and speeds there.</p>
+        <h3>Your gear <span id="gs-kind" class="src fribbels">Fribbels</span></h3>
+        <p class="hint">Your heroes and every item, from a file: <b>Aria Importer</b>'s inventory file (no Fribbels needed) or <b>gear.txt</b> from the Fribbels optimizer (<a href="https://github.com/RexQian/Fribbels-Epic-7-Optimizer" target="_blank" rel="noopener">RexQian fork</a>). Shared with the RTA Helper: importing here also updates your roster and speeds there.</p>
         <div id="gs-src" class="hint"></div>
-        <div class="btn-row"><label class="btn file-btn">Import gear.txt<input id="gs-file" type="file" accept=".txt,.json,application/json,text/plain" hidden /></label></div>
+        <div class="btn-row"><label class="btn file-btn">Import a gear file<input id="gs-file" type="file" accept=".txt,.json,application/json,text/plain" hidden /></label></div>
+        <div id="aria-box" class="gf-box">
+          <div class="hint"><b>Aria Importer</b> <span class="src other">separate program</span> <span id="aria-state"></span></div>
+          <p class="hint">A Windows program by E7 RTA Bot (<a href="https://github.com/E7-RTA-Bot/aria-importer" target="_blank" rel="noopener">its page</a>). It reads what the game sends when you log in (through Npcap, as the Fribbels scanner does) and writes one file to <b>Documents\AriaInventory</b>; Orbis Lens only reads that file. How: <b>1.</b> close Epic Seven completely · <b>2.</b> start Aria Importer and wait until it says it is waiting for the game · <b>3.</b> start Epic Seven and go to the lobby.</p>
+          <div class="btn-row desktop-only"><button id="aria-get" class="btn">Download Aria Importer</button><button id="aria-start" class="btn primary hidden">Start Aria Importer</button><button id="aria-remove" class="btn hidden">Remove it</button></div>
+        </div>
         <div id="gf-box" class="gf-box hidden">
           <div class="hint"><b>Re-import by itself</b> (desktop app): <span id="gf-state"></span></div>
-          <div class="btn-row"><button id="gf-auto" class="btn hidden">Use the Fribbels optimizer's autosave</button><button id="gf-choose" class="btn">Choose a file…</button><button id="gf-stop" class="btn hidden">Stop</button></div>
+          <div class="btn-row"><button id="gf-aria" class="btn">Use Aria Importer's file</button><button id="gf-auto" class="btn hidden">Use the Fribbels optimizer's autosave</button><button id="gf-choose" class="btn">Choose a file…</button><button id="gf-stop" class="btn hidden">Stop</button></div>
         </div>
       </div>
       <div class="card">
@@ -245,6 +250,7 @@
   <script src="js/gearauto.js"></script>
   <script src="js/pve.js"></script>
   <script src="js/gearclean.js"></script>
+  <script src="js/ariafile.js"></script>
   <script src="js/gearfile.js"></script>
   <script src="js/gearstore.js"></script>
   <script src="js/gearmatch.js"></script>

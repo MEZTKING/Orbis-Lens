@@ -25,6 +25,12 @@ Can be done without the owner:
 0p. ~~Gear: read the inventory's "Full" format a whole screen at once~~ done in #77. Still open: other window sizes
    (only 2000×1070 seen), slots other than weapons in the Full format (icons are shared, positions the same), sets
    learned only when an item of the set is clicked once, Heroic items at +12 or more counted as Epic.
+0u. Aria Importer as the gear source (DEVLOG #146) and the Gear page "like Maid Cecilia's Inventory" (owner, 2026-12-15).
+   Done: the file is read, re-imported by itself, the exporter downloaded and started from the app. **First the owner's
+   real file**: its layout was taken from e7rtabot.com's reader, no real file seen (check: items count, worn items on
+   the right heroes, levels, the lock). Next: the Heroes tab rebuilt as a hero-by-hero board in their manner (stats,
+   stat priority with minimum / cap, set priority rows, Run, runs side by side, a swap checklist), and the file's
+   artifact / exclusive equipment / imprint (`gs.units`) counted into the hero stats.
 0t. Secret Shop refresher (DEVLOG #144; the engine of "E7 Secret Shop Refresh" 0.3.0 run by the app). First the owner's
    report from Windows: the download, the administrator question, a test run, a small real run, Stop and the stop key.
    Later: the next engine release when it is published (0.3.1 is in its repository, adds `--pause-limit`; check its arguments, pin its fingerprint); a line on the

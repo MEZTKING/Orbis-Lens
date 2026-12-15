@@ -31,6 +31,7 @@ const reminderLib = require('./reminder');
 const packLib = require('./pack');
 const autoBackupLib = require('./autobackup');
 const shopLib = require('./shopbot');
+const ariaLib = require('./ariatool');
 const PRELOAD = path.join(__dirname, 'preload.js');
 // tests only (tests/desktop/overlay-status.js): behave as on Windows, so the window tracker really starts (and,
 // off Windows, really fails: no PowerShell), and expose trackGame
@@ -154,6 +155,37 @@ ipcMain.handle('e7:pick', () => pickWindow());
 // The user picks the file once; it is watched (polled every 3 s: the optimizer rewrites it whole) and every window is
 // told when it changed. Only the chosen file is ever read; nothing is written.
 const fribbelsAutosave = () => path.join(app.getPath('documents'), 'FribbelsOptimizerSaves', 'autosave.json');
+// ---- Aria Importer, the gear exporter (DEVLOG #146; desktop/ariatool.js) --------------------------------------------
+// A separate program (it reads what the game sends at login, as the Fribbels scanner does; Orbis Lens' own code never
+// does). The app downloads the pinned release and starts it only when the owner presses the button, and reads the
+// file it writes to Documents\AriaInventory. E7_ARIA_DOCS (tests only): the Documents folder to use.
+let aria = null;
+function ariaTool() {
+  if (aria) return aria;
+  aria = ariaLib.create({
+    dir: path.join(app.getPath('userData'), 'aria'),
+    tool: require(path.join(ROOT, 'js', 'ariafile.js')).TOOL,
+    documents: process.env.E7_ARIA_DOCS || app.getPath('documents'),
+    fetchImpl: (url, opts) => net.fetch(url, opts),
+    open: (p) => shell.openPath(p),
+    onChange: (st) => {
+      for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('e7:aria-changed', st);
+    },
+  });
+  return aria;
+}
+ipcMain.handle('e7:aria', async (e, req) => {
+  const url = e.senderFrame ? e.senderFrame.url : '';
+  if (!url.startsWith(`${ORIGIN}/`)) throw new Error('Not allowed.');
+  const t = ariaTool();
+  const op = req && req.op;
+  if (op === 'status') return t.status();
+  if (op === 'install') return t.install();
+  if (op === 'start') return t.start();
+  if (op === 'remove') return t.remove();
+  if (op === 'page') return shell.openExternal(t.status().tool.page);
+  throw new Error('Unknown request.');
+});
 let gearWatched = null;
 let gearTimer = null;
 function gearFileInfo() {
@@ -162,11 +194,13 @@ function gearFileInfo() {
     const auto = fribbelsAutosave();
     return { path: null, suggest: fs.existsSync(auto) ? auto : null };
   }
+  // (aria: the watched file is Aria Importer's, DEVLOG #146: "missing" then means "not written yet")
+  const isAria = path.dirname(p) === ariaTool().folder;
   try {
     const st = fs.statSync(p);
-    return { path: p, name: path.basename(p), mtime: st.mtimeMs, size: st.size };
+    return { path: p, name: path.basename(p), mtime: st.mtimeMs, size: st.size, aria: isAria };
   } catch (_) {
-    return { path: p, name: path.basename(p), missing: true };
+    return { path: p, name: path.basename(p), missing: true, aria: isAria };
   }
 }
 function watchGearFile() {
@@ -198,12 +232,14 @@ ipcMain.handle('e7:gear-file', async (e, act) => {
     const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender) || undefined, {
       title: 'Which file should Orbis Lens re-import by itself?',
       defaultPath: config.gearFile || (fs.existsSync(auto) ? auto : app.getPath('documents')),
-      filters: [{ name: 'gear.txt / Fribbels autosave', extensions: ['txt', 'json'] }],
+      filters: [{ name: 'gear.txt / Fribbels autosave / Aria Importer', extensions: ['txt', 'json'] }],
       properties: ['openFile'],
     });
     return r.canceled || !r.filePaths[0] ? gearFileInfo() : setGearFile(r.filePaths[0]);
   }
   if (act === 'autosave') return fs.existsSync(fribbelsAutosave()) ? setGearFile(fribbelsAutosave()) : gearFileInfo();
+  // Aria Importer's file (DEVLOG #146): the one it wrote, or where it will write it (watched until it is there)
+  if (act === 'aria') return setGearFile((ariaTool().exportFile() || {}).path || ariaTool().defaultExport);
   if (act === 'stop') return setGearFile(null);
   if (act === 'read') {
     const info = gearFileInfo();

@@ -22,6 +22,10 @@
       importedAt: g.importedAt || null,
       fileMtime: g.fileMtime || null, // the re-imported file's version and place (DEVLOG #94)
       filePath: g.filePath || null,
+      // DEVLOG #146: which program wrote the file ('aria' = Aria Importer, else Fribbels) and, from an Aria file, what
+      // each copy of a hero has beyond gear: { [unit id]: { code, stars, awaken, imprint, artifact, ee } }
+      fileKind: g.fileKind === 'aria' ? 'aria' : 'fribbels',
+      units: g.units && typeof g.units === 'object' ? g.units : {},
       items: Array.isArray(g.items) ? g.items : [],
       scanned: Array.isArray(g.scanned) ? g.scanned : [],
       useScanned: g.useScanned !== false,

@@ -45,6 +45,7 @@ contextBridge.exposeInMainWorld('E7Desktop', {
     info: () => ipcRenderer.invoke('e7:gear-file', 'info'),
     choose: () => ipcRenderer.invoke('e7:gear-file', 'choose'),
     useAutosave: () => ipcRenderer.invoke('e7:gear-file', 'autosave'),
+    useAria: () => ipcRenderer.invoke('e7:gear-file', 'aria'), // Aria Importer's file (DEVLOG #146)
     stop: () => ipcRenderer.invoke('e7:gear-file', 'stop'),
     read: () => ipcRenderer.invoke('e7:gear-file', 'read'),
     onChanged: (cb) => ipcRenderer.on('e7:gear-file-changed', (_e, info) => cb(info)),
@@ -55,6 +56,16 @@ contextBridge.exposeInMainWorld('E7Desktop', {
     save: (text) => ipcRenderer.invoke('e7:auto-backup', { op: 'save', text: String(text) }),
     setOn: (on) => ipcRenderer.invoke('e7:auto-backup', { op: 'set', on: !!on }),
     open: () => ipcRenderer.invoke('e7:auto-backup', { op: 'open' }),
+  },
+  // Aria Importer, the gear exporter (DEVLOG #146; desktop/ariatool.js): a separate program the app downloads (pinned)
+  // and starts when asked; its file is the gear file above
+  aria: {
+    status: () => ipcRenderer.invoke('e7:aria', { op: 'status' }),
+    install: () => ipcRenderer.invoke('e7:aria', { op: 'install' }),
+    start: () => ipcRenderer.invoke('e7:aria', { op: 'start' }),
+    remove: () => ipcRenderer.invoke('e7:aria', { op: 'remove' }),
+    page: () => ipcRenderer.invoke('e7:aria', { op: 'page' }),
+    onChanged: (cb) => ipcRenderer.on('e7:aria-changed', (_e, st) => cb(st)),
   },
   // Secret Shop refresher (DEVLOG #144; desktop/shopbot.js): the page asks, the main process runs the separate engine
   shop: {

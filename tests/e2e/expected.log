@@ -81,6 +81,21 @@ wrapped source: {"size":[960,540],"isArea":true,"scanned":[["Boots","SpeedSet","
 stale boxes check: {"first":true,"again":false,"key":"area:0.313,0.185,0.500,0.500","saved":"area:0.313,0.185,0.500,0.500"} (expected first true, again false, key = saved)
 overlay label at [1182,470] (expected about [1182, 470])
 errors: []
+== tests/e2e/gear-aria.e2e.js
+0) before: Fribbels · No gear file imported. · Aria box: · get AriaImporter.exe from its page, run it as described, then import Documents\AriaInventory\aria-inventory.json here.
+1) imported: Aria Importer · 248 items from aria-inventory.json (Aria Importer) (<date>) · 48 equipped · 8 heroes with gear
+   store: {"kind":"aria","items":248,"worn":48,"withUnit":48,"codes":248,"units":8,"artifacts":4,"ee":1,"imprints":6}
+   an item: 85+15Epic RingImmunity Ring Level 85 · +15 · Aria Importer
+2) RTA Helper roster: {"via":"Aria Importer","heroes":8,"builds":8,"geared":8,"file":"aria-inventory.json"}
+   its own import button: Imported 8 owned heroes and gear for 8 of them. · gear store: {"kind":"aria","items":248,"worn":48}
+3) a gear.txt after it: Fribbels · 248 items from gear3.txt (<date>) · 48 equipped · 8 hero · units kept: 0
+4) desktop, not downloaded: · not on this PC yet (18 MB, version 0.1.7, checked against its published fingerprint). · buttons: {"get":true,"start":false} · re-import: off. Use Aria Importer's file, or choose your gear.txt (or the Fribbels optimizer's autosave.json): every new version is imported by itself.
+   downloading: · downloading… 9 MB of 18 MB
+   then: · version 0.1.7 is on this PC · no file written yet. · buttons: {"get":false,"start":true,"remove":true}
+   started: ["install","start","useAria"] · re-import: waiting for Aria Importer to write C:\Users\me\Documents\AriaInventory\aria-inventory.json: it is imported as soon as it is there. · "Use Aria Importer's file" still offered: false
+   Windows says no: · Windows could not start it: blocked
+   removed: · not on this PC yet (18 MB, version 0.1.7, checked against its published fingerprint).
+errors: []
 == tests/e2e/gear-auto.e2e.js
 1) free items + his own: {"builds":["#1 · Spd 239 · CC 87% · CD 350% · Atk 3591 · HP 8259","#2 · Spd 235 · CC 82% · CD 350% · Atk 3591 · HP 8906","#3 · Spd 232 · CC 86% · CD 350% · Atk 3400 · HP 9005","#4 · Spd 237 · CC 76% · CD 347% · Atk 3591 · HP 8259","#5 · Spd 228 · CC 81% · CD 350% · Atk 3400 · HP 9652"],"slots":6,"speed":"Speed239","cmp":true,"others":0,"warn":false}
    any hero: {"builds":["#1 · Spd 236 · CC 100% · CD 347% · Atk 4146 · HP 8189","#2 · Spd 234 · CC 100% · CD 350% · Atk 4092 · HP 8189","#3 · Spd 243 · CC 99% · CD 343% · Atk 4146 · HP 8637","#4 · Spd 241 · CC 97% · CD 348% · Atk 4092 · HP 8637","#5 · Spd 234 · CC 100% · CD 349% · Atk 3989 · HP 8189"],"slots":6,"speed":"Speed236","cmp":true,"others":5,"warn":false}

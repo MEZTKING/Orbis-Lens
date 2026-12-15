@@ -7,7 +7,67 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-15 · #145 · Gear: the owner's speed rule (always roll a piece with speed), and full "what to do" on the game for an opened item · this commit (previous: `316c401`)
+## 2026-12-15 · #146 · Gear without Fribbels: Aria Importer's file is read, re-imported by itself, and the exporter is fetched and started from the app · this commit (previous: `2f8446e`)
+
+**Asked for:** "make it like made cecilias inventory https://e7rtabot.com/tools/gear-optimizer" and, while that was
+being looked at, "https://github.com/E7-RTA-Bot/aria-importer/releases/tag/v0.1.7 use this for the exporter without
+fribells". This entry is the exporter; the Gear page in the manner of Maid Cecilia's Inventory is the next one.
+
+**Research** (2026-12-15)
+- Aria Importer is E7 RTA Bot's exporter for their gear optimizer. Its repository holds a README only: no source, no
+  licence. A Windows console program; it uses Npcap (as the Fribbels scanner does) to read what the game sends when
+  you log in, and writes one file to `Documents\AriaInventory` (README: `aria-inventory.json`; the site also says
+  `maid-cecilia-inventory.json`). Steps: close the game, start it, start the game, go to the lobby.
+- Release v0.1.7: `AriaImporter.exe`, 18,468,864 bytes, SHA-256 `321d0101…9aebf` (the same as in its `SHA256SUMS.txt`;
+  downloaded here to check). The program is packed, nothing readable inside.
+- The file's layout is not documented. It was taken from e7rtabot.com's own reader (the scripts of its Gear Optimizer
+  page): `schema: e7rb_inventory/1`, heroes by `code` and `unit_id` with artifact (code, level, attack, health),
+  exclusive equipment (stat, value) and imprint grade; items with `equipped_unit_id`, the game's design `code`, and
+  main / substats named as in a Fribbels gear.txt. A file built that way was accepted by their page ("Your gear is
+  in: 248 gear imported"). **No real file has been seen.**
+
+**Changed**
+- `js/ariafile.js` (new, pure): the pinned exporter release, `is`, `version`, `toGearFile` (into the shape of a
+  gear.txt, so every reader the app has takes it as it is), `read(text)` for any gear file. Forgiving: lower-case
+  words, a set without "Set", no level (88, marked `levelGuessed`), no enhance (+15), no id.
+- `js/gearfile.js`, `js/app.js` (the RTA page's own import), `js/gearstore.js`: an Aria file is converted first; the
+  store keeps `fileKind` ('aria') and `units` (per copy of a hero: stars, awaken, imprint, artifact, exclusive
+  equipment; kept for the hero stats, not used yet). The RTA Helper's roster and speeds follow as with a gear.txt.
+- `desktop/ariatool.js` (new) + `desktop/main.js` (`e7:aria`, gear-file action `aria`), `desktop/preload.js`
+  (`E7Desktop.aria`, `gearFile.useAria`), `desktop/package.json`: "Download Aria Importer" (only the pinned file is
+  kept), "Start Aria Importer" (its own window), "Use Aria Importer's file" (watched even before it is written, then
+  imported by itself on every new version).
+- `gear.html`, `js/gear-app.js`, `rta.html`: the Import card names both ways in, the source label reads
+  "Aria Importer" (also on an item's details), the Aria box with what the program is and how to use it.
+- `CLAUDE.md` (gear comes from a file another program writes; the exporter is separate, pinned, started only on the
+  owner's button), `docs/SOURCES.md` (§2 the exporter, §3 the file layout, §5), `docs/HANDOFF.md`, `docs/ROADMAP.md` (0u).
+
+**Tested**
+- `tests/ariafile.test.js` (4): told apart from a gear.txt; converted (two copies of a hero, lower-case words,
+  "Shield", missing level / enhance / id, the lock); the app's readers on the converted file (`slimInventory`,
+  `extractBuilds`, `parseFribbels`); the pin.
+- `tests/ariatool-desktop.test.js` (4): only the pinned download is kept (another fingerprint, a bigger file, a
+  refused download: deleted); started through the opener, Windows saying no; not Windows; the newest of the two names.
+- `tests/e2e/gear-aria.e2e.js` (new): import on the Gear page (248 items, 48 worn on 8 heroes, artifacts / exclusive
+  equipment / imprints kept), the RTA Helper's roster, its own import button, back to a gear.txt, the Aria box in a
+  browser and with a stand-in desktop bridge. Fixture `tests/e2e/fixtures/aria-inventory.json`: made from the
+  made-up `gear3.txt`, not a real export.
+- `tests/desktop/gearfile.js` (packaged Linux app, +3 lines): the Aria file chosen before it exists → written →
+  imported by itself with the label "Aria Importer".
+- **Not tested: Windows, the real program, a real file.** Unknown: whether real files carry `level`, `rank`, an item
+  id and the lock under these names (the app falls back as listed above); whether Windows starts the program from
+  the app's data folder without a question; antivirus.
+
+**Open / to check on the owner's PC**
+1. Gear → Import & rules → "Download Aria Importer" → "Start Aria Importer": its window opens (it may ask for Npcap
+   the first time, as its README says).
+2. Close Epic Seven, start the importer, start the game, go to the lobby: the Gear page shows the items by itself,
+   source "Aria Importer". Send a screenshot of the Items tab and of one hero's gear if something looks off (levels,
+   worn items, locks): that tells which field names the real file uses.
+
+---
+
+## 2026-12-15 · #145 · Gear: the owner's speed rule (always roll a piece with speed), and full "what to do" on the game for an opened item · `2f8446e` (previous: `316c401`)
 
 **Asked for:** "when upgrading gear piece, if it has 2 or more speed on a red piece or 3 or more speed (configurable),
 you should always roll it for speed even if the gear is trash" and, while that was being built, "when a piece of gear

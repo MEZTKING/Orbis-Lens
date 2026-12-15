@@ -1737,7 +1737,7 @@
     $('#src-official').innerHTML = `${off.heroes.length} heroes · ${store.official ? 'updated' : 'built-in copy from'} ${new Date(off.fetchedAt).toLocaleDateString()}<br><small>${esc(R.OFFICIAL_HERO_URL)}</small>`;
     const fr = store.fribbels;
     $('#src-fribbels').innerHTML = fr
-      ? `${fr.heroes.length} heroes from <b>${esc(fr.fileName)}</b> (${new Date(fr.importedAt).toLocaleDateString()})${fr.unmatched.length ? `<br>Not recognised (${fr.unmatched.length}): ${esc(fr.unmatched.slice(0, 15).join(', '))}${fr.unmatched.length > 15 ? '…' : ''}` : ''}`
+      ? `${fr.heroes.length} heroes from <b>${esc(fr.fileName)}</b>${fr.via ? ` (${esc(fr.via)})` : ''} (${new Date(fr.importedAt).toLocaleDateString()})${fr.unmatched.length ? `<br>Not recognised (${fr.unmatched.length}): ${esc(fr.unmatched.slice(0, 15).join(', '))}${fr.unmatched.length > 15 ? '…' : ''}` : ''}`
       : 'Nothing imported yet.';
     for (const [sel, k] of Object.entries(SETTING_BOXES)) $(sel).checked = !!store.settings[k];
     const fd = cache.fdata;
@@ -1810,14 +1810,17 @@
     e.target.value = '';
     if (!file) return;
     try {
-      const text = await file.text();
+      // (an Aria Importer file, DEVLOG #146: js/ariafile.js gives it back in the shape of a gear.txt)
+      const raw = await file.text();
+      const gf = window.E7AriaFile ? window.E7AriaFile.read(raw) : { data: JSON.parse(raw), text: raw, aria: null };
+      const text = gf.text;
       const r = R.parseFribbels(text, cache.heroes);
-      const builds = G.extractBuilds(JSON.parse(text), cache.heroes);
-      store.fribbels = { source: 'fribbels', fileName: file.name, importedAt: new Date().toISOString(), ...r, builds };
+      const builds = G.extractBuilds(gf.data, cache.heroes);
+      store.fribbels = { source: 'fribbels', fileName: file.name, importedAt: new Date().toISOString(), ...(gf.aria ? { via: 'Aria Importer' } : {}), ...r, builds };
       // share the full inventory with the Gear Sorter page (gear.html)
       try {
         const g = JSON.parse(localStorage.getItem('rta-gear-v1') || '{}') || {};
-        localStorage.setItem('rta-gear-v1', JSON.stringify({ ...g, fileName: file.name, importedAt: store.fribbels.importedAt, items: window.RTAGearSort ? window.RTAGearSort.slimInventory(JSON.parse(text), cache.heroes) : [] }));
+        localStorage.setItem('rta-gear-v1', JSON.stringify({ ...g, fileName: file.name, importedAt: store.fribbels.importedAt, fileKind: gf.aria ? 'aria' : 'fribbels', units: gf.aria ? gf.aria.units : {}, items: window.RTAGearSort ? window.RTAGearSort.slimInventory(gf.data, cache.heroes) : [] }));
       } catch (_) { /* storage full: the Gear page can import on its own */ }
       store.settings.useFribbels = true;
       save();
