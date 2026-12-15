@@ -12,6 +12,8 @@
  *   E7Desktop.gearFile.info() / choose() / useAutosave() / stop() / read() / onChanged(cb) -> the file re-imported by
  *                              itself (gear.txt or the Fribbels optimizer's autosave.json), DEVLOG #94
  *   E7Desktop.autoBackup.status() / save(text) / setOn(bool) / open() -> the daily backups in <userData>/backups (#125)
+ *   E7Desktop.shop.status() / install() / remove() / start(settings, { dryRun }) / stop() / open() / onChanged(cb) -> the
+ *                              Secret Shop refresher: the separate, downloaded engine (desktop/shopbot.js, DEVLOG #144)
  *   E7Desktop.overlayStatus()  -> { on, visible, bounds, mode, tracking, gameState, fallback, error, … } (Live page, report)
  * Used by js/game-area.js (no box needed when only the game window is captured) and overlay.html.
  * The picker page (desktop/picker.html) also uses sources() / choose().
@@ -53,6 +55,16 @@ contextBridge.exposeInMainWorld('E7Desktop', {
     save: (text) => ipcRenderer.invoke('e7:auto-backup', { op: 'save', text: String(text) }),
     setOn: (on) => ipcRenderer.invoke('e7:auto-backup', { op: 'set', on: !!on }),
     open: () => ipcRenderer.invoke('e7:auto-backup', { op: 'open' }),
+  },
+  // Secret Shop refresher (DEVLOG #144; desktop/shopbot.js): the page asks, the main process runs the separate engine
+  shop: {
+    status: () => ipcRenderer.invoke('e7:shop', { op: 'status' }),
+    install: () => ipcRenderer.invoke('e7:shop', { op: 'install' }),
+    remove: () => ipcRenderer.invoke('e7:shop', { op: 'remove' }),
+    start: (settings, opts) => ipcRenderer.invoke('e7:shop', { op: 'start', settings, dryRun: !!(opts && opts.dryRun) }),
+    stop: () => ipcRenderer.invoke('e7:shop', { op: 'stop' }),
+    open: () => ipcRenderer.invoke('e7:shop', { op: 'open' }),
+    onChanged: (cb) => ipcRenderer.on('e7:shop-changed', (_e, st) => cb(st)),
   },
   onHotkey: (cb) => ipcRenderer.on('e7:hotkey', (_e, name, data) => cb(name, data)),
   // developer tool: automatic screenshots (game watcher only)

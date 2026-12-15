@@ -30,6 +30,7 @@ const recordsLib = require('./records');
 const reminderLib = require('./reminder');
 const packLib = require('./pack');
 const autoBackupLib = require('./autobackup');
+const shopLib = require('./shopbot');
 const PRELOAD = path.join(__dirname, 'preload.js');
 // tests only (tests/desktop/overlay-status.js): behave as on Windows, so the window tracker really starts (and,
 // off Windows, really fails: no PowerShell), and expose trackGame
@@ -266,6 +267,48 @@ ipcMain.handle('e7:records', async (e, req) => {
   if (r.op === 'find') return records.find(String(r.world || ''), String(r.name || ''));
   if (r.op === 'near') return records.near(String(r.world || ''), String(r.text || ''));
   if (r.op === 'status') return records.status();
+  throw new Error('Unknown request.');
+});
+// ---- Secret Shop refresher (DEVLOG #144; desktop/shopbot.js; the rule and its one exception are in CLAUDE.md) ----
+// Orbis Lens itself sends nothing to the game: this starts and stops the separate, downloaded engine of
+// "E7 Secret Shop Refresh", and only when a page of the app asks (the owner pressing Start on the Summon page).
+// E7_SHOP_TEST (tests only): a JSON file { engine, args, dir } that is run instead of the engine.
+let shop = null;
+function shopBot() {
+  if (shop) return shop;
+  let test = null;
+  if (process.env.E7_SHOP_TEST) {
+    try {
+      test = JSON.parse(fs.readFileSync(process.env.E7_SHOP_TEST, 'utf8'));
+    } catch (_) { /* a bad test file: behave like the real app */ }
+  }
+  shop = shopLib.create({
+    dir: path.join(app.getPath('userData'), 'shop'),
+    logic: require(path.join(ROOT, 'js', 'shopbot.js')),
+    test,
+    fetchImpl: (url, opts) => net.fetch(url, opts), // the app's own network (follows the PC's proxy settings)
+    onChange: (st) => {
+      for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('e7:shop-changed', st);
+    },
+  });
+  return shop;
+}
+ipcMain.handle('e7:shop', async (e, req) => {
+  const url = e.senderFrame ? e.senderFrame.url : '';
+  if (!url.startsWith(`${ORIGIN}/`)) throw new Error('Not allowed.');
+  const r = req || {};
+  const bot = shopBot();
+  if (r.op === 'status') return bot.status();
+  if (r.op === 'install') return bot.install();
+  if (r.op === 'remove') return bot.remove();
+  if (r.op === 'start') return bot.start(r.settings || {}, { dryRun: !!r.dryRun });
+  if (r.op === 'stop') return bot.stop();
+  if (r.op === 'open') {
+    try {
+      fs.mkdirSync(bot.engineDir, { recursive: true });
+    } catch (_) { /* shown as an error by openPath */ }
+    return shell.openPath(bot.engineDir);
+  }
   throw new Error('Unknown request.');
 });
 // The overlay's clickable markers (DEVLOG #73): only the overlay page may switch these, and only for itself.
@@ -860,7 +903,10 @@ setInterval(() => {
   if (app.isReady() && windowModeOnWindows() && !tracker) resolveSourceQuiet();
 }, 4000);
 if (process.env.E7_TEST_WIN === '1') global.__e7test = { trackGame, overlayStatusText };
-app.on('before-quit', () => (quitting = true));
+app.on('before-quit', () => {
+  quitting = true;
+  if (shop) shop.dispose(); // a run never goes on without the app
+});
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   if (tracker) tracker.stop();

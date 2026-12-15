@@ -84,7 +84,7 @@ if [ $QUICK = 0 ] && [ -z "$ONLY" ]; then
   : > "$OUT/desktop.log"
   if (cd desktop && npx electron-builder --linux dir --publish never) >> "$OUT/desktop.log" 2>&1; then
     DBAD=''
-    for t in watcher overlay-test popout update-check picker-once gearfile autobackup; do
+    for t in watcher overlay-test popout update-check picker-once gearfile autobackup shop; do
       ok=0
       for try in 1 2; do
         o=$(timeout 180 xvfb-run -a bash tests/desktop/withwm.sh "tests/desktop/$t.js" desktop/dist/linux-unpacked/epic7-engine-desktop 2>&1)
@@ -93,7 +93,7 @@ if [ $QUICK = 0 ] && [ -z "$ONLY" ]; then
       done
       [ $ok = 1 ] || DBAD="$DBAD $t"
     done
-    if [ -z "$DBAD" ]; then say "desktop: build + 7 checks clean"; else say "desktop: NOT CLEAN:$DBAD — see .check/desktop.log"; fail=1; fi
+    if [ -z "$DBAD" ]; then say "desktop: build + 8 checks clean"; else say "desktop: NOT CLEAN:$DBAD — see .check/desktop.log"; fail=1; fi
   else
     say "desktop: the build FAILED — see .check/desktop.log"; fail=1
   fi

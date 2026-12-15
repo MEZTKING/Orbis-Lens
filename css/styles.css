@@ -968,6 +968,18 @@ details.more-tools > .card, details.more-tools > .cards { margin-top: 10px; }
 .sm-badge.ml { color: #a99cff; }
 .sm-rate { width: 90px; }
 
+/* Secret Shop refresh card (Summon page, DEVLOG #144) */
+.shop-warn { border: 1px solid var(--loss); border-radius: 8px; padding: 8px 12px; background: rgba(255, 107, 107, .08); }
+.shop-note { margin: 8px 0; } .shop-note.ok, .shop-run .ok { color: var(--win); } .shop-note.bad, #shop-card .bad { color: var(--loss); }
+.shop-note progress, .shop-run progress { width: 220px; vertical-align: middle; } .shop-run progress { width: 100%; }
+#shop-form input[type=number] { width: 110px; } #shop-form { margin: 10px 0 4px; }
+.shop-run { border: 1px solid var(--line, #333); border-radius: 8px; padding: 10px 12px; margin-top: 12px; } .shop-run.live { border-color: var(--accent); }
+.shop-head { margin-bottom: 8px; }
+.shop-tiles { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.shop-tile { flex: 1 1 110px; background: var(--inset, #151626); border-radius: 8px; padding: 8px 10px; } .shop-tile .stat { font-size: 22px; font-weight: 700; }
+.shop-log { margin-top: 8px; font-size: 12px; color: var(--muted); } .shop-log div { padding: 1px 0; }
+.shop-hist { margin-top: 12px; } .shop-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; } .shop-table th, .shop-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line, #333); }
+
 /* ======== Orbis Lens look: what js/theme.js draws (only under html.e7t, so overlay.html and vision.html stay plain) ======== */
 html.e7t { background: var(--bg); }
 html.e7t body { background: transparent; }

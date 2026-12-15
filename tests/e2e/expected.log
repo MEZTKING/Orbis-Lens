@@ -947,6 +947,31 @@ errors: []
 5) list: Baal & Sezan new | Melissa new | Bomb Model Kanna new | Flan new | Taeyou new | Hwayoung new | Nahkwol new | Fenne new | Setsuka new
 4) app bar: PvP: RTA, Arena, Guild War | PvE: PvE | Both: Gear, Summon*, Live
 errors: []
+== tests/e2e/summon-shop.e2e.js
+1) in a browser: This part works in the Orbis Lens desktop app on Windows only. · buttons usable: {"test":false,"start":false,"stop":false}
+   the warning is there: true · the engine named with its licence: true
+2) desktop, no engine: The engine is not on this PC yet. Download the engine (107 MB) · buttons: {"test":false,"start":false,"stop":false} · Download the engine first.
+   downloading: Downloading the engine… 40 MB of 107 MB
+   then: Engine 0.3.0 is on this PC. Open its folder Remove it · buttons: {"test":true,"start":false,"stop":false} · Do a test run first: it opens the shop and checks that everything is recognised, and spends nothing.
+   risk ticked, no test yet: Start usable false
+   test run: Last test run Test passed: the home screen, the shop, both pages and the Refresh button were recognised. Nothing was clicked that spends anything. · engine line: Engine 0.3.0 is on this PC and passed a test run here. Open its folder Remove it
+   tested, risk not ticked: Start usable false · Tick the box above to start a real run.
+   tested and ticked: Start usable true · Before Start: Epic Seven in English, on the home screen or in the Secret Shop, no pop-ups open. Stop key: esc.
+3) budget 2: The skystone budget must be a whole number of at least 3. · Start usable false
+   budget 3000: 3,000 skystones = 1,000 refreshes. On average: about 19.8 Covenant buys (99 bookmarks), 5.1 Mystic buys (255 medals), about 5,073,128 gold. E7 Secret Shop Refresh
+   bookmarks only, gold limit 1,000,000: 3,000 skystones = 1,000 refreshes. On average: about 19.8 Covenant buys (99 bookmarks), about 3,644,585 gold. E7 Secret Shop Refresh Your gold limit is below that: the run will stop when the gold limit is reached.
+4) running: Running Leave the game on the Secret Shop; you can go on using the PC. · Refreshes2Skystones6of 9Covenant buys15 bookmarksMystic buys00 medalsGold184,000 · buttons: {"test":false,"start":false,"stop":true} · form locked: true
+   asked for: {"settings":{"budget":9,"goldCap":null,"covenant":true,"mystic":true,"friendship":false,"stopKey":"esc","delay":0.3,"jitter":0.03,"random":true},"dryRun":false}
+   ended: Last run Finished: the skystone budget is used. · Refreshes3Skystones9of 9Covenant buys15 bookmarksMystic buys150 medalsGold464,000
+   history: History: 1 run · 9 skystones → 5 bookmarks, 50 medals (the rates promise about 0.3 and 0.8)
+   stopped by me: Last run Stopped by you. · history: History: 2 runs · 12 skystones → 5 bookmarks, 50 medals (the rates promise about 0.4 and 1)
+   the engine gives up: Last run The shop was not recognised. No input sent. · said in red: true · not in the history: History: 2 runs · 12 skystones → 5 bookmarks, 50 medals (the rates promise about 0.4 and 1)
+   the app says no: A run is already going on.
+5) after a reload: budget 300 · ticked true · Start usable true · history: History: 2 runs · 12 skystones → 5 bookmarks, 50 medals (the rates promise about 0.4 and 1)
+   a run that ended while the page was closed: History: 3 runs · 42 skystones → 15 bookmarks, 50 medals (the rates promise about 1.4 and 3.6)
+   rows: 3 · kept in: agreed, cleared, history, settings, tested
+   history cleared: gone true · and stays gone after a reload: true
+errors: []
 == tests/e2e/summon.e2e.js
 1) pools: From the app's own hero list official (CeciliaBot's lists co
    without a hero: Choose the featured hero first.

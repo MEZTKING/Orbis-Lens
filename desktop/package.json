@@ -26,6 +26,7 @@
       "reminder.js",
       "pack.js",
       "autobackup.js",
+      "shopbot.js",
       "preload.js",
       "picker.html",
       "package.json"

@@ -25,6 +25,11 @@ Can be done without the owner:
 0p. ~~Gear: read the inventory's "Full" format a whole screen at once~~ done in #77. Still open: other window sizes
    (only 2000×1070 seen), slots other than weapons in the Full format (icons are shared, positions the same), sets
    learned only when an item of the set is clicked once, Heroic items at +12 or more counted as Epic.
+0t. Secret Shop refresher (DEVLOG #144; the engine of "E7 Secret Shop Refresh" 0.3.0 run by the app). First the owner's
+   report from Windows: the download, the administrator question, a test run, a small real run, Stop and the stop key.
+   Later: the next engine release when it is published (0.3.1 is in its repository, adds `--pause-limit`; check its arguments, pin its fingerprint); a line on the
+   in-game overlay while a run goes on ("Covenant!" / counters); a sound when something is bought; bookmarks bought
+   counted into the Summon planner; emulator (Mouse / ADB) modes are not offered.
 0s. Selector tickets (DEVLOG #139, screenshots #140): a screenshot from the Steam PC version to check the reader there; Guild War use as a
    source (the shared war records); the hero's imprint grade instead of only "imprint full" (what a copy adds differs
    by grade and by the newer imprint rules, which the app does not know).

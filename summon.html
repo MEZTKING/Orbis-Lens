@@ -54,6 +54,26 @@
       <datalist id="sel-all"></datalist>
     </div>
 
+    <div class="card wide" id="shop-card">
+      <h3>Secret Shop refresh <small class="hint">(refreshes the shop and buys bookmarks by itself)</small></h3>
+      <p class="shop-warn"><b>At your account's risk.</b> This part clicks in the game for you. Smilegate's terms forbid automation like this, and an account can be penalised or banned for it. Everything else in Orbis Lens only reads the screen; this is the one part that does more, and only while a run you started is going.</p>
+      <p class="hint">The clicking is done by a separate program: the engine of <a href="https://github.com/NitrogenSulfide/Epic-Seven-E7-Secret-Shop-Refresh" target="_blank" rel="noopener">E7 Secret Shop Refresh</a> by Blue Natto (free software, GPL-3.0). Orbis Lens downloads version <span id="shop-ver"></span> from that project's own page, checks that it is exactly the published file, and starts and stops it. Windows asks for administrator rights at each start: the game runs as administrator, and Windows lets only an administrator program click in it.</p>
+      <div id="shop-engine"></div>
+      <div class="sm-form" id="shop-form">
+        <label>Skystones to spend <input id="shop-budget" type="number" min="3" step="3" inputmode="numeric" /></label>
+        <label>Gold to spend at most <input id="shop-gold" type="number" min="0" inputmode="numeric" placeholder="no limit" /></label>
+        <label>Stop key <input id="shop-stopkey" maxlength="3" size="4" autocomplete="off" title="Press this key at any time to stop a run: Esc, or one letter or number" /></label>
+        <label class="inline"><input type="checkbox" id="shop-covenant" /> Covenant Bookmarks <small class="hint">5 for 184,000 gold</small></label>
+        <label class="inline"><input type="checkbox" id="shop-mystic" /> Mystic Medals <small class="hint">50 for 280,000</small></label>
+        <label class="inline"><input type="checkbox" id="shop-friendship" /> Friendship Points <small class="hint">50 for 18,000</small></label>
+      </div>
+      <p id="shop-estimate" class="hint"></p>
+      <p><label class="inline shop-agree"><input type="checkbox" id="shop-agree" /> I understand the risk to my account and want Orbis Lens to do this.</label></p>
+      <div class="btn-row"><button id="shop-test" class="btn">Test first (spends nothing)</button><button id="shop-start" class="btn primary">Start</button><button id="shop-stop" class="btn danger">Stop</button><span id="shop-msg" class="hint"></span></div>
+      <div id="shop-run"></div>
+      <div id="shop-history"></div>
+    </div>
+
     <div class="card wide">
       <h3>Rates <span id="sm-rates-src"></span></h3>
       <div id="sm-rates"></div>
@@ -80,5 +100,7 @@
   <script src="js/summon-app.js"></script>
   <script src="js/selector.js"></script>
   <script src="js/selector-app.js"></script>
+  <script src="js/shopbot.js"></script>
+  <script src="js/shopbot-app.js"></script>
 </body>
 </html>
