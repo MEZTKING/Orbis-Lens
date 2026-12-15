@@ -115,6 +115,25 @@ errors: []
     3. Arbiter Vildred damage · spd 230+ (by class) Spd 238→241 · CC 98→82% · CD 288→300% · Atk 4250→3695 · HP 7903→7973 · Def 832→995 · 5 items to change · from Eligos
    presets: 3 · items 18 · used twice: 0 · remembered target kept after reload: {"goal":"damage","min":{"spd":230},"set4":"SpeedSet","set2":[]}
 errors: []
+== tests/e2e/gear-board.e2e.js
+1) empty board: No heroes on the board yet. · Run offered: false
+   put on: Rhianna and Luciella, Arbiter Vildred, Eligos · shown: Rhianna and Luciella 1 of 3 in line
+   4-piece rows asked for: Speed ×3 · priority: Speed 309 › Attack – › Crit Chance 92 › Crit Damage –
+2) target saved: {"order":[{"k":"spd","min":230,"cap":0},{"k":"atk","min":0,"cap":0},{"k":"chc","min":98,"cap":100},{"k":"hp","min":0,"cap":0},{"k":"chd","min":0,"cap":0}],"set4":"SpeedSet","set2":["ImmunitySet"]} · 2-piece row: Critical ×1, Immunity ×1
+   on the one-line list: 2 Arbiter Vildred spd › atk › cc › hp › cd · spd 230+ cc 98+ · Speed + Immunity
+3) now: Spd238 | Atk4,250 | HP7,903 | Def832 | CC98% | CD288% | Eff9% | Res8%
+   run: Run 1 · 3 of 3 heroes geared · 2 reach every minimum · 7 items to change (3 from the bag, 4 from other heroes) · tabs: Now Run 1*
+   after: Spd208-30 | Atk3,129-1,121 | HP9,650+1,747 | Def910+78 | CC90%-8% | CD259%-29% | Eff67%+58% | Res10%+2%
+   gear: Gear after this run · items: 6 · new ones: from the bag, from the bag, from the bag, from Eligos · minimum warning: true
+   no item twice: true (18 items)
+   "Now": Gear now · changes shown: 0
+4) checklist: 0 of 7 done · Arbiter Vildred (4 to do; Spd -30 Atk -1,121 CC -8% HP +1,747 CD -29%) · Eligos (3 to do; Spd -8 Atk +398 CC +5%)
+   first step: Armor: put on Immunity Armor · Defense 310 · +15 from the bagtakes off Speed Armor · Defense 310 · +15
+   after a tick and a reload: 1 of 7 done · ticked: 1 · target kept: true
+5) again, also from heroes not on the board: Run 2 · 3 of 3 heroes geared · 2 reach every minimum · 7 items to change (3 from the bag, 4 from other heroes) · tabs: Now Run 1 Run 2*
+   first hero later: Arbiter Vildred, Rhianna and Luciella, Eligos · taken off: Arbiter Vildred, Eligos · runs left: 0 · list saved: 2
+6) "Gear them all": 1. Arbiter Vildred [spd › atk › cc › hp › cd · spd 230+ cc 98+ · Speed + Immunity] · 2. Eligos [spd › atk › cc › cd · spd 231+ cc 87+ · Speed + Critical]
+errors: []
 == tests/e2e/gear-cards.e2e.js
 1400px: tiles 150, detail {"main":"✚ Effect Resistance60%","subs":5,"score":"Score (estimated)87"}, horizontal overflow false
 lists of the Upgrades tab drawn while it is hidden: 0

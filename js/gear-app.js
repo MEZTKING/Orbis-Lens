@@ -515,6 +515,7 @@
     renderDesigns();
     renderPriority();
     renderSkip();
+    if (window.GearBoard) window.GearBoard.render();
     if (tabShowing('upgrades')) renderUpTab();
     else upStale = true;
   }
@@ -995,6 +996,7 @@
   }
   // ---- auto-gear a hero (DEVLOG #92) -------------------------------------------------------------------------------
   const AG = window.E7GearAuto;
+  const PLAN = window.E7GearPlan;
   if (AG) {
     $('#ag-goal').innerHTML = Object.entries(AG.GOALS).map(([k, g]) => `<option value="${k}">${esc(g.name)}</option>`).join('');
     const sets = (n) => Object.entries(G.SETS).filter(([, v]) => v[1] === n).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join('');
@@ -1064,6 +1066,8 @@
   }
   function targetOf(code) {
     const t = gs.targets && gs.targets[code];
+    // the roster board's form (DEVLOG #147): the stats that matter in order, each with a minimum and a cap
+    if (t && Array.isArray(t.order) && PLAN) return PLAN.toOpts(PLAN.target(t));
     if (t) return t;
     const h = HEROES.find((x) => x.code === code);
     // by class, and never slower than now (a damage goal alone gave a speed-geared support half her speed)
@@ -1073,14 +1077,14 @@
   }
   function targetText(code) {
     const t = targetOf(code);
-    const goal = AG && AG.GOALS[t.goal] ? AG.GOALS[t.goal].name.split(' (')[0].toLowerCase() : t.goal;
-    const MIN = { spd: 'spd', chc: 'cc', chd: 'cd', eff: 'eff', efr: 'res', hp: 'hp' };
+    const MIN = { spd: 'spd', chc: 'cc', chd: 'cd', eff: 'eff', efr: 'res', hp: 'hp', atk: 'atk', def: 'def' };
+    const goal = Array.isArray(t.order) ? t.order.map((k) => MIN[k] || k).join(' › ') || 'no stat chosen' : AG && AG.GOALS[t.goal] ? AG.GOALS[t.goal].name.split(' (')[0].toLowerCase() : t.goal;
     const mins = Object.entries(t.min || {}).map(([k, v]) => `${MIN[k] || k} ${v}+`);
     const sets = [t.set4, ...(t.set2 || [])].filter(Boolean).map(setLabel);
     return `${goal}${mins.length ? ' · ' + mins.join(' ') : ''}${sets.length ? ' · ' + sets.join(' + ') : ''}${t.byClass ? ' (by class)' : ''}`;
   }
   function fillForm(t) {
-    $('#ag-goal').value = t.goal;
+    if (t.goal) $('#ag-goal').value = t.goal; // (a target from the roster board has an order and no goal: the goal stays)
     for (const k of ['spd', 'chc', 'chd', 'eff', 'efr', 'hp']) $('#ag-' + k).value = (t.min || {})[k] || '';
     $('#ag-set4').value = t.set4 || '';
     $('#ag-set2').value = (t.set2 || [])[0] || '';
@@ -1096,7 +1100,7 @@
   $('#ag-hero').addEventListener('change', () => {
     const code = codeOfName($('#ag-hero').value.trim());
     if (code && gs.targets && gs.targets[code]) {
-      fillForm(gs.targets[code]);
+      fillForm(targetOf(code));
       $('#ag-target-msg').textContent = `${nameOf(code)}'s target filled in.`;
     } else $('#ag-target-msg').textContent = '';
     agTiers(code);
@@ -1147,7 +1151,7 @@
     const setup = pveSetup(req.setupId);
     const own = gs.targets && gs.targets[code];
     const t = targetOf(code);
-    fillForm({ goal: t.goal, min: req.min, set4: own ? t.set4 : '', set2: own ? t.set2 : [] });
+    fillForm({ goal: t.goal || (AG ? AG.goalForRole((byCode.get(code) || {}).role) : 'damage'), min: req.min, set4: own ? t.set4 : '', set2: own ? t.set2 : [] });
     $('#ag-hero').value = nameOf(code);
     const MIN = { spd: 'speed', chc: 'crit chance', chd: 'crit damage', eff: 'effectiveness', efr: 'effect resistance', hp: 'health' };
     const mins = Object.entries(req.min).map(([k, v]) => `${MIN[k]} ${v}+`).join(', ');
@@ -1460,6 +1464,19 @@
     }
   });
   $('#gs-allheroes').innerHTML = HEROES.filter((h) => BASE[h.code]).map((h) => `<option value="${esc(h.name)}"></option>`).join('');
+
+  // ---------------------------------------------------- the roster board (js/gear-board.js, DEVLOG #147)
+  if (window.GearBoard)
+    window.GearBoard.init({
+      $, esc, save, byCode, nameOf, portrait, setLabel, setBadge, BASE, wearing, wornByOf, allItems, iconBox, itemLabel, val, openItem, codeOfName, AG, B, S,
+      gs: () => gs,
+      statName: (type) => STAT_NAME[type] || type,
+      targetChanged: renderPriority,
+      changed() {
+        recompute();
+        render();
+      },
+    });
 
   // ---------------------------------------------------- API for gear-scan.js
   window.GearApp = {

@@ -45,6 +45,9 @@
       targets: g.targets && typeof g.targets === 'object' ? g.targets : {},
       // DEVLOG #100: items ticked as done in "Free up inventory space" { id: at } (dropped once the item is gone)
       cleaned: g.cleaned && typeof g.cleaned === 'object' ? g.cleaned : {},
+      // DEVLOG #147: the roster board's runs { runs: [{ id, at, heroes: [{ code, items: { slot: id }, exact }] }], done:
+      // { run id: { item id: at } }, others } (the heroes and their targets are `priority` and `targets` above)
+      board: g.board && typeof g.board === 'object' ? g.board : { runs: [], done: {} },
     };
   }
   /** Throws if the browser storage is full. */

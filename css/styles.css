@@ -744,6 +744,77 @@ table.cmp td.down { color: #ff5d6c; font-weight: 700; }
 .gl-row.on { border-color: #6ea8ff; }
 .gl-row .small { margin-top: 3px; }
 label.inline { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 0 8px; }
+/* the roster board (DEVLOG #147): every hero you gear on one board */
+.rb-top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin-top: 8px; }
+.rb-runs, .rb-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rb-summary { margin: 10px 0 0; padding: 8px 12px; border: 1px solid var(--trim); border-radius: 10px; background: var(--trim-soft); font-size: 14px; }
+.rb-busy { margin: 8px 0 0; }
+.rb-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; margin-top: 10px; align-items: start; }
+.rb-main { min-width: 0; }
+.rb-strip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+.rb-chip { position: relative; padding: 2px; border-radius: 10px; border: 1px solid var(--line); background: var(--inset); cursor: pointer; line-height: 0; }
+.rb-chip img.pt { width: 38px; height: 38px; border-radius: 8px; }
+.rb-chip.sm img.pt { width: 28px; height: 28px; }
+.rb-chip > span { position: absolute; right: -4px; bottom: -4px; min-width: 16px; padding: 0 3px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); font-size: 10px; line-height: 14px; text-align: center; }
+.rb-chip.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 10px var(--glow); }
+.rb-chip:hover { border-color: var(--accent-hi); }
+.rb-add { display: inline-flex; gap: 6px; margin-left: 6px; }
+.rb-add input { width: 150px; }
+.rb-hero { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(135deg, #1b2450, #0b0f24 70%); }
+.rb-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rb-who { display: inline-flex; align-items: center; gap: 8px; flex: 1 1 200px; font-size: 17px; }
+.rb-who b { font-family: var(--display); letter-spacing: .02em; }
+.rb-line { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.rb-line .btn, .rb-nav { font-size: 12px; }
+.rb-nav { min-width: 34px; font-size: 16px; }
+.rb-sets { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 10px; }
+.rb-sets label { margin: 0; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.rb-sets .loses { margin: 0; padding: 3px 8px; font-size: 12px; }
+.rb-stats { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.rb-stat { display: grid; justify-items: center; padding: 6px 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--inset); min-width: 0; }
+.rb-stat span { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.rb-stat b { font-size: 15px; }
+.rb-stat small { font-size: 11px; color: var(--muted); }
+.rb-stat small.up { color: var(--win); font-weight: 700; }
+.rb-stat small.down { color: var(--loss); font-weight: 700; }
+.rb-cols { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 14px; margin-top: 6px; align-items: start; }
+.rb-cols h4, .rb-side h4 { margin: 6px 0; font-family: var(--display); font-size: 14px; letter-spacing: .04em; color: var(--accent-hi); }
+.rb-prow { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 58px 58px auto; gap: 6px; align-items: center; padding: 4px 6px; margin: 4px 0; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, .03); font-size: 13px; }
+.rb-prow.miss { border-color: #f3c94b; }
+.rb-prow.miss .rb-pval { color: #f3c94b; }
+.rb-prow.add { display: block; border-style: dashed; }
+.rb-prow.add select { width: 100%; }
+.rb-n { color: var(--accent); font-weight: 700; text-align: center; }
+.rb-pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-prow input[type="number"] { width: 100%; min-width: 0; padding: 2px 4px; font-size: 12px; }
+.rb-pbtn { display: inline-flex; gap: 2px; }
+.rb-pbtn .link, .rb-plus { padding: 0 4px; background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 12px; }
+.rb-pbtn .link:hover, .rb-plus:hover { color: var(--accent-hi); }
+.rb-pbtn .link:disabled { opacity: .25; cursor: default; }
+.rb-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hb-slot.rb-swap { border-color: var(--accent); background: var(--trim-soft); }
+.rb-from { display: inline-block; margin-top: 2px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--trim); color: var(--accent-hi); font-size: 11px; }
+.rb-side { padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--inset); }
+.rb-settabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.rb-settabs .btn { flex: 1; font-size: 12px; }
+.rb-setrow { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 4px 0; border-top: 1px solid rgba(255, 255, 255, .06); font-size: 12px; min-height: 36px; }
+.rb-setrow:not(.on) .rb-setname { opacity: .55; }
+.rb-setname { display: inline-flex; align-items: center; gap: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rb-setheroes { display: flex; flex-wrap: wrap; gap: 7px; }
+.rb-plus { font-size: 16px; }
+.rb-empty { padding: 14px; border: 1px dashed var(--line); border-radius: 12px; }
+.rb-journey { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--inset); }
+.rb-jhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.rb-jhead .hint { flex: 1 1 260px; }
+.rb-jhero { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin: 6px 0; }
+.rb-jhero summary { cursor: pointer; display: flex; align-items: center; gap: 8px; }
+.rb-jstep { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px; align-items: center; margin: 6px 0; padding: 6px; border-radius: 8px; background: rgba(255, 255, 255, .03); font-size: 13px; cursor: pointer; }
+.rb-jstep.done { opacity: .5; text-decoration: line-through; }
+.rb-gain { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: auto; font-size: 12px; }
+.rb-gain .up { color: var(--win); }
+.rb-gain .down { color: var(--loss); }
+@media (max-width: 1100px) { .rb-grid { grid-template-columns: minmax(0, 1fr); } .rb-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .rb-cols { grid-template-columns: minmax(0, 1fr); } }
 /* free up space: groups by slot and set, done ticks (DEVLOG #100) */
 .cl-group { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin: 6px 0; }
 .cl-group summary { cursor: pointer; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

@@ -7,7 +7,81 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-15 · #146 · Gear without Fribbels: Aria Importer's file is read, re-imported by itself, and the exporter is fetched and started from the app · this commit (previous: `2f8446e`)
+## 2026-12-15 · #147 · The roster board: every hero you gear on one board, geared together, in the manner of Maid Cecilia's Inventory · this commit (previous: `f628390`)
+
+**Asked for:** "make it like made cecilias inventory https://e7rtabot.com/tools/gear-optimizer".
+
+**Research** (2026-12-15)
+- Their page was opened with made-up data (a file in Aria Importer's layout built from a test gear.txt; a raw gear.txt
+  is refused). What it does: tabs Heroes / Inventory; a hero at a time (portrait, previous / next, the sets, eight
+  "Current Stats", "Stat Priority" = the stats in order, each with Min / Cap, "Current Gear" = six items); a "Set
+  Priority" panel (4-piece / 2-piece, a row per set with the heroes on it, "Auto arrange", "Clear"); "Run optimizer"
+  → "Cecilia geared N heroes" with counts, the runs as tabs next to "Current", "View gear journey" (the swaps hero by
+  hero with stat changes), "Run again".
+- Taken over: the idea and the flow. Not taken: code, texts, pictures, numbers. The optimizer is ours
+  (`js/gearauto.js`), the look is the app's. Listed in `docs/SOURCES.md` as a design reference.
+
+**Changed**
+- `js/gearplan.js` (new, pure, `E7GearPlan`): a hero's target `{ order: [{ k, min, cap }], set4, set2 }`; `target`
+  (cleans a saved one, reads the older `{ goal, min, set4, set2 }` of #95, else by class with "not slower than 97 % of
+  now" and "no less crit chance than now"), `toOpts`, `setRows`, `autoArrange`, `summary`, `journey`, `progress`.
+- `js/gearauto.js`: `optimize` takes `opts.order` (the stats that matter, most important first) and `opts.cap` in place
+  of a goal. The score is then each listed stat in gear-score points (1 speed = 2, 1 % crit chance = 1.6, 1 % crit
+  damage = 8/7, 1 % of the base attack / health / defense = 1), weighted 1, 0.8, 0.6, 0.45, 0.35 … down the list, a
+  capped stat counted up to its cap; candidates per slot are picked with the same weights. Goals work as before.
+- `js/gear-board.js` (new, `GearBoard`) + the "Roster board" card on top of the Gear page's Heroes tab:
+  - the heroes of the gearing list as a strip of portraits (the number = the place in line, 1 picks first), add a hero,
+    "Put my geared heroes on" (every hero wearing six items, best gear first, on the sets they wear now; a set you
+    chose yourself stays);
+  - one hero at a time: previous / next, earlier / later in line, take off; the 4-piece and two 2-piece sets; eight
+    stats (with the change against now when a run is shown); "Stat priority" rows with min and cap, ▲▼, ✕, "+ Add a
+    stat" (a minimum that is not reached is marked); the six items, new ones outlined and tagged "from the bag" /
+    "from <hero>", a click opens the item;
+  - "Set priority" on the side: 4-piece / 2-piece, a row per set with the heroes asking for it, + / − for the shown hero;
+  - "Run" / "Run again": the heroes are geared one after another (a line says who is being geared), no item twice,
+    from spare items, the heroes on the board, the "don't gear" heroes and, when ticked, every other hero. A summary
+    (geared, how many reach every minimum, items to change, from the bag / from heroes); the last three runs stay as
+    tabs next to "Now"; "clear runs";
+  - "Swap checklist": per hero what to put on, where it comes from and what comes off, what the hero gains and loses,
+    a tick per step (kept; "x of y done").
+  Nothing is changed in the game: it is a list to follow there.
+- `js/gear-app.js`: hands its helpers to the board, redraws it with the page; `targetOf` / `targetText` understand a
+  board target, so the one-line list, "Gear them all", Auto-gear's "target filled in" and the PvE link keep working.
+- `js/gearstore.js`: `board` (`runs`, `done`, `others`). `gear.html`: the card, the two scripts. `css/styles.css`: `.rb-*`.
+- Docs: CLAUDE.md (test list), HANDOFF (code map, storage, flow), SOURCES, ROADMAP 0u.
+
+**Bugs found and fixed** (while building)
+- The first default run made the first hero in line worse where it counts: a crit hero went from 92 % to 78 % crit
+  chance for more attack → stats in a list add up, damage multiplies them → a hero whose class list has crit chance
+  gets "no less crit chance than now" as the default minimum.
+- The one-line list under the board kept a hero's old target text after an edit on the board → redrawn with each edit.
+- A stat name in "Stat priority" was cut ("Crit C…") and the set labels wrapped → min / cap as boxes without labels,
+  wider column, no wrapping.
+
+**Tested**
+- Unit: `tests/gearplan.test.js` (5: targets old and new, set rows and arranging, the order / cap score against the
+  older goals, a whole run with summary / journey / progress). `npm test` in full.
+- Browser: `tests/e2e/gear-board.e2e.js` on the three-hero test file: empty board → heroes put on → a target edited
+  (minimum, cap, a stat added and moved, a set from the side panel; saved in the new form, shown on the one-line
+  list) → Run (summary, stat changes, "from …" tags, a missed minimum marked, no item twice) → "Now" → checklist, a
+  tick, a reload (run, tick and target still there) → a second run, a hero later and off the board, runs cleared →
+  the older "Gear them all" with a board target. Looked at in screenshots with the 8-hero test file (a run of 8
+  heroes: about 4.5 s here).
+- `bash tests/check-all.sh` before the push.
+- NOT tested: Windows; the owner's real gear (about 2,000 items and far more heroes: a run is expected to take around
+  half a second per hero, so maybe half a minute for 50); whether the builds it picks are what a player would pick.
+
+**Open / unverified**
+- Stats leave out artifact, exclusive equipment and imprint (as everywhere on the Gear page): close, not exact. So a
+  minimum typed from the game's own number is a little off. Aria files carry those values (`gs.units`): roadmap 0u.
+- A run swaps freely; unequipping costs gold in the game. A "change as little as possible" choice is on the roadmap.
+- Sets asked for are a must: with too few pieces of a set a hero gets weak items of it (the run says when a minimum
+  is missed). One build per hero for now (their page has two).
+- The older one-line list and "Gear them all" stay under the board until the board has proven itself.
+
+---
+
+## 2026-12-15 · #146 · Gear without Fribbels: Aria Importer's file is read, re-imported by itself, and the exporter is fetched and started from the app · commit `f628390` (previous: `2f8446e`)
 
 **Asked for:** "make it like made cecilias inventory https://e7rtabot.com/tools/gear-optimizer" and, while that was
 being looked at, "https://github.com/E7-RTA-Bot/aria-importer/releases/tag/v0.1.7 use this for the exporter without

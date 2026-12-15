@@ -12,6 +12,10 @@
  *   optimize(base, items, opts)             -> { builds: [{ items: {slot: item}, stats, score, meets }], tried, kept, exact }
  *     opts: { goal: 'damage', min: { spd, chc, chd, eff, efr, hp, def, atk }, set4: 'SpeedSet' | '', set2: ['CriticalSet'],
  *             top: 5, perSlot: 11 }
+ *     or, in place of a goal (DEVLOG #147, the roster board): order: ['spd', 'hp', …] the stats that matter, most
+ *     important first, and cap: { chc: 100, … } "more than this is worth nothing". The score is then each of those
+ *     stats in gear-score points (1 speed = 2, 1 % crit chance = 1.6, 1 % of the base attack / health / defense = 1),
+ *     weighted 1, 0.8, 0.6, 0.45, … down the list.
  *     exact = false when no combination meets every minimum: then the closest ones are given (meets = false)
  *   planAll(entries, items, { wornBy, allowed })  a whole list of heroes, most important first, no item twice (#95)
  *   goalForRole(role)                       a default goal for a hero class
@@ -75,6 +79,26 @@
     if (min.atk) { w[0] = Math.max(w[0], pa); w[1] = Math.max(w[1], 1); }
     return w;
   }
+  // the roster board's "stats that matter, in order" (DEVLOG #147): one final-stat point in gear-score points
+  const RANK_W = [1, 0.8, 0.6, 0.45, 0.35, 0.25, 0.2, 0.15];
+  const unitOf = (base) => ({ spd: 2, chc: 1.6, chd: 8 / 7, eff: 1, efr: 1, atk: 100 / Math.max(1, base.atk), hp: 100 / Math.max(1, base.hp), def: 100 / Math.max(1, base.def) });
+  function orderWeights(base, order, min) {
+    const w = weights(base, 'none', min); // (only what the minimums ask for)
+    w[6] = min.spd ? 4 : 0;
+    const add = (i, v) => (w[i] = Math.max(w[i], v));
+    order.forEach((k, n) => {
+      const r = RANK_W[n] || 0.1;
+      if (k === 'spd') add(6, 2 * r);
+      else if (k === 'chc') add(7, 1.6 * r);
+      else if (k === 'chd') add(8, (8 / 7) * r);
+      else if (k === 'eff') add(9, r);
+      else if (k === 'efr') add(10, r);
+      else if (k === 'atk') { add(1, r); add(0, (100 / Math.max(1, base.atk)) * r); }
+      else if (k === 'hp') { add(3, r); add(2, (100 / Math.max(1, base.hp)) * r); }
+      else if (k === 'def') { add(5, r); add(4, (100 / Math.max(1, base.def)) * r); }
+    });
+    return w;
+  }
   function vec(it) {
     const v = new Array(11).fill(0);
     for (const s of [it.main, ...(it.subs || it.substats || [])]) if (s && IDX[s.type] !== undefined) v[IDX[s.type]] += num(s.value);
@@ -90,7 +114,10 @@
     const top = opts.top || 5;
     const perSlot = opts.perSlot || 11;
     if (!base) return { builds: [], tried: 0, kept: 0, exact: false };
-    const w = weights(base, goal, min);
+    const U = unitOf(base);
+    const order = Array.isArray(opts.order) ? opts.order.filter((k, i, a) => U[k] && a.indexOf(k) === i) : [];
+    const cap = opts.cap || {};
+    const w = order.length ? orderWeights(base, order, min) : weights(base, goal, min);
     // candidates per slot: the best by the weights, plus the best of each wanted set, plus "nothing" when a slot has none
     const lists = SLOTS.map((slot) => {
       const all = (items || []).filter((it) => it && it.gear === slot).map((it) => {
@@ -104,7 +131,7 @@
     });
     const needSets = {};
     for (const s of want) needSets[SET_ID[s]] = (needSets[SET_ID[s]] || 0) + B.SET_PIECES[s];
-    const score = GOALS[goal].score;
+    const score = order.length ? (s) => order.reduce((a, k, n) => a + (RANK_W[n] || 0.1) * U[k] * (num(cap[k]) > 0 ? Math.min(s[k], num(cap[k])) : s[k]), 0) : GOALS[goal].score;
     const MIN_KEYS = Object.keys(min).filter((k) => num(min[k]) > 0);
     const short = (st) => MIN_KEYS.reduce((a, k) => a + Math.max(0, (num(min[k]) - st[k]) / Math.max(1, num(min[k]))), 0);
     let best = []; // meets everything, by score
