@@ -1185,9 +1185,12 @@
     const onList = new Set(list);
     const skip = new Set(gs.skip || []);
     const others = $('#gl-others').checked;
-    const entries = list.map((code) => ({ code, base: BASE[code], opts: targetOf(code) }));
+    // heroes with "Keep this gear" on the roster board (DEVLOG #148): not geared here, and nobody takes from them (#151)
+    const kept = new Set(list.filter((c) => gs.targets && gs.targets[c] && gs.targets[c].lock));
+    const entries = list.filter((c) => !kept.has(c)).map((code) => ({ code, base: BASE[code], opts: targetOf(code) }));
     const allowed = (it, code) => {
       const w = wornByOf(it);
+      if (w && w !== code && kept.has(w)) return false;
       return !w || w === code || onList.has(w) || skip.has(w) || (others && w !== '?');
     };
     // one hero at a time (about a second each on a big inventory), the page showing how far it is
@@ -1197,7 +1200,7 @@
     const res = [];
     const step = (i) => {
       if (i >= entries.length) {
-        glLast = { res, ms: Math.round(performance.now() - t0), open: null };
+        glLast = { res, ms: Math.round(performance.now() - t0), open: null, kept: [...kept] };
         return glShow();
       }
       $('#gl-out').innerHTML = `<p class="hint">Gearing ${i + 1} of ${entries.length}: ${esc(nameOf(entries[i].code))}…</p>`;
@@ -1212,6 +1215,7 @@
   }
   function glShow() {
     const { res, ms, open } = glLast;
+    const keptNote = (glLast.kept || []).length ? `<p class="hint">${glLast.kept.map((c) => esc(nameOf(c))).join(', ')} keep${glLast.kept.length === 1 ? 's' : ''} their gear ("Keep this gear" on the roster board): not geared here, and nothing is taken from them.</p>` : '';
     const rows = res.map((r, i) => {
       if (!r.build) return `<div class="gl-row"><b>${i + 1}. ${esc(nameOf(r.code))}</b> <span class="hint">${BASE[r.code] ? 'no items left for some slot' : 'no base stats for this hero'}</span></div>`;
       const now = wearing(r.code);
@@ -1223,7 +1227,7 @@
         <div class="small">${d('spd', 'Spd')} · ${d('chc', 'CC', '%')} · ${d('chd', 'CD', '%')} · ${d('atk', 'Atk')} · ${d('hp', 'HP')} · ${d('def', 'Def')} · <b>${changes}</b> item${changes === 1 ? '' : 's'} to change${r.taken.length ? ` · from ${esc([...new Set(r.taken.map((t) => (t.from === '?' ? 'a hero' : nameOf(t.from))))].join(', '))}` : ''}</div>
         ${open === r.code ? heroBoard(r.code, B.SLOTS.map((g) => r.build.items[g]).filter(Boolean), b, 'worked out from the items (no artifact / exclusive equipment)') : ''}</div>`;
     });
-    $('#gl-out').innerHTML = `${rows.join('')}<div class="btn-row"><button class="btn primary" data-gl-act="presets">Save them all as presets</button><button class="btn" data-gl-act="moves">Show all the moves</button></div><p class="hint">${res.length} heroes geared in ${ms} ms, most important first (click a hero to see the items). Stats without artifact / exclusive equipment.</p>`;
+    $('#gl-out').innerHTML = `${keptNote}${rows.join('')}<div class="btn-row"><button class="btn primary" data-gl-act="presets">Save them all as presets</button><button class="btn" data-gl-act="moves">Show all the moves</button></div><p class="hint">${res.length} heroes geared in ${ms} ms, most important first (click a hero to see the items). Stats without artifact / exclusive equipment.</p>`;
   }
   $('#gl-go').addEventListener('click', glRun);
   $('#gl-out').addEventListener('click', async (e) => {

@@ -7,7 +7,51 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-16 · #150 · An app icon (the lens with its orbit), and the Steel Workshop result read sooner · this commit (previous: `b50a80e`)
+## 2026-12-16 · #151 · Overlay: a hero's item window read once from a still, frozen picture; "Gear them all" respects "Keep this gear" · this commit (previous: `d75eaaf`)
+
+**Asked for:** "keep improving the app". Taken: the two open points named in #149 and #148.
+
+**Research** (measured here on the owner's pictures, the pass timer running)
+- The reader for an item window opened from a hero's equipment screen (`hero-gear-item`) had the same "is it the one
+  read before" check as the inventory panel had before #149: the average of a 40 × 24 grey picture under 3. It read
+  at once, without waiting for the window to hold still, every line of text after the other from whatever the game
+  showed at that moment, and looked every 1.5 s.
+- Times with the old reader: a new window 0.72–0.95 s, a window read before 0.5–1.0 s (longer when windows are
+  opened one right after the other: up to 1.5 s before the first look).
+
+**Changed**
+- `js/vision/readers/hero-gear.js` (`hero-gear-item`), the pattern of #149:
+  - "the same window" = at most 3 of the stats' text pixels differ (256 × 192);
+  - a look twice a second; a new window that held still for two looks 150 ms apart is read once, from a frozen
+    picture, the lines and the head (rarity, name, enhance, level) side by side; first the "Equipment Score" line
+    alone (a window that is no item costs one reading, once);
+  - a window that changed while it was read publishes nothing; an unreadable one is retried after 1.5 s; a picture
+    that never holds still is read anyway after 4 looks, not more than every 1.2 s.
+- `js/gear-app.js`, "Gear them all" under the roster board: a hero with "Keep this gear" (#148) is not geared there
+  and nothing is taken from them; a line says who.
+- Tests, docs (HANDOFF).
+
+**Bugs found and fixed:** none in shipped behaviour. (While working, a `git checkout` of the test file to undo a
+timing hack also undid the new test section; written again.)
+
+**Tested**
+- Times with the new reader: a new window about 0.73 s, a window read before 0.33–0.52 s.
+- Browser: `tests/e2e/gear-fast.e2e.js` +2 lines (a hero's necklace window: one reading; the weapon window again: at
+  once, no text read); `tests/e2e/hero-gear.e2e.js` unchanged output (the same items read and linked);
+  `tests/e2e/gear-board.e2e.js` +1 line ("Gear them all" with Eligos keeping his gear: only the other hero geared,
+  nothing taken from him). `bash tests/check-all.sh` before the push.
+- NOT tested: Windows and the real game (as #149: whether a still window is pixel-for-pixel the same from one look
+  to the next; if not, the reader falls back to reading anyway after 4 looks).
+
+**Open / unverified**
+- A new window is not much faster in the measurement (the old reader read at once); what is gained is the safer
+  "same window" check, no reading while the window is still opening, one picture for the whole reading, and less
+  waiting between windows.
+- The hero equipment screen itself (`hero-gear`, six slots and the stats) and the Guild War readers are unchanged.
+
+---
+
+## 2026-12-16 · #150 · An app icon (the lens with its orbit), and the Steel Workshop result read sooner · commit `d75eaaf` (previous: `b50a80e`)
 
 **Asked for:** "keep improving the app also add a icon image for this".
 

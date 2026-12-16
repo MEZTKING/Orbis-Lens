@@ -328,22 +328,21 @@
   }
   let popSeen = [];
   let popCurrent = null;
-  const popLook = (src, b) => {
-    const dd = grab(src, b.x, b.y, b.w, b.h, 40, 24);
-    const g = new Uint8Array(40 * 24);
-    for (let i = 0; i < g.length; i++) g[i] = (dd[i * 4] + dd[i * 4 + 1] + dd[i * 4 + 2]) / 3;
-    return g;
-  };
-  const popDiff = (a, b) => {
-    let t = 0;
-    for (let i = 0; i < a.length; i++) t += Math.abs(a[i] - b[i]);
-    return t / a.length;
-  };
+  // "the same window" (DEVLOG #151, as the inventory's item panel since #149): the bright (text) pixels of the stats at
+  // 256 × 192, at most 3 of them different. Before: the average of a 40 × 24 grey picture under 3, which can take
+  // another item of the same layout for the one read before.
+  let popNot = null; // a still window that had the yellow line but was no item: not read again
+  let popBad = null; // { look, at, note }: a still window that could not be read: tried again after 1.5 s
+  let popReadAt = 0;
+  let popPrev = null; // { look, n }: the window at the last look, and how many looks in a row it was another picture
+  const popLook = (src, b) => window.E7VisionCore.brightMask(grab(src, b.x, b.y, b.w, b.h, 256, 192), 256 * 192);
+  const popSame = (a, b) => window.E7VisionCore.maskDiff(a, b, 3) <= 3;
   V.register({
     id: 'hero-gear-item',
     label: 'Gear: an item window opened from the hero screen (links the exact item to the hero)',
     module: 'gear',
-    every: 1500,
+    // a look twice a second (1.5 s before #151); text is only read from a new window that holds still
+    every: 500,
     ready: () => true,
     async read(ctx) {
       const f = frame(ctx);
@@ -351,6 +350,8 @@
       const line = findScoreLine(ctx, f);
       if (!line) {
         popCurrent = null;
+        popPrev = null;
+        popNot = null;
         return ctx.note('No item window');
       }
       const k = f.k;
@@ -358,49 +359,81 @@
       const box = (dy, hh, xa = 0, wPlus = 10) => ({ x: xs + xa * k, y: ys + (dy - hh / 2) * k, w: xe - xs - xa * k + wPlus * k, h: hh * k });
       const statsBox = { x: xs, y: ys - 255 * k, w: xe - xs, h: 330 * k };
       const look = popLook(ctx.source, statsBox);
-      if (popCurrent && popDiff(look, popCurrent.look) < 3) return ctx.note('Item window already read');
-      const known = popSeen.find((x) => popDiff(look, x.look) < 3);
+      if (popCurrent && popSame(look, popCurrent.look)) return ctx.note('Item window already read');
+      if (popNot && popSame(look, popNot)) return ctx.note('No item window');
+      const known = popSeen.find((x) => popSame(look, x.look));
       if (known) {
         popCurrent = known;
+        popPrev = null;
         ctx.publish('gear:item', { ...known.payload });
         return ctx.note('Item window read before');
       }
-      const read = async (b, opts = { line: true }) => String((await ctx.ocr(textCanvas(ctx.source, b, Math.max(1, 48 / b.h)), opts)) || '');
+      // still opening, or another item just tapped: look again in a moment (a picture that never holds still is read
+      // anyway after 4 looks, as before #151, and then not more than every 1.2 s)
+      if (!(popPrev && popSame(look, popPrev.look))) {
+        popPrev = { look, n: popPrev ? popPrev.n + 1 : 1 };
+        if (popPrev.n < 4) {
+          if (ctx.soon) ctx.soon(150);
+          return ctx.note('Item window: waiting for it to hold still');
+        }
+        if (Date.now() - popReadAt < 1200) return;
+      } else {
+        popPrev.n = 0;
+        if (popBad && popSame(look, popBad.look) && Date.now() - popBad.at < 1500) return ctx.note(popBad.note);
+      }
+      popReadAt = Date.now();
+      // one kept picture for the whole reading, its lines side by side (the pool of text readers)
+      const src = (ctx.freeze ? ctx.freeze() : ctx).source;
+      const read = async (b, opts = { line: true }) => String((await ctx.ocr(textCanvas(src, b, Math.max(1, 48 / b.h)), opts)) || '');
+      // first the one line that says it is an item (a window that is none costs one reading, once)
       const scoreLine = await read(box(0, 40, -5, 15));
-      if (!/equip|score|ment/i.test(scoreLine)) return ctx.note('No item window');
+      if (!/equip|score|ment/i.test(scoreLine)) {
+        popNot = look;
+        return ctx.note('No item window');
+      }
       const sm = scoreLine.replace(/[oO]/g, '0').match(/(\d{1,3})\s*$/);
-      const main = await read(box(-233, 46, 38));
-      const subs = [];
-      for (const dy of [-172, -134, -95, -56]) subs.push(await read(box(dy, 34)));
-      const set = await read(box(67, 40, 50));
+      const linesJob = Promise.all([read(box(-233, 46, 38)), Promise.all([-172, -134, -95, -56].map((dy) => read(box(dy, 34)))), read(box(67, 40, 50))]);
+      linesJob.catch(() => {});
       // rarity + slot (red), the name (white) under it, the enhance badge: above the stats, next to the item picture
       // (right of the item picture, which ends ~131 px after the line's start; its red background must stay out)
       const head = { x: xs + 138 * k, y: ys - 575 * k, w: 310 * k, h: 215 * k }; // (red bits of the art higher up stay out)
-      const red = boundsOf(ctx.source, head, (r, g, b) => r > 170 && g < 120 && b < 120, 40 * k);
-      const rarity = red ? String((await ctx.ocr(masked(ctx.source, { x: red.x - 4, y: red.y - 4, w: red.w + 8, h: red.h + 8 }, (r, g, b) => r > 170 && g < 130 && b < 130, 1.6 / k))) || '') : '';
-      let name = '';
+      const red = boundsOf(src, head, (r, g, b) => r > 170 && g < 120 && b < 120, 40 * k);
+      const text = (job) => job.then((t) => String(t || ''));
+      const rarityJob = red ? text(ctx.ocr(masked(src, { x: red.x - 4, y: red.y - 4, w: red.w + 8, h: red.h + 8 }, (r, g, b) => r > 170 && g < 130 && b < 130, 1.6 / k))) : Promise.resolve('');
+      let nameJob = Promise.resolve('');
       if (red && window.E7GearArts) {
         const nb = { x: red.x - 4, y: red.y + red.h + 2, w: 300 * k, h: 72 * k };
-        name = window.E7GearArts.cleanName(String((await ctx.ocr(masked(ctx.source, nb, (r, g, b) => r > 215 && g > 215 && b > 215, 1.6 / k), { lines: true })) || ''));
+        nameJob = text(ctx.ocr(masked(src, nb, (r, g, b) => r > 215 && g > 215 && b > 215, 1.6 / k), { lines: true })).then((t) => window.E7GearArts.cleanName(t));
       }
       // the "+15" pill sits just left of the red rarity text ("Epic Necklace" at 1013,145: pill 950-1000 × 140-165; weapon
       // 978,195: 920-970 × 185-210), the level's digits further left on the item picture
-      let enhance = '+0';
-      let level = '';
+      let enhanceJob = Promise.resolve('+0');
+      let levelJob = Promise.resolve('');
       if (red) {
         const pillBox = { x: red.x - 70 * k, y: red.y - 14 * k, w: 64 * k, h: 38 * k };
-        if (share(grab(ctx.source, pillBox.x, pillBox.y, pillBox.w, pillBox.h, 24, 12), (r, g, b) => r > 170 && r - b > 90) > 0.2) {
-          const tx = String((await ctx.ocr(masked(ctx.source, pillBox, (r, g, b) => r > 200 && g > 200 && b > 200, 96 / pillBox.h), { line: true, chars: '+0123456789' })) || '');
-          const m = tx.match(/\d+/);
-          let n = m ? +m[0] : NaN;
-          if (n > 15) n = +String(n).slice(1);
-          if (n >= 0 && n <= 15) enhance = `+${n}`;
+        if (share(grab(src, pillBox.x, pillBox.y, pillBox.w, pillBox.h, 24, 12), (r, g, b) => r > 170 && r - b > 90) > 0.2) {
+          enhanceJob = text(ctx.ocr(masked(src, pillBox, (r, g, b) => r > 200 && g > 200 && b > 200, 96 / pillBox.h), { line: true, chars: '+0123456789' })).then((tx) => {
+            const m = tx.match(/\d+/);
+            let n = m ? +m[0] : NaN;
+            if (n > 15) n = +String(n).slice(1);
+            return n >= 0 && n <= 15 ? `+${n}` : '+0';
+          });
         }
         const lb = { x: red.x - 122 * k, y: red.y + 2 * k, w: 18 * k, h: 28 * k };
-        level = String((await ctx.ocr(masked(ctx.source, lb, (r, g, b) => r > 180 && g > 160 && r - b > 40, 80 / lb.h), { psm: '10', chars: '0123456789' })) || '');
+        levelJob = text(ctx.ocr(masked(src, lb, (r, g, b) => r > 180 && g > 160 && r - b > 40, 80 / lb.h), { psm: '10', chars: '0123456789' }));
+      }
+      const [[main, subs, set], rarity, name, enhance, level] = await Promise.all([linesJob, rarityJob, nameJob, enhanceJob, levelJob]);
+      // the game moved on while this was read (another item tapped, the window closed): not this card
+      if (ctx.live && ctx.live() && !popSame(popLook(ctx.source, statsBox), look)) {
+        popPrev = null;
+        if (ctx.soon) ctx.soon(150);
+        return ctx.note('Item window: it changed while it was read');
       }
       const { item, problems } = P.itemFromReadings({ main, subs, set, gear: rarity, rank: rarity, enhance, level: '' });
-      if (!item) return ctx.note(`Item window: can't read it yet (${problems.join(', ')})`);
+      if (!item) {
+        popBad = { look, at: Date.now(), note: `Item window: can't read it yet (${problems.join(', ')})` };
+        return ctx.note(popBad.note);
+      }
       item.level = G.levelFrom(level, item.main, item.enhance);
       if (sm && +sm[1] > 0 && +sm[1] < 200) item.gameScore = +sm[1];
       if (name) item.name = name;

@@ -7,7 +7,7 @@
 //  4) the swap checklist: steps hero by hero with what they gain, a tick, and all of it still there after a reload
 //  5) "Run again" (a second run next to the first; swapping freely against "only for a clear gain", DEVLOG #148), a hero
 //     who keeps their gear, Stop, a hero later in line and off the board, "clear runs"
-//  6) the older "Gear them all" still works with a board target
+//  6) the older "Gear them all" still works with a board target, and leaves a hero who keeps their gear alone (#151)
 const __path = require('path');
 const BASE = process.env.E7_BASE || 'http://localhost:8766/';
 const { chromium } = require('playwright');
@@ -106,6 +106,12 @@ const { autoAsk } = require('./_ask.js');
   await g.click('#gl-go');
   await g.waitForFunction(() => document.querySelectorAll('#gl-out .gl-row').length > 0, null, { timeout: 60000 });
   console.log('6) "Gear them all":', await g.evaluate(() => [...document.querySelectorAll('#gl-out .gl-row')].map((r) => r.querySelector('b').textContent + ' [' + r.querySelector('small').textContent + ']').join(' · ')));
+  // with "Keep this gear" on a hero (DEVLOG #151): not geared there either, and nothing taken from them
+  await g.click('.rb-strip .rb-chip:nth-child(2)');
+  await g.click('[data-rb-act="lock"]');
+  await g.click('#gl-go');
+  await g.waitForFunction(() => /keeps? their gear/.test(document.querySelector('#gl-out').textContent) && !/Gearing \d/.test(document.querySelector('#gl-out').textContent), null, { timeout: 60000 });
+  console.log('   with Eligos keeping his gear:', await g.evaluate(() => [...document.querySelectorAll('#gl-out .gl-row')].map((r) => r.querySelector('b').textContent).join(' · ') + ' | ' + document.querySelector('#gl-out p.hint').textContent.split(':')[0] + ' | taken from him: ' + /from [^·]*Eligos/.test(document.querySelector('#gl-out').textContent)));
   console.log('errors:', errs);
   await b.close();
 })();

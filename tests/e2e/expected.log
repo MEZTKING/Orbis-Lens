@@ -135,6 +135,7 @@ errors: []
    Run, then Stop: 3 runs · busy: false · Run again
    first hero later: Arbiter Vildred, Rhianna and Luciella, Eligos · taken off: Arbiter Vildred, Eligos · runs left: 0 · list saved: 2
 6) "Gear them all": 1. Arbiter Vildred [spd › atk › cc › hp › cd · spd 230+ cc 98+ · Speed + Immunity] · 2. Eligos [spd › atk › cc › cd · spd 231+ cc 87+ · Speed + Critical]
+   with Eligos keeping his gear: 1. Arbiter Vildred | Eligos keeps their gear ("Keep this gear" on the roster board) | taken from him: false
 errors: []
 == tests/e2e/gear-cards.e2e.js
 1400px: tiles 150, detail {"main":"✚ Effect Resistance60%","subs":5,"score":"Score (estimated)87"}, horizontal overflow false
@@ -162,6 +163,8 @@ errors: []
 2) the next one right after (a ring that looks like them): EXTRACT · score 28 → 32 · within <n> s: true · one reading · Item already read: Ring · DefensePercent 12
 3) the boots again (read before): ENHANCE · score 53 → 62 · within <n> s: true · no text read · Item already read: Boots · DefensePercent 29
 4) the panel closed: gone · within <n> s: true · Not an item's details panel
+5) a hero's item window (necklace): Necklace · CriticalHitDamagePercent 70 · within <n> s: true · one reading · Item window already read
+   the weapon window again (read before): Weapon · Attack 525 · within <n> s: true · no text read · Item window already read
 errors: []
 == tests/e2e/gear-grid.e2e.js
 1) Full, +15 weapons: Weapon · 16 tiles, 16/16 exactly right

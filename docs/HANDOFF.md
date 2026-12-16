@@ -401,7 +401,7 @@ Since #125 the desktop app also writes a daily backup to `<userData>/backups/orb
   Whole gearing list (#95): `E7GearAuto.planAll` in `gs.priority` order (▲▼ in the card), each hero from what is left
   (no item twice; heroes further down the list and "don't gear" heroes give items; others only when asked), per hero
   `gs.targets[code]` ({ goal, min, set4, set2 }, saved from the Auto-gear form) or by class with speed ≥ 97 % of now;
-  "Save them all as presets", "Show all the moves". `wearing(code)` takes one copy of a hero (gear.txt `unit`).
+  "Save them all as presets", "Show all the moves". `wearing(code)` takes one copy of a hero (gear.txt `unit`). Since #151 a hero whose board target has `lock` is left out and gives no items.
   Roster board (#147, `js/gear-board.js` + `js/gearplan.js`; in the manner of e7rtabot's "Maid Cecilia's Inventory", our
   own code): the card on top of the Heroes tab. The heroes of `gs.priority` as a strip (the order = who picks first), one
   hero at a time: eight stats, "Stat priority" (the stats that matter in order, each with a minimum and a cap), the 4- /
@@ -426,7 +426,7 @@ Since #125 the desktop app also writes a daily backup to `<userData>/backups/orb
   reuse the result (no second reading).
   Hero screen (#84): the consumer links slots to known items (`item.wornBy`) and keeps `gs.heroSeen[code]` (real stats,
   slots); the Gear page's `wearing(code)` uses it when newer than the gear.txt import; try-on / presets start from the
-  real stats + the estimated change. Item windows opened there (#86, reader `hero-gear-item`, anchored on the yellow
+  real stats + the estimated change. Item windows opened there (#86, reader `hero-gear-item`; since #151 read as the inventory panel is since #149: strict "same window" check on the text pixels, two still looks, one reading from `ctx.freeze()` with the lines side by side; anchored on the yellow
   score line) publish `gear:item` with `wornBy`; the consumer matches by main stat + substats. `gs.priority` (#86): the
   heroes you are gearing; `evaluateAll(…, { only })` limits suggestions to them.
   Set tier lists (#132, `js/settiers.js`, Set tiers tab): the owner copies tier lists by hand (set + RTA/PvE/GW + Top /

@@ -7,6 +7,7 @@
 //     as those boots), again one reading
 //  3) an item read before: its card at once, no text read at all
 //  4) the panel closed: the card goes
+//  5) DEVLOG #151: an item window opened from a hero's equipment screen: one reading, and at once when read before
 const __path = require('path');
 const __fs = require('fs');
 const BASE = process.env.E7_BASE || 'http://localhost:8766/';
@@ -23,6 +24,7 @@ const dataUrl = (f) => 'data:image/jpeg;base64,' + __fs.readFileSync(__path.join
   await lv.evaluate(async () => {
     localStorage.removeItem('e7-gearscan-boxes');
     window.__ov = [];
+    window.__times = [];
     const post = window.E7Overlay.post;
     window.E7Overlay.post = (layer, items) => (window.__ov.push({ layer, items, t: performance.now() }), post(layer, items));
     const clear = window.E7Overlay.clear;
@@ -32,8 +34,8 @@ const dataUrl = (f) => 'data:image/jpeg;base64,' + __fs.readFileSync(__path.join
     const im = new Image();
     await new Promise((r) => { im.onload = r; im.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; });
     window.E7Vision._useSource(im);
-    // (only the item reader's)
-    for (const r of window.E7Vision._readers.filter((q) => q.id === 'gear-item')) {
+    // (only the two item readers': the inventory's panel, and the window opened from a hero's screen)
+    for (const r of window.E7Vision._readers.filter((q) => q.id === 'gear-item' || q.id === 'hero-gear-item')) {
       const read = r.read;
       r.read = (c) => read({ ...c, w: c.w, h: c.h, get source() { return c.source; }, ocr: (...a) => (window.__ocr++, c.ocr(...a)), freeze: () => { const f = c.freeze(); return { ...f, get source() { return f.source; }, ocr: (...a) => (window.__ocr++, f.ocr(...a)) }; } });
     }
@@ -62,6 +64,29 @@ const dataUrl = (f) => 'data:image/jpeg;base64,' + __fs.readFileSync(__path.join
   console.log('3) the boots again (read before):', line(await show('gear-boots-wide.jpg'), 1000));
   const gone = await show('steam-rta-preban-select.png', 'gone');
   console.log('4) the panel closed:', gone.card, '· within 1.5 s:', gone.ms < 1500, '·', gone.note);
+  // 5) DEVLOG #151: the same for an item window opened from a hero's equipment screen
+  const win = (file) =>
+    lv.evaluate(async (url) => {
+      const im = new Image();
+      await new Promise((r) => { im.onload = r; im.src = url; });
+      window.__ocr = 0;
+      let ev = null;
+      const off = window.E7Bus.on('gear:item', (d) => (ev = ev || (d.from === 'hero-window' ? d : null)));
+      window.E7Vision._useSource(im);
+      const t0 = performance.now();
+      window.E7Vision._loop(true);
+      while (performance.now() - t0 < 15000 && !ev) await new Promise((r) => setTimeout(r, 20));
+      const ms = Math.round(performance.now() - t0);
+      await new Promise((r) => setTimeout(r, 700));
+      window.E7Vision._loop(false);
+      off();
+      if (window.__times) window.__times.push(ms);
+      return { card: ev ? `${ev.item.gear} · ${ev.item.main.type} ${ev.item.main.value}` : null, ms, readings: window.__ocr, note: window.E7Vision._readers.find((q) => q.id === 'hero-gear-item').note };
+    }, dataUrl(file));
+  await win('hero-gear-popup-weapon-wide.jpg'); // (not timed: the first one of this kind)
+  console.log('5) a hero\'s item window (necklace):', line(await win('hero-gear-popup-necklace-wide.jpg')));
+  console.log('   the weapon window again (read before):', line(await win('hero-gear-popup-weapon-wide.jpg'), 1000));
+  if (process.env.E7_TIMES) console.log('   (times, ms)', (await win('hero-gear-popup-necklace-wide.jpg')).ms, 'read before;', JSON.stringify(await lv.evaluate(() => window.__times)));
   console.log('errors:', errs);
   await b.close();
 })();
