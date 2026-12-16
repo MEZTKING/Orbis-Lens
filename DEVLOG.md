@@ -7,7 +7,60 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-16 · #149 · Overlay: the card for an opened item in under a second (was about 2.6 s), and never another item's card · this commit (previous: `bb4d3fe`)
+## 2026-12-16 · #150 · An app icon (the lens with its orbit), and the Steel Workshop result read sooner · this commit (previous: `b50a80e`)
+
+**Asked for:** "keep improving the app also add a icon image for this".
+
+**Research**
+- The desktop build had no icon at all: `desktop/package.json` named none and there was no `desktop/build/` folder,
+  so the program, the installer, the shortcut and the taskbar showed Electron's own icon. The pages' `icon.svg` was
+  a placeholder from before the redesign (a gold blade on a dark square).
+- The Steel Workshop reader (`craft-result`) already waits for a still picture and reads its tiles side by side;
+  what was left to gain after #149 was the waiting: a look every 1.5 s and 0.4 s between "is it still" looks.
+
+**Changed**
+- `tools/make-icon.js` (new): draws the icon from the app's own procedural pieces (`js/theme.js`: the nebula, the
+  stars, the four-point star): a gold lens with an orbit and a small moon on a night-sky tile with a gold rim.
+  Original art, no game art. Sizes up to 32 get a plainer drawing (thicker ring, bigger star, no fine lines).
+  Writes `icon.svg` (page icon, vector), `desktop/build/icon.png` (512) and `desktop/build/icon.ico` (16, 24, 32,
+  48, 64, 128, 256).
+- `desktop/package.json`: `build.win.icon` = `build/icon.ico` (program, installer, shortcut, taskbar),
+  `build.linux.icon`, and `build/icon.png` packed with the app. `desktop/main.js`: the main window's `icon` (for the
+  systems that do not take the program's own).
+- `js/vision/readers/craft-result.js`: a look every 0.5 s (one small crop while it is another screen) and 150 ms
+  between "is it still" looks. The reading itself is as it was.
+- Docs: HANDOFF (app icon, the reader), CLAUDE.md (test list).
+
+**Bugs found and fixed**
+- The first drawing had no stars (the tool read fields `starField` does not give) → fixed before anything was written
+  to the repository.
+- Caught by the full check: reading the Steel Workshop tiles from a frozen copy of the picture (`ctx.freeze()`, as
+  the item card does since #149) dropped the test from 10/10 items exact to 8/10: two set badges were no longer
+  known. The badges are compared as small pictures, and a crop scaled from a copy differs slightly from one scaled
+  from the picture itself (here: a decoded image; in the app: the video) → taken out again; only the waiting changed.
+
+**Tested**
+- Unit: `tests/icon.test.js` (3): `icon.svg` is exactly the tool's plain drawing (vector only); the `.ico` holds the
+  seven sizes as PNG pictures of the right size and the big picture is 512; the build is told to use them; `ico()`.
+- Looked at: the 512 picture, the 256 and the small sizes on dark and light (the lens, the star and the orbit can
+  be told apart down to 16).
+- `bash tests/check-all.sh` (the Steel Workshop browser test with the reader's new pace; the Linux build with the
+  icon packed).
+- NOT tested: Windows. Putting the icon into the `.exe` happens in the Windows build (it cannot be done here), so
+  the first build shows whether the program, the installer and the taskbar carry it. Windows keeps old icons in a
+  cache: a shortcut made before may show the old one until it is made again or the PC restarts.
+
+**Open / unverified**
+- Whether the owner likes the drawing: colours, the rounded tile, the lens. It is one script to change.
+- The hero equipment screen and the Guild War readers still read the older way (#149's list).
+- From the badge finding: `ctx.freeze()` is fine for text (the item card of #149 reads the same in every test), but
+  readers that compare small pictures (set badges, faces, designs) should keep reading from the picture itself. The
+  item card learns an item's design from the frozen copy: in the app both are scaled from video frames and should
+  match; say if designs of opened items stop being recognised in the inventory list.
+
+---
+
+## 2026-12-16 · #149 · Overlay: the card for an opened item in under a second (was about 2.6 s), and never another item's card · commit `b50a80e` (previous: `bb4d3fe`)
 
 **Asked for:** "keep improving the app overlay and make sure its as fast and accurate as possible".
 

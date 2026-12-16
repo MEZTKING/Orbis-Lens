@@ -187,6 +187,10 @@ only receive events.
 - Developer tool (desktop menu **Developer**): the watcher saves PNG + JSON notes on scene changes (`devTick` in hub.js);
   `E7Desktop.dev()/saveDevShot()`; main writes to `Pictures/Orbis Lens/<date>/`.
 - Gear art: `js/gear-icons.js` (`E7GearIcons.slot/set`), original SVG (not game art).
+- **App icon** (#150; original art, the brand sign of `js/theme.js` on the app's night sky): drawn by `node tools/make-icon.js`
+  (Playwright's Chromium) into `icon.svg` (page icon, vector), `desktop/build/icon.png` (512; window icon, packed with the
+  app) and `desktop/build/icon.ico` (16–256; `build.win.icon`: the program, the installer, the taskbar). Change the
+  drawing in the tool and run it again; `tests/icon.test.js` checks that the files are what the tool draws.
 
 - **Shared by readers:** `js/vision/names.js` (`E7Names.read`: one player name in any writing, DEVLOG #56; loaded
   before the readers). A reader's `ctx`: `source, w(), h(), crop, ocr(canvas, { line, lang, full }), ocrWords,
@@ -206,7 +210,7 @@ only receive events.
   | `gear-item.js` | `gear:item`, `gear:gone` | Item details panel, built-in positions (`gear*` in `js/layouts.js`, #74), recognised by the yellow "Equipment Score"; drawn boxes still win. Since #149: a look every pass (`every: 250`; the panel's text pixels at 384 × 192, "the same" = at most 3 differ: `current` / `seenPanels` / `notItem` / `bad`), and a new panel that held still for two looks 150 ms apart is read ONCE from a frozen picture, its lines side by side on the pool; two agreeing readings only when something in the reading is doubtful or the picture never holds still |
   | `gear-grid.js` | `gear:grid { slot, tiles }`, `gear:grid-gone` | The inventory in the **Full** display format: every tile at once (stat icons `js/geargrid.js`, numbers, enhance, level, worn / locked / selected, set badge learned from the details panel; #77) |
   | `hero-gear.js` | `gear:hero { hero, stats, slots }`, `gear:hero-gone` | A hero's equipment screen: name, real stats, six item pictures (enhance, level, set, design); linked to known items by the consumer (#84) |
-  | `craft-result.js` | `gear:craft { tiles: [{ item, rect }] }`, `gear:craft-gone` | The Steel Workshop after crafting ("Success", up to 10 items; also "Arrange": the reading just before is reused). Rarity from the picture's background, set badges against `E7GearSetSeedCraft` (Speed / Hit / Critical so far), +0 value ranges fix "4%" read as "49". The consumer marks ENHANCE / EXTRACT on each (overlay layer `gear-craft`); items are not stored (#96) |
+  | `craft-result.js` | `gear:craft { tiles: [{ item, rect }] }`, `gear:craft-gone` | The Steel Workshop after crafting ("Success", up to 10 items; also "Arrange": the reading just before is reused). Rarity from the picture's background, set badges against `E7GearSetSeedCraft` (Speed / Hit / Critical so far), +0 value ranges fix "4%" read as "49". The consumer marks ENHANCE / EXTRACT on each (overlay layer `gear-craft`); items are not stored (#96) Since #150: a look every 0.5 s (`every: 500`) and `soon(150)` while it is not still. NOT read from `ctx.freeze()`: the set badges are compared as pictures and a copy scaled differently lost two of ten on the test picture |
   | `guild-name.js` | `guild:name-read { text, rect, options?, pic?, lang? }` | A player's name on a defense / stronghold screen, in any writing (`js/vision/names.js`) |
   | `guild-defense.js` | `guild:defense` | The six hero icons of a player's two defense teams (faces, no calibration; 3 of 4 places per team, stronghold shift) |
   | `guild-fortress.js` | `guild:fortress { side, index, fort, players, keep }` | A fortress map: which fortress, each defender's name and badge state (enemy / ours / beaten). Since #89 only when the page indicator is a map's (`E7GWMap.barKind` = 'map') and at least one name was read |

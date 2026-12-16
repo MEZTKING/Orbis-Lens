@@ -175,7 +175,9 @@
     id: 'craft-result',
     label: 'Gear: the Steel Workshop after crafting (what to enhance, what to extract)',
     module: 'gear',
-    every: 1500,
+    // a look twice a second (one small crop while it is not this screen, DEVLOG #150; 1.5 s before): the items are
+    // read once the picture stands still, so only the waiting got shorter
+    every: 500,
     ready: () => true,
     async read(ctx) {
       const f = frame(ctx);
@@ -193,11 +195,13 @@
       const pic = thumb(ctx);
       if (diff(pic, seen.pic) > 3) {
         seen = { pic, read: false };
-        if (ctx.soon) ctx.soon();
+        if (ctx.soon) ctx.soon(150);
         return ctx.note('Steel Workshop result: waiting for it to stand still…');
       }
       if (seen.read) return ctx.note(last ? `Steel Workshop result read: ${last} items` : 'Not the Steel Workshop result');
       seen.read = true;
+      // (not from a kept copy, `ctx.freeze()`: tried in DEVLOG #150, and two of ten set badges were no longer known
+      // on the test picture; the badges are compared as pictures, and a copy is scaled a little differently)
       // the title says "Success"
       const title = String((await ctx.ocr(numCanvas(ctx.source, f, 850, 135, 300, 70, light), { line: true })) || '');
       dbg.title = title;

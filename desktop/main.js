@@ -33,6 +33,11 @@ const autoBackupLib = require('./autobackup');
 const shopLib = require('./shopbot');
 const ariaLib = require('./ariatool');
 const PRELOAD = path.join(__dirname, 'preload.js');
+// the app icon (DEVLOG #150; drawn by tools/make-icon.js): the windows' icon where the system does not take the program's own
+const ICON = (() => {
+  const p = path.join(__dirname, 'build', 'icon.png');
+  try { return require('fs').existsSync(p) ? p : undefined; } catch (_) { return undefined; }
+})();
 // tests only (tests/desktop/overlay-status.js): behave as on Windows, so the window tracker really starts (and,
 // off Windows, really fails: no PowerShell), and expose trackGame
 const IS_WIN = process.platform === 'win32' || process.env.E7_TEST_WIN === '1';
@@ -644,6 +649,7 @@ function createMain() {
     width: 1280,
     height: 860,
     title: `Orbis Lens ${app.getVersion()}`,
+    icon: ICON, // (Windows takes the program's own icon anyway; this is for the other systems and `npm start`)
     backgroundColor: '#090c1c', // the pages' night colour (css/styles.css --bg), shown until a page has drawn
     webPreferences: { backgroundThrottling: false, preload: PRELOAD }, // keep reading the game while this window is behind it
   });

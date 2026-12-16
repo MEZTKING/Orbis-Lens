@@ -30,6 +30,7 @@
       "ariatool.js",
       "preload.js",
       "picker.html",
+      "build/icon.png",
       "package.json"
     ],
     "extraResources": [
@@ -59,7 +60,8 @@
       "target": [
         "nsis",
         "portable"
-      ]
+      ],
+      "icon": "build/icon.ico"
     },
     "portable": {
       "artifactName": "Orbis-Lens-${version}-portable.exe"
@@ -80,7 +82,10 @@
         "repo": "Epic-seven-live-RTA-Helper",
         "releaseType": "release"
       }
-    ]
+    ],
+    "linux": {
+      "icon": "build/icon.png"
+    }
   },
   "author": "Orbis Lens (fan-made)"
 }
