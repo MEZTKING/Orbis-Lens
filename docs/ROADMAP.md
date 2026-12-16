@@ -31,9 +31,9 @@ Can be done without the owner:
    runs next to "Now", a swap checklist). **First the owner's real file**: its layout was taken from e7rtabot.com's
    reader, no real file seen (check: items count, worn items on the right heroes, levels, the lock). Next for the
    board: the file's artifact / exclusive equipment / imprint (`gs.units`) counted into the hero stats (they are
-   "close, not exact" until then); a "change as little as possible" choice (a run swaps freely, and unequipping costs
-   gold in the game); several builds per hero; a Stop button for a long run; dragging heroes into set rows; and, once
-   the board has proven itself, folding the older one-line list / "Gear them all" into it.
+   "close, not exact" until then); several builds per hero; dragging heroes into set rows; and, once the board has
+   proven itself, folding the older one-line list / "Gear them all" into it. Done in #148: how freely a run swaps
+   ("Swap items"; check on the owner's gear whether the steps 4 / 10 points fit), "Keep this gear" on a hero, Stop.
 0t. Secret Shop refresher (DEVLOG #144; the engine of "E7 Secret Shop Refresh" 0.3.0 run by the app). First the owner's
    report from Windows: the download, the administrator question, a test run, a small real run, Stop and the stop key.
    Later: the next engine release when it is published (0.3.1 is in its repository, adds `--pause-limit`; check its arguments, pin its fingerprint); a line on the

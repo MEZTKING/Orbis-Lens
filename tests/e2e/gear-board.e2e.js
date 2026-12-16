@@ -5,7 +5,8 @@
 //     shown on the old one-line list
 //  3) "Run": everyone geared together, the summary, stat changes, where each new item comes from; "Now" shows today's gear
 //  4) the swap checklist: steps hero by hero with what they gain, a tick, and all of it still there after a reload
-//  5) "Run again" (a second run next to the first), a hero later in line and off the board, "clear runs"
+//  5) "Run again" (a second run next to the first; swapping freely against "only for a clear gain", DEVLOG #148), a hero
+//     who keeps their gear, Stop, a hero later in line and off the board, "clear runs"
 //  6) the older "Gear them all" still works with a board target
 const __path = require('path');
 const BASE = process.env.E7_BASE || 'http://localhost:8766/';
@@ -81,7 +82,20 @@ const { autoAsk } = require('./_ask.js');
   // 5)
   await g.click('[data-rb-act="heroes"]');
   await g.check('#rb-others');
-  console.log('5) again, also from heroes not on the board:', await run(), '· tabs:', await g.evaluate(() => [...document.querySelectorAll('.rb-runs [data-rb-view]')].map((x) => x.textContent + (x.classList.contains('primary') ? '*' : '')).join(' ')));
+  await g.selectOption('#rb-swaps', '0');
+  console.log('5) again, swapping whenever it is better (before: ' + (await g.evaluate(() => document.querySelector('#rb-swaps option[value="4"]').textContent)) + '), also from heroes not on the board:', await run(), '· tabs:', await g.evaluate(() => [...document.querySelectorAll('.rb-runs [data-rb-view]')].map((x) => x.textContent + (x.classList.contains('primary') ? '*' : '')).join(' ')));
+  // a hero who keeps their gear (DEVLOG #148), and Stop
+  await g.click('.rb-strip .rb-chip:nth-child(3)');
+  await g.click('[data-rb-act="lock"]');
+  const kept = await run();
+  const run3 = (await store()).board.runs[2];
+  const eligos = (await store()).items.filter((x) => x.equipped === run3.heroes[2].code).map((x) => x.id);
+  console.log('   Eligos keeps his gear:', kept.replace(/^.*minimum · /, ''), '· marked:', await g.evaluate(() => document.querySelectorAll('.rb-chip.locked').length), '· his items his:', Object.values(run3.heroes[2].items).every((id) => eligos.includes(id)),
+    '· taken by others:', run3.heroes.slice(0, 2).flatMap((h) => Object.values(h.items)).filter((id) => eligos.includes(id)).length);
+  await g.evaluate(() => { document.querySelector('[data-rb-act="run"]').click(); document.querySelector('[data-rb-act="stop"]').click(); });
+  await g.waitForTimeout(500);
+  console.log('   Run, then Stop:', await g.evaluate(() => `${document.querySelectorAll('.rb-runs [data-rb-view]').length - 1} runs · busy: ${!!document.querySelector('.rb-busy')} · ${document.querySelector('[data-rb-act="run"]').textContent}`));
+  await g.click('[data-rb-act="lock"]');
   await g.click('.rb-strip .rb-chip:nth-child(1)');
   await g.click('[data-rb-move="1"]');
   const moved = (await names()).join(', ');

@@ -16,6 +16,10 @@
  *     important first, and cap: { chc: 100, … } "more than this is worth nothing". The score is then each of those
  *     stats in gear-score points (1 speed = 2, 1 % crit chance = 1.6, 1 % of the base attack / health / defense = 1),
  *     weighted 1, 0.8, 0.6, 0.45, … down the list.
+ *     keep: { ids: [item id], bonus } (DEVLOG #148): "change as little as possible". The hero's own items are always
+ *     among the candidates and each one kept is worth `bonus` score points when builds are compared, so an item is
+ *     only swapped for a gain bigger than that (meant for `order`, whose points are gear-score points). A build says
+ *     how many it kept (`own`); its `score` is the plain one, without the bonus.
  *     exact = false when no combination meets every minimum: then the closest ones are given (meets = false)
  *   planAll(entries, items, { wornBy, allowed })  a whole list of heroes, most important first, no item twice (#95)
  *   goalForRole(role)                       a default goal for a hero class
@@ -118,16 +122,24 @@
     const order = Array.isArray(opts.order) ? opts.order.filter((k, i, a) => U[k] && a.indexOf(k) === i) : [];
     const cap = opts.cap || {};
     const w = order.length ? orderWeights(base, order, min) : weights(base, goal, min);
+    const ownIds = new Set((opts.keep && opts.keep.ids) || []);
+    const ownBonus = ownIds.size ? Math.max(0, num(opts.keep.bonus)) : 0;
     // candidates per slot: the best by the weights, plus the best of each wanted set, plus "nothing" when a slot has none
     const lists = SLOTS.map((slot) => {
       const all = (items || []).filter((it) => it && it.gear === slot).map((it) => {
         const v = vec(it);
-        return { it, v, set: SET_ID[it.set] ?? -1, value: v.reduce((a, x, i) => a + x * w[i], 0) + (want.includes(it.set) ? 15 : 0) };
+        return { it, v, set: SET_ID[it.set] ?? -1, own: ownIds.has(it.id) ? 1 : 0, value: v.reduce((a, x, i) => a + x * w[i], 0) + (want.includes(it.set) ? 15 : 0) };
       });
       all.sort((a, b) => b.value - a.value);
       const pick = all.slice(0, Math.max(3, perSlot - want.length * 2));
       for (const st of want) for (const c of all.filter((x) => x.it.set === st).slice(0, 3)) if (!pick.includes(c)) pick.push(c);
-      return pick.length ? pick.slice(0, perSlot + want.length * 3) : [{ it: null, v: new Array(11).fill(0), set: -1, value: 0 }];
+      let list = pick.slice(0, perSlot + want.length * 3);
+      if (ownBonus > 0) {
+        // what the hero wears can always stay: it takes the place of the last candidate (the search stays as big)
+        const mine = all.filter((c) => c.own && !list.includes(c));
+        if (mine.length) list = [...list.slice(0, Math.max(1, list.length - mine.length)), ...mine];
+      }
+      return list.length ? list : [{ it: null, v: new Array(11).fill(0), set: -1, own: 0, value: 0 }];
     });
     const needSets = {};
     for (const s of want) needSets[SET_ID[s]] = (needSets[SET_ID[s]] || 0) + B.SET_PIECES[s];
@@ -140,6 +152,7 @@
     const g = new Array(11).fill(0);
     const counts = new Array(SET_LIST.length).fill(0);
     const chosen = new Array(6);
+    let own = 0;
     const keep = (arr, entry, better) => {
       if (arr.length >= top && !better(entry, arr[arr.length - 1])) return arr;
       arr.push(entry);
@@ -152,17 +165,19 @@
         tried++;
         for (const k in needSets) if (counts[k] < needSets[k]) return;
         const st = finish(base, g, counts);
-        const sc = score(st);
+        const sc = score(st) + ownBonus * own;
         const miss = short(st);
-        if (miss === 0) best = keep(best, { pick: chosen.slice(), stats: st, score: sc }, (a, b) => a.score > b.score);
-        else if (!best.length) near = keep(near, { pick: chosen.slice(), stats: st, score: sc, miss }, (a, b) => a.miss < b.miss || (a.miss === b.miss && a.score > b.score));
+        if (miss === 0) best = keep(best, { pick: chosen.slice(), stats: st, score: sc, own }, (a, b) => a.score > b.score);
+        else if (!best.length) near = keep(near, { pick: chosen.slice(), stats: st, score: sc, own, miss }, (a, b) => a.miss < b.miss || (a.miss === b.miss && a.score > b.score));
         return;
       }
       for (const c of lists[i]) {
         chosen[i] = c.it;
         for (let k = 0; k < 11; k++) g[k] += c.v[k];
         if (c.set >= 0) counts[c.set]++;
+        own += c.own;
         rec(i + 1);
+        own -= c.own;
         for (let k = 0; k < 11; k++) g[k] -= c.v[k];
         if (c.set >= 0) counts[c.set]--;
       }
@@ -172,7 +187,7 @@
     const out = (exact ? best : near).map((b) => {
       const its = {};
       b.pick.forEach((it, i) => it && (its[SLOTS[i]] = it));
-      return { items: its, stats: { ...b.stats, sets: B.heroStats(base, Object.values(its)).sets }, score: Math.round(b.score), meets: exact, ...(b.miss ? { miss: b.miss } : {}) };
+      return { items: its, stats: { ...b.stats, sets: B.heroStats(base, Object.values(its)).sets }, score: Math.round(b.score - ownBonus * b.own), ...(ownIds.size ? { own: b.own } : {}), meets: exact, ...(b.miss ? { miss: b.miss } : {}) };
     });
     return { builds: out, tried, kept: lists.reduce((a, l) => a + l.length, 0), exact };
   }

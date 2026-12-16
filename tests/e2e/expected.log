@@ -130,7 +130,9 @@ errors: []
 4) checklist: 0 of 7 done · Arbiter Vildred (4 to do; Spd -30 Atk -1,121 CC -8% HP +1,747 CD -29%) · Eligos (3 to do; Spd -8 Atk +398 CC +5%)
    first step: Armor: put on Immunity Armor · Defense 310 · +15 from the bagtakes off Speed Armor · Defense 310 · +15
    after a tick and a reload: 1 of 7 done · ticked: 1 · target kept: true
-5) again, also from heroes not on the board: Run 2 · 3 of 3 heroes geared · 2 reach every minimum · 7 items to change (3 from the bag, 4 from other heroes) · tabs: Now Run 1 Run 2*
+5) again, swapping whenever it is better (before: only for a clear gain), also from heroes not on the board: Run 2 · 3 of 3 heroes geared · 2 reach every minimum · 7 items to change (3 from the bag, 4 from other heroes) · tabs: Now Run 1 Run 2*
+   Eligos keeps his gear: 1 keeps their gear · 3 items to change (3 from the bag, 0 from other heroes) · marked: 1 · his items his: true · taken by others: 0
+   Run, then Stop: 3 runs · busy: false · Run again
    first hero later: Arbiter Vildred, Rhianna and Luciella, Eligos · taken off: Arbiter Vildred, Eligos · runs left: 0 · list saved: 2
 6) "Gear them all": 1. Arbiter Vildred [spd › atk › cc › hp › cd · spd 230+ cc 98+ · Speed + Immunity] · 2. Eligos [spd › atk › cc › cd · spd 231+ cc 87+ · Speed + Critical]
 errors: []

@@ -98,3 +98,36 @@ test('a run: what changed, and the swap checklist hero by hero', () => {
   const same = P.journey([{ code: 'h2', build: { items: Object.fromEntries(nowOf('h2').map((x) => [x.gear, x])) }, exact: true, taken: [] }], nowOf, wornBy);
   assert.deepEqual(same, []);
 });
+
+test('"change as little as possible": an item the hero wears is only swapped for a gain bigger than the bonus (#148)', () => {
+  // the hero wears speed 12 per item; the bag has one item a little faster (13) and one much faster (20)
+  const own = SL.map((g) => it(`own-${g}`, g, 'HealthSet', ['HealthPercent', 30], [['Speed', 12]], 'h1'));
+  const little = it('bag-little', 'Weapon', 'HealthSet', ['HealthPercent', 30], [['Speed', 13]]);
+  const much = it('bag-much', 'Helmet', 'HealthSet', ['HealthPercent', 30], [['Speed', 20]]);
+  const items = [...own, little, much];
+  const opts = P.toOpts(P.target({ order: [{ k: 'spd' }] }, 'knight', null));
+  const ids = (r) => Object.values(r.builds[0].items).map((x) => x.id).filter((id) => id.startsWith('bag')).sort();
+  // freely: both; 1 speed = 2 points, so a bonus of 4 keeps the weapon (+1 speed) and still takes the helmet (+8)
+  assert.deepEqual(ids(AG.optimize(base, items, opts)), ['bag-little', 'bag-much']);
+  const clear = AG.optimize(base, items, { ...opts, keep: { ids: own.map((x) => x.id), bonus: 4 } });
+  assert.deepEqual(ids(clear), ['bag-much']);
+  assert.equal(clear.builds[0].own, 5);
+  // the score given is the plain one, without the bonus
+  assert.equal(clear.builds[0].score, Math.round(2 * clear.builds[0].stats.spd));
+  // a big bonus keeps everything; and the hero's own items are candidates even when a slot is full of better ones
+  assert.deepEqual(ids(AG.optimize(base, items, { ...opts, keep: { ids: own.map((x) => x.id), bonus: 40 } })), []);
+  const many = [...own, ...Array.from({ length: 30 }, (_, i) => it(`bag-w${i}`, 'Weapon', 'HealthSet', ['HealthPercent', 30], [['Speed', 12.5 + i / 100]]))];
+  assert.deepEqual(ids(AG.optimize(base, many, { ...opts, keep: { ids: own.map((x) => x.id), bonus: 4 } })), []);
+});
+
+test('a hero who keeps their gear, reaching the minimums, and how freely a run swaps (#148)', () => {
+  assert.equal(P.target({ order: [{ k: 'spd' }], lock: true }, 'knight', null).lock, true);
+  assert.equal('lock' in P.target({ order: [{ k: 'spd' }] }, 'knight', null), false);
+  const t = P.target({ order: [{ k: 'spd', min: 200 }, { k: 'hp' }, { k: 'efr', min: 100 }] }, 'knight', null);
+  assert.equal(P.meets(t, { spd: 200, hp: 1, efr: 120 }), true);
+  assert.equal(P.meets(t, { spd: 199, hp: 1, efr: 120 }), false);
+  assert.equal(P.meets(t, null), false);
+  assert.deepEqual(P.SWAPS.map((o) => o.v), [0, 4, 10]);
+  const s = P.summary([{ code: 'a', build: null, lock: true }, { code: 'b', build: { items: {} }, exact: true }], () => []);
+  assert.deepEqual([s.heroes, s.geared, s.kept], [2, 1, 1]);
+});

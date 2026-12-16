@@ -758,6 +758,11 @@ label.inline { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 
 .rb-chip > span { position: absolute; right: -4px; bottom: -4px; min-width: 16px; padding: 0 3px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); font-size: 10px; line-height: 14px; text-align: center; }
 .rb-chip.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 10px var(--glow); }
 .rb-chip:hover { border-color: var(--accent-hi); }
+.rb-chip.locked { border-style: dashed; border-color: var(--win); }
+.rb-chip.locked > span { color: var(--win); border-color: var(--win); }
+.rb-lock { margin: 8px 0 0; padding: 6px 10px; border-left: 3px solid var(--win); background: rgba(62, 207, 142, .08); border-radius: 6px; }
+.rb-actions select { font-size: 12px; }
+.rb-actions label { white-space: nowrap; }
 .rb-add { display: inline-flex; gap: 6px; margin-left: 6px; }
 .rb-add input { width: 150px; }
 .rb-hero { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(135deg, #1b2450, #0b0f24 70%); }

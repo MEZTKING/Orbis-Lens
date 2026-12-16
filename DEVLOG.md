@@ -7,7 +7,53 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-15 · #147 · The roster board: every hero you gear on one board, geared together, in the manner of Maid Cecilia's Inventory · this commit (previous: `f628390`)
+## 2026-12-16 · #148 · Roster board: how freely a run swaps, a hero who keeps their gear, Stop · this commit (previous: `9a74c6e`)
+
+**Asked for:** "keep improving the app and did you rebuild our own version of trhe maid cecilia inventory". (Yes: the
+roster board of #147.) This round takes the first open points of #147 off the list.
+
+**Research:** none outside the project. The 8-hero test file showed the problem: a run changed 46 of 48 items.
+
+**Changed**
+- `js/gearauto.js` `optimize`: `opts.keep = { ids, bonus }`. Each item the hero already wears is worth `bonus` score
+  points when builds are compared, so it is only swapped for a gain bigger than that; with a bonus the hero's own
+  items are always among the candidates (in place of the last ones, so the search is no bigger). A build says how many
+  it kept (`own`); its `score` stays the plain one.
+- `js/gearplan.js`: `SWAPS` (0 "whenever it is better", 4 "only for a clear gain", 10 "only for a big gain"; a point
+  = a gear-score point of the hero's most important stat: half a speed, or 1 % of the base attack), `meets`, a
+  target's `lock`, `summary().kept`.
+- `js/gear-board.js`:
+  - "Swap items" choice next to Run (saved as `gs.board.swaps`; **"only for a clear gain" is now the default**, taking
+    an item off costs gold in the game);
+  - "Keep this gear" on a hero (`gs.targets[code].lock`): a run leaves their six items and takes them out of the pool
+    before anybody picks; the portrait is marked, the summary says "N keep their gear", and a run made before the
+    lock says "run again";
+  - "Stop" while a run is going (nothing is saved from a stopped run).
+- `css/styles.css`: the lock mark and note. Docs: HANDOFF, ROADMAP 0u.
+
+**Bugs found and fixed** (while building)
+- Adding the hero's own items to the candidates made every run about 1.7 times slower (12 in place of 11 per slot,
+  to the sixth power) → they take the place of the last candidates, and only when a bonus is set.
+
+**Tested**
+- Unit: `tests/gearplan.test.js` +2 (7): an item a little better stays and one much better is taken at bonus 4, both
+  taken freely, none at a big bonus, own items are candidates in a slot full of better ones, the plain score; lock,
+  `meets`, `SWAPS`, `kept`. `npm test` in full.
+- Browser: `tests/e2e/gear-board.e2e.js` +2 lines: a second run swapping freely, a hero keeping their gear (marked,
+  their items theirs, none taken by the others), Run then Stop (no run added, not busy). 8-hero test file by hand:
+  47 / 45 / 44 items to change at 0 / 4 / 10, about 5 s a run as before; the lock looked at in a screenshot.
+- `bash tests/check-all.sh` before the push.
+- NOT tested: Windows; the owner's real gear. In the test files the worn gear is far worse than the bag, so the swap
+  choice changes little there: how much it saves on well-geared heroes is to be seen.
+
+**Open / unverified**
+- Whether 4 and 10 points are the right steps: the owner's runs will tell (say if runs still swap too much).
+- The older "Gear them all" under the board does not know "Keep this gear" or the swap choice.
+- Still open from #147: artifact / exclusive equipment / imprint in the stats, a second build per hero.
+
+---
+
+## 2026-12-15 · #147 · The roster board: every hero you gear on one board, geared together, in the manner of Maid Cecilia's Inventory · commit `9a74c6e` (previous: `f628390`)
 
 **Asked for:** "make it like made cecilias inventory https://e7rtabot.com/tools/gear-optimizer".
 

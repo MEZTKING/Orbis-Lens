@@ -3,9 +3,10 @@
  * "Maid Cecilia's Inventory" (their idea and flow; this is Orbis Lens' own code, look and optimizer). Pure (Node +
  * browser). Browser: window.E7GearPlan.
  *
- * A hero's target: { order: [{ k, min, cap }], set4, set2: [] }
+ * A hero's target: { order: [{ k, min, cap }], set4, set2: [], lock }
  *   order = the stats that matter, most important first (k: spd atk hp def chc chd eff efr); min = at least this much
- *   (a build that misses a minimum is only offered when nothing reaches it); cap = more than this is worth nothing.
+ *   (a build that misses a minimum is only offered when nothing reaches it); cap = more than this is worth nothing;
+ *   lock = this hero keeps the gear they wear (DEVLOG #148): a run does not change it and nobody takes from them.
  *
  *   STATS                         [{ k, name, short, unit }]
  *   defaultOrder(role)            stat keys by class
@@ -13,7 +14,9 @@
  *   toOpts(target)                -> options for E7GearAuto.optimize ({ order, min, cap, set4, set2 })
  *   setRows(list, targetOf, size) -> [{ set, heroes: [code] }] which heroes ask for which 4-piece (size 4) / 2-piece set
  *   autoArrange(heroes)           heroes: [{ code, sets: [worn full sets], score }] -> { order: [code], sets: { code: { set4, set2 } } }
- *   summary(results, nowOf)       -> { heroes, geared, met, swaps, fromBag, fromHeroes }
+ *   meets(target, stats)          does a hero with these stats reach every minimum of the target
+ *   SWAPS                         [{ v, name }] how freely a run swaps: points an item kept is worth (E7GearAuto `keep.bonus`)
+ *   summary(results, nowOf)       -> { heroes, geared, met, kept, swaps, fromBag, fromHeroes }
  *   journey(results, nowOf, wornBy) -> [{ code, steps: [{ slot, on, off, from }] }] what to change in the game, hero by hero
  *   progress(journey, done)       -> { total, done }
  */
@@ -69,7 +72,7 @@
       const chc = order.find((o) => o.k === 'chc');
       if (!t && chc && now && now.chc > 0) chc.min = Math.min(100, Math.round(now.chc));
     }
-    return { order, set4: (t && t.set4) || '', set2: ((t && t.set2) || []).filter(Boolean).slice(0, 3), ...(t ? {} : { byClass: true }) };
+    return { order, set4: (t && t.set4) || '', set2: ((t && t.set2) || []).filter(Boolean).slice(0, 3), ...(t && t.lock ? { lock: true } : {}), ...(t ? {} : { byClass: true }) };
   }
 
   function toOpts(t) {
@@ -111,10 +114,18 @@
     return { order: [...first, ...rest], sets };
   }
 
+  const meets = (t, stats) => !!stats && (t.order || []).every((o) => !o.min || stats[o.k] >= o.min);
+  // one point = one gear-score point of the hero's most important stat (half a speed, or 1 % of the base attack)
+  const SWAPS = [
+    { v: 0, name: 'whenever it is better' },
+    { v: 4, name: 'only for a clear gain' },
+    { v: 10, name: 'only for a big gain' },
+  ];
   const idsOf = (items) => new Set((items || []).filter(Boolean).map((x) => x.id));
   function summary(results, nowOf) {
-    let geared = 0, met = 0, swaps = 0, fromBag = 0, fromHeroes = 0;
+    let geared = 0, met = 0, kept = 0, swaps = 0, fromBag = 0, fromHeroes = 0;
     for (const r of results || []) {
+      if (r.lock) kept++;
       if (!r.build) continue;
       geared++;
       if (r.exact) met++;
@@ -126,7 +137,7 @@
         else fromBag++;
       }
     }
-    return { heroes: (results || []).length, geared, met, swaps, fromBag, fromHeroes };
+    return { heroes: (results || []).length, geared, met, kept, swaps, fromBag, fromHeroes };
   }
 
   function journey(results, nowOf, wornBy) {
@@ -156,7 +167,7 @@
     return { total, done: n };
   }
 
-  const api = { STATS, KEYS, defaultOrder, target, toOpts, setRows, autoArrange, summary, journey, progress };
+  const api = { STATS, KEYS, SWAPS, defaultOrder, target, toOpts, meets, setRows, autoArrange, summary, journey, progress };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.E7GearPlan = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -8,7 +8,9 @@
  *
  * Uses the Gear page's own helpers (handed in by js/gear-app.js): window.GearBoard.init(ctx), .render().
  * Saved in the gear store: gs.priority (the heroes, in order), gs.targets[code] ({ order, set4, set2 }), gs.board
- *   { runs: [{ id, at, heroes: [{ code, items: { slot: item id }, exact }] }] (the last 3), done: { run id: { item id: at } } }.
+ *   { runs: [{ id, at, heroes: [{ code, items: { slot: item id }, exact, lock }] }] (the last 3), done: { run id: { item id: at } },
+ *     others, swaps (how freely a run swaps, E7GearPlan.SWAPS; DEVLOG #148) }.
+ * A hero with `lock` in their target keeps the gear they wear: a run leaves it and nobody takes from them (#148).
  */
 (function () {
   'use strict';
@@ -20,6 +22,7 @@
   let mode = 'hero'; // 'hero' | 'journey'
   let setTab = 4;
   let busy = '';
+  let stopAsked = false;
 
   const gs = () => C.gs();
   const board = () => {
@@ -30,12 +33,13 @@
     return g.board;
   };
   const list = () => gs().priority || [];
+  const swapsOf = () => (P.SWAPS.some((o) => o.v === board().swaps) ? board().swaps : 4);
   const roleOf = (code) => (C.byCode.get(code) || {}).role;
   const nowItems = (code) => C.wearing(code);
   const statsOf = (code, items) => (C.BASE[code] ? C.B.heroStats(C.BASE[code], items) : null);
   const targetOf = (code) => P.target(gs().targets && gs().targets[code], roleOf(code), statsOf(code, nowItems(code)));
   function saveTarget(code, t) {
-    gs().targets = { ...(gs().targets || {}), [code]: { order: t.order, set4: t.set4 || '', set2: (t.set2 || []).filter(Boolean) } };
+    gs().targets = { ...(gs().targets || {}), [code]: { order: t.order, set4: t.set4 || '', set2: (t.set2 || []).filter(Boolean), ...(t.lock ? { lock: true } : {}) } };
     C.save();
   }
   /** A saved run as results: the items by their ids as they are now (an item that is gone is left out). */
@@ -46,7 +50,7 @@
       for (const [slot, id] of Object.entries(h.items || {})) if (byId.has(id)) items[slot] = byId.get(id);
       const all = Object.values(items);
       const taken = all.map((it) => ({ item: it, from: C.wornByOf(it) })).filter((x) => x.from && x.from !== h.code);
-      return { code: h.code, build: all.length ? { items, stats: statsOf(h.code, all) } : null, exact: !!h.exact, taken };
+      return { code: h.code, build: all.length ? { items, stats: statsOf(h.code, all) } : null, exact: !!h.exact, lock: !!h.lock, taken };
     });
   }
   const shownRun = () => board().runs.find((r) => r.id === view) || null;
@@ -59,7 +63,7 @@
   }
   function strip() {
     const l = list();
-    return `<div class="rb-strip">${l.map((c, i) => `<button class="rb-chip${c === cur ? ' on' : ''}" data-rb-hero="${esc(c)}" title="${esc(C.nameOf(c))}">${C.portrait(c)}<span>${i + 1}</span></button>`).join('')}
+    return `<div class="rb-strip">${l.map((c, i) => `<button class="rb-chip${c === cur ? ' on' : ''}${targetOf(c).lock ? ' locked' : ''}" data-rb-hero="${esc(c)}" title="${esc(C.nameOf(c))}${targetOf(c).lock ? ' (keeps their gear)' : ''}">${C.portrait(c)}<span>${i + 1}</span></button>`).join('')}
       <span class="rb-add"><input id="rb-add-hero" list="gs-allheroes" placeholder="Add a hero" autocomplete="off" /><button class="btn" data-rb-act="add">Add</button></span></div>`;
   }
   function heroPanel() {
@@ -105,10 +109,11 @@
         <div class="rb-head">
           <button class="btn rb-nav" data-rb-step="-1" title="Previous hero">‹</button>
           <span class="rb-who">${C.portrait(code)} <b>${esc(C.nameOf(code))}</b> <small class="hint">${idx + 1} of ${l.length} in line${t.byClass ? ' · target by class' : ''}</small></span>
-          <span class="rb-line"><button class="btn" data-rb-move="-1" title="Earlier in line: picks before the heroes behind"${idx ? '' : ' disabled'}>▲ earlier</button><button class="btn" data-rb-move="1"${idx < l.length - 1 ? '' : ' disabled'}>▼ later</button><button class="btn" data-rb-act="remove" title="Take this hero off the board (their gear stays theirs)">Take off</button></span>
+          <span class="rb-line"><button class="btn" data-rb-move="-1" title="Earlier in line: picks before the heroes behind"${idx ? '' : ' disabled'}>▲ earlier</button><button class="btn" data-rb-move="1"${idx < l.length - 1 ? '' : ' disabled'}>▼ later</button><button class="btn${t.lock ? ' primary' : ''}" data-rb-act="lock" title="A run does not change this hero's gear, and no other hero takes from them">${t.lock ? 'Gear kept ✓' : 'Keep this gear'}</button><button class="btn" data-rb-act="remove" title="Take this hero off the board (their gear stays theirs)">Take off</button></span>
           <button class="btn rb-nav" data-rb-step="1" title="Next hero">›</button>
         </div>
         <div class="rb-sets"><label>4-piece set <select data-rb-set="4">${opt(sets4, t.set4, 'any')}</select></label><label>2-piece set <select data-rb-set="2a">${opt(sets2, (t.set2 || [])[0] || '', 'any')}</select></label><label>and <select data-rb-set="2b">${opt(sets2, (t.set2 || [])[1] || '', 'any')}</select></label>${res && !res.exact && res.build ? '<span class="loses warn">a minimum is not reached in this run</span>' : ''}</div>
+        ${t.lock ? `<p class="hint rb-lock">This hero keeps the gear they wear: a run does not change it and nobody takes from them. (The stats and sets below are not used while that is on.)${res && !res.lock ? ' <b>The run shown was made before that: run again.</b>' : ''}</p>` : ''}
         <div class="rb-stats">${stats ? P.STATS.map(statBox).join('') : '<p class="hint">No base stats for this hero (Fribbels data).</p>'}</div>
         <p class="hint">Stats are worked out from the items (no artifact, exclusive equipment or imprint): close to the game's, not exact.</p>
         <div class="rb-cols">
@@ -158,11 +163,11 @@
     let sum = '';
     if (run) {
       const s = P.summary(runResults(run), nowItems);
-      sum = `<div class="rb-summary"><b>Run ${b.runs.indexOf(run) + 1}</b> · ${s.geared} of ${s.heroes} heroes geared · <b>${s.met}</b> reach every minimum · <b>${s.swaps}</b> item${s.swaps === 1 ? '' : 's'} to change (${s.fromBag} from the bag, ${s.fromHeroes} from other heroes) <span class="hint">· ${new Date(run.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>`;
+      sum = `<div class="rb-summary"><b>Run ${b.runs.indexOf(run) + 1}</b> · ${s.geared} of ${s.heroes} heroes geared · <b>${s.met}</b> reach every minimum${s.kept ? ` · ${s.kept} keep${s.kept === 1 ? 's' : ''} their gear` : ''} · <b>${s.swaps}</b> item${s.swaps === 1 ? '' : 's'} to change (${s.fromBag} from the bag, ${s.fromHeroes} from other heroes) <span class="hint">· ${new Date(run.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>`;
     }
     out.innerHTML = `<div class="rb-top">
         <div class="rb-runs"><button class="btn${view === 'cur' ? ' primary' : ''}" data-rb-view="cur">Now</button>${b.runs.map((r, i) => `<button class="btn${view === r.id ? ' primary' : ''}" data-rb-view="${esc(r.id)}">Run ${i + 1}</button>`).join('')}${b.runs.length ? '<button class="btn link" data-rb-act="clear" title="Forget the runs (your list and targets stay)">clear runs</button>' : ''}</div>
-        <div class="rb-actions"><label class="inline hint" title="Besides spare items, the heroes on the board and the heroes you don't gear"><input type="checkbox" id="rb-others"${b.others ? ' checked' : ''} /> also take from heroes not on the board</label><button class="btn" data-rb-act="arrange" title="Every hero that wears six items, on the sets they wear now">Put my geared heroes on</button>${run ? `<button class="btn" data-rb-act="journey">Swap checklist</button>` : ''}<button class="btn primary" data-rb-act="run"${list().length && !busy ? '' : ' disabled'}>${b.runs.length ? 'Run again' : 'Run'}</button></div>
+        <div class="rb-actions"><label class="inline hint" title="Besides spare items, the heroes on the board and the heroes you don't gear"><input type="checkbox" id="rb-others"${b.others ? ' checked' : ''} /> also take from heroes not on the board</label><button class="btn" data-rb-act="arrange" title="Every hero that wears six items, on the sets they wear now">Put my geared heroes on</button>${run ? `<button class="btn" data-rb-act="journey">Swap checklist</button>` : ''}<label class="inline hint" title="Taking an item off costs gold in the game. An item a hero wears now is only swapped when the new one is better by more than this.">Swap items <select id="rb-swaps">${P.SWAPS.map((o) => `<option value="${o.v}"${swapsOf() === o.v ? ' selected' : ''}>${o.name}</option>`).join('')}</select></label>${busy ? '<button class="btn" data-rb-act="stop">Stop</button>' : `<button class="btn primary" data-rb-act="run"${list().length ? '' : ' disabled'}>${b.runs.length ? 'Run again' : 'Run'}</button>`}</div>
       </div>
       ${busy ? `<p class="hint rb-busy">${esc(busy)}</p>` : ''}${sum}
       <div class="rb-grid"><div class="rb-main">${mode === 'journey' && run ? journeyPanel(run) : heroPanel()}</div>${setPanel()}</div>`;
@@ -183,7 +188,21 @@
     const items = C.allItems();
     const used = new Set();
     const heroes = [];
+    const bonus = swapsOf();
+    stopAsked = false;
+    // heroes who keep their gear: their items are out of the pool before anybody picks
+    const locked = new Set(l.filter((c) => targetOf(c).lock));
+    for (const c of locked) for (const it of nowItems(c)) used.add(it.id);
     const step = (i) => {
+      if (stopAsked) {
+        busy = '';
+        return render(); // (nothing is saved: a half run would look like a plan)
+      }
+      if (i < l.length && locked.has(l[i])) {
+        const now = nowItems(l[i]);
+        heroes.push({ code: l[i], items: Object.fromEntries(now.map((it) => [it.gear, it.id])), exact: P.meets(targetOf(l[i]), statsOf(l[i], now)), lock: true });
+        return step(i + 1);
+      }
       if (i >= l.length) {
         const b = board();
         const r = { id: Date.now().toString(36), at: Date.now(), heroes };
@@ -199,7 +218,7 @@
       render();
       setTimeout(() => {
         const code = l[i];
-        const r = C.AG.planAll([{ code, base: C.BASE[code], opts: P.toOpts(targetOf(code)) }], items.filter((it) => !used.has(it.id)), { wornBy: C.wornByOf, allowed })[0];
+        const r = C.AG.planAll([{ code, base: C.BASE[code], opts: { ...P.toOpts(targetOf(code)), keep: { ids: nowItems(code).map((it) => it.id), bonus } } }], items.filter((it) => !used.has(it.id)), { wornBy: C.wornByOf, allowed })[0];
         const ids = {};
         if (r.build) for (const [slot, it] of Object.entries(r.build.items)) {
           used.add(it.id);
@@ -296,6 +315,8 @@
     if ((el = q('[data-rb-act]'))) {
       const act = el.dataset.rbAct;
       if (act === 'run') return run();
+      if (act === 'stop') return void (stopAsked = true);
+      if (act === 'lock' && cur) return edit(cur, (t) => (t.lock = !t.lock));
       if (act === 'arrange') return arrange();
       if (act === 'journey') mode = 'journey';
       if (act === 'heroes') mode = 'hero';
@@ -331,6 +352,10 @@
     const el = e.target;
     if (el.id === 'rb-others') {
       board().others = el.checked;
+      return C.save();
+    }
+    if (el.id === 'rb-swaps') {
+      board().swaps = Number(el.value) || 0;
       return C.save();
     }
     if (el.id === 'rb-add-stat' && el.value) return edit(cur, (t) => t.order.push({ k: el.value, min: 0, cap: 0 }));
