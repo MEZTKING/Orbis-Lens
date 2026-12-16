@@ -169,7 +169,7 @@ a link in its group of every page's `.modules` nav (mark it `desktop-only` on `g
 | `js/diag.js` | `E7Diag` | Diagnostic report ("Copy report for Claude"): `log(area,msg,data)` → `localStorage['e7-diag-log']` (300 lines), `report()`, `provider(name, fn)`; never includes sync key / Firebase settings / guild codes (DEVLOG #29) |
 | `js/layouts.js` | `E7Layouts` | Built-in screen positions (Steam 16:9: draft by eye, result exact), `effective` (built-in + yours), per-part `status`, `ownOnly` (DEVLOG #25) |
 | `js/faces.js` | `RTAFaces` | Round hero-icon matcher: masked 32×32 NCC vs official portraits (+ face corrections), confidence = score ≥0.80 and lead ≥0.10 (DEVLOG #23) |
-| `js/vision/core.js` | `E7VisionCore` | Game-watcher event bus (`createBus`: publish/on/request/handle, fact log) and `repeatGate` |
+| `js/vision/core.js` | `E7VisionCore` | Game-watcher event bus (`createBus`: publish/on/request/handle, fact log), `repeatGate` (`push`, `peek`, `reset`) and, since #149, `brightMask` / `maskDiff` ("is this the same panel of text?": the bright pixels, how many differ) |
 
 **Game watcher (vision service, DEVLOG #21):** one watcher captures the game, detects the screen and runs readers; modules
 only receive events.
@@ -190,7 +190,7 @@ only receive events.
 
 - **Shared by readers:** `js/vision/names.js` (`E7Names.read`: one player name in any writing, DEVLOG #56; loaded
   before the readers). A reader's `ctx`: `source, w(), h(), crop, ocr(canvas, { line, lang, full }), ocrWords,
-  publish, note, busy(text), done(text, { ask }), soon()`. Quick snaps (#109): `E7Vision.snap()` (desktop hotkey
+  publish, note, busy(text), done(text, { ask }), soon(ms), freeze(), live()`. Since #149: the watcher makes a pass every 250 ms (`TICK`; a pass with nothing to read is a few ms, readers keep their own `every`); `soon(ms)` asks for a pass of its own after `ms` (a reader waiting for the picture to hold still); `freeze()` gives a ctx on a kept copy of the picture, so a whole reading is of ONE picture; one text reader is started with the watcher (`E7Vision._loop(on)` runs the pass timer in tests). Quick snaps (#109): `E7Vision.snap()` (desktop hotkey
   Ctrl+Shift+D, menu Game window) keeps the picture; `runSnaps` reads each with 6 forced ticks, then the live source
   again; card "📸 Reading snaps: n left"; `vision:snaps-done`; since #110 also on right-click in the game (desktop,
   window mode: wintrack `rclick`, `config.rclickSnap`), a snap while reading is of `liveSource`, at most 40 wait; #111: each read keeps its picture
@@ -203,7 +203,7 @@ only receive events.
 
   | Reader | Publishes | Reads |
   |---|---|---|
-  | `gear-item.js` | `gear:item`, `gear:gone` | Item details panel, built-in positions (`gear*` in `js/layouts.js`, #74), recognised by the yellow "Equipment Score"; drawn boxes still win |
+  | `gear-item.js` | `gear:item`, `gear:gone` | Item details panel, built-in positions (`gear*` in `js/layouts.js`, #74), recognised by the yellow "Equipment Score"; drawn boxes still win. Since #149: a look every pass (`every: 250`; the panel's text pixels at 384 × 192, "the same" = at most 3 differ: `current` / `seenPanels` / `notItem` / `bad`), and a new panel that held still for two looks 150 ms apart is read ONCE from a frozen picture, its lines side by side on the pool; two agreeing readings only when something in the reading is doubtful or the picture never holds still |
   | `gear-grid.js` | `gear:grid { slot, tiles }`, `gear:grid-gone` | The inventory in the **Full** display format: every tile at once (stat icons `js/geargrid.js`, numbers, enhance, level, worn / locked / selected, set badge learned from the details panel; #77) |
   | `hero-gear.js` | `gear:hero { hero, stats, slots }`, `gear:hero-gone` | A hero's equipment screen: name, real stats, six item pictures (enhance, level, set, design); linked to known items by the consumer (#84) |
   | `craft-result.js` | `gear:craft { tiles: [{ item, rect }] }`, `gear:craft-gone` | The Steel Workshop after crafting ("Success", up to 10 items; also "Arrange": the reading just before is reused). Rarity from the picture's background, set badges against `E7GearSetSeedCraft` (Speed / Hit / Critical so far), +0 value ranges fix "4%" read as "49". The consumer marks ENHANCE / EXTRACT on each (overlay layer `gear-craft`); items are not stored (#96) |

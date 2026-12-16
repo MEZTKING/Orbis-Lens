@@ -7,7 +7,66 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-16 · #148 · Roster board: how freely a run swaps, a hero who keeps their gear, Stop · this commit (previous: `9a74c6e`)
+## 2026-12-16 · #149 · Overlay: the card for an opened item in under a second (was about 2.6 s), and never another item's card · this commit (previous: `bb4d3fe`)
+
+**Asked for:** "keep improving the app overlay and make sure its as fast and accurate as possible".
+
+**Research** (measured here, on the owner's Inventory pictures in `tests/fixtures/screens`, at the watcher's real pace)
+- From a new item on screen to its card: about **2.6 s**. The reading itself was 0.4–0.7 s; the rest was the rule
+  "read the whole item twice, the readings must agree", the two 1.5 s apart, and every line of text read one after
+  the other although the pool has up to four text readers. An item clicked right after a card waited up to another
+  1.5 s for its first look.
+- **A wrong card:** `gear-ring-wide.jpg` (Epic Ring, Defense 12 %) was shown as the boots read before it (Defense
+  29 %). The "read before" shortcut of #83 compared a 48 × 24 grey picture of the panel and called an average
+  difference under 3 "the same": boots / ring measured 2.93, armor / ring 3.45. It was in `tests/e2e/expected.log`
+  that way since then. On the bright (text) pixels at 384 × 192, different items differ in 45 % or more of them and
+  the same item in none.
+- A pass of the watcher with nothing to read: 4–8 ms (median), so more passes cost next to nothing.
+
+**Changed**
+- `js/vision/core.js`: `brightMask`, `maskDiff` (pure), `repeatGate.peek`.
+- `js/vision/hub.js`: a pass every 250 ms (`TICK`, was 500); `ctx.soon(ms)` (a pass of its own after `ms`),
+  `ctx.freeze()` (a ctx on a kept copy of the picture), `ctx.live()`; one text reader started with the watcher (the
+  first reading no longer waits for it); `_loop(on)` for tests.
+- `js/vision/readers/gear-item.js`:
+  - "the same panel" = at most 3 of the text pixels differ (`current`, `seenPanels`): a look-alike item is read, not
+    taken for the one before;
+  - a look every pass; a new panel that held still for two looks 150 ms apart is read **once**, from a frozen
+    picture (every line from the same moment), the lines side by side; first the "Equipment Score" line alone (a
+    screen that is no item costs one reading, and the same still picture is not read again: `notItem`);
+  - two readings that agree are still needed when something in the reading is doubtful (`problems`) or the picture
+    never holds still (4 looks): then it works as before #149, not more often than before;
+  - a panel that changed while it was read publishes nothing; an unreadable still panel is retried after 1.5 s
+    (`bad`), not on every look.
+- Tests, docs (HANDOFF).
+
+**Bugs found and fixed**
+- The wrong card above (since #83).
+- While building: the count of "different looks in a row" was not reset after a still panel, so from the fourth item
+  on every item took the slow two-readings path (1.8 s) → reset when it holds still.
+
+**Tested**
+- Timing here (headless Chromium, pictures as the source, the pass timer running): **0.65–0.87 s** to the card,
+  7 items, twice (worst case of when the pass falls); the first item after a start about 1.7 s (the other text
+  readers of the pool start then); an item read before: at once.
+- Unit: `tests/vision-core.test.js` +2 (`peek`; same picture / a changed digit / a stray pixel / yellow text).
+- Browser: `tests/e2e/gear-fast.e2e.js` (new): boots → one reading (10–12 lines of text; the count moves with which text
+  reader gets which line, so the test prints "one reading"), the ring right after → the ring's card, the boots again → at once with no text read, the panel closed → the card goes; three runs gave
+  the same output. `tests/e2e/gear-panel.e2e.js`: the ring is now a ring (one more saved item, design and card
+  line). Every other browser test unchanged (70 clean with the quick check), then `bash tests/check-all.sh`.
+- NOT tested: Windows and the real game. In particular whether the live picture of a still panel is pixel-for-pixel
+  the same from one look to the next (it should be: the capture is not compressed). If it is not, the reader falls
+  back to the old two-readings way by itself: slower, not wrong.
+
+**Open / unverified**
+- Only the opened-item card was reworked. The same pattern (freeze, lines side by side, one reading of a still
+  picture) would speed up the craft result, the hero's equipment screen and the Guild War readers; the RTA draft
+  readers work on pictures, not text, and already look every 0.6–0.7 s (now on a 250 ms pass).
+- Say if the card ever shows while the panel is still sliding in, or does not show at all on an open item.
+
+---
+
+## 2026-12-16 · #148 · Roster board: how freely a run swaps, a hero who keeps their gear, Stop · commit `bb4d3fe` (previous: `9a74c6e`)
 
 **Asked for:** "keep improving the app and did you rebuild our own version of trhe maid cecilia inventory". (Yes: the
 roster board of #147.) This round takes the first open points of #147 off the list.

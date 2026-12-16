@@ -1,7 +1,7 @@
 // Vision core: event bus (delivery, log, request/reply) and the repeat gate.
 const test = require('node:test');
 const assert = require('node:assert');
-const { createBus, repeatGate, LOG_KEY, LOG_MAX } = require('../js/vision/core.js');
+const { createBus, repeatGate, brightMask, maskDiff, LOG_KEY, LOG_MAX } = require('../js/vision/core.js');
 
 function memStorage() {
   const m = new Map();
@@ -69,4 +69,43 @@ test('repeat gate lets a value through once, on the n-th repeat', () => {
   assert.deepStrictEqual(['a', 'a', 'a', 'b', 'b', null, 'b', 'b'].map((v) => g.push(v)), [false, true, false, false, true, false, false, true]);
   g.reset();
   assert.strictEqual(g.push('a'), false);
+});
+
+test('repeatGate.peek: would the next push pass, without changing anything (#149)', () => {
+  const g = repeatGate(2);
+  assert.equal(g.peek('a'), false);
+  g.push('a');
+  assert.equal(g.peek('b'), false);
+  assert.equal(g.peek('a'), true);
+  assert.equal(g.peek('a'), true); // (nothing changed)
+  assert.equal(g.push('a'), true);
+  assert.equal(g.peek('a'), false);
+});
+
+test('"the same picture?" for a panel of text: a changed digit is different, the same picture is not (#149)', () => {
+  const W = 40, H = 10;
+  // a dark panel with bright "text": pixels listed as [x, y]
+  const pic = (px) => {
+    const d = new Uint8ClampedArray(W * H * 4).fill(30);
+    for (const [x, y] of px) d.set([240, 240, 240, 255], (y * W + x) * 4);
+    return brightMask(d, W * H);
+  };
+  const text = [];
+  for (let x = 2; x < 30; x += 3) for (let y = 2; y < 8; y++) text.push([x, y]);
+  const a = pic(text);
+  assert.equal(a.count, text.length);
+  assert.equal(maskDiff(a, pic(text)), 0);
+  // a digit drawn elsewhere: a dozen pixels
+  const other = pic([...text.filter(([x]) => x !== 26), ...[2, 3, 4, 5, 6, 7].map((y) => [35, y])]);
+  assert.equal(maskDiff(a, other), 12);
+  assert.equal(maskDiff(a, other, 3), Infinity); // counted up to `stop` only
+  assert.ok(maskDiff(a, pic([...text, [38, 1]]), 3) <= 3); // a stray pixel or two is still the same picture
+  // yellow text counts as bright, a dark red panel does not
+  const y = new Uint8ClampedArray(8).fill(0);
+  y.set([230, 200, 60, 255], 0);
+  y.set([120, 20, 20, 255], 4);
+  assert.deepEqual([...brightMask(y, 2).bits], [1, 0]);
+  // other sizes, or nothing to compare with
+  assert.equal(maskDiff(a, brightMask(new Uint8ClampedArray(16), 4)), Infinity);
+  assert.equal(maskDiff(a, null), Infinity);
 });

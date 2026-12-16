@@ -147,30 +147,36 @@
       return null;
     }
   }
-  // items already read (DEVLOG #83): a small grey picture of the panel's stats with what was published for it
+  // items already read (DEVLOG #83): the text of the panel's stats as a picture, with what was published for it.
+  // Since #149 the picture is the bright (text) pixels at 384 × 192 and "the same" means at most 3 of them differ: the
+  // tiny grey picture before took a ring for the boots read before it (same layout, other numbers).
   const seenPanels = [];
   let current = null; // the panel on screen now, already read
+  let notItem = null; // a still picture that had yellow text where "Equipment Score" stands but was no item: not read again
+  let bad = null; // { look, at, note }: a still picture that could not be read: tried again after 1.5 s, not on every look
+  let lastRead = 0; // when the last reading started
+  let again = false; // the reading before needs a second one that agrees
+  let prev = null; // { look, n }: the panel at the last look, and how many looks in a row it was a different picture
+  const LOOK_W = 384;
+  const LOOK_H = 192;
+  const SAME = 3;
+  const lookCv = document.createElement('canvas');
+  lookCv.width = LOOK_W;
+  lookCv.height = LOOK_H;
+  const lookCx = lookCv.getContext('2d', { willReadFrequently: true });
   function lookOf(ctx, r) {
     const W = ctx.w();
     const H = ctx.h();
-    cv.width = 48;
-    cv.height = 24;
-    cx.drawImage(ctx.source, r.x * W, r.y * H, r.w * W, r.h * H, 0, 0, 48, 24);
-    const d = cx.getImageData(0, 0, 48, 24).data;
-    const g = new Uint8Array(48 * 24);
-    for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3;
-    return g;
+    lookCx.drawImage(ctx.source, r.x * W, r.y * H, r.w * W, r.h * H, 0, 0, LOOK_W, LOOK_H);
+    return window.E7VisionCore.brightMask(lookCx.getImageData(0, 0, LOOK_W, LOOK_H).data, LOOK_W * LOOK_H);
   }
-  const lookDiff = (a, b) => {
-    if (!a || !b || a.length !== b.length) return 255;
-    let s = 0;
-    for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]);
-    return s / a.length;
-  };
+  const same = (a, b) => window.E7VisionCore.maskDiff(a, b, SAME) <= SAME;
   let shown = false; // an item was published and its panel is still open
   function away(ctx) {
     gate.reset();
     current = null;
+    prev = null;
+    notItem = null;
     if (shown) ctx.publish('gear:gone', {});
     shown = false;
     return ctx.note("Not an item's details panel");
@@ -180,66 +186,103 @@
     id: 'gear-item',
     label: 'Gear: the item details panel (inventory)',
     module: 'gear',
-    every: 1500,
+    // a look every pass (it costs a millisecond while the panel is the one already read); text is only read from a new,
+    // still panel (DEVLOG #149: with 1500 the next item clicked right after a card waited up to 1.5 s for its first look)
+    every: 250,
     ready: () => true,
-    async read(ctx) {
-      const read = (r, minH = 48) => (r ? ctx.ocr(ctx.crop(r, { minH }), { line: true }).then((t) => String(t || '')) : Promise.resolve(''));
+    async read(live) {
+      // Since DEVLOG #149: the panel is read ONCE, from one kept picture, its lines side by side (the pool of text
+      // readers), as soon as it holds still for two looks 150 ms apart. Before: every line after the other from
+      // whatever the game showed at that moment, and the whole item twice, 1.5 s apart (about 2.6 s to the card).
+      let ctx = live;
       let b;
+      let sure = false; // the picture stood still: one reading is enough
       if (drawn()) b = own();
       else {
-        b = builtIn(ctx);
-        if (!b) return away(ctx);
+        b = builtIn(live);
+        if (!b) return away(live);
         // read before (DEVLOG #83): the same panel picture as an item already read → no reading again
-        const look = lookOf(ctx, b.shot);
-        if (current && lookDiff(look, current.look) < 3) return ctx.note(`Item already read: ${current.payload.item.gear} · ${current.payload.item.main.type} ${current.payload.item.main.value}`);
-        const known = seenPanels.find((x) => lookDiff(look, x.look) < 3);
+        const look = lookOf(live, b.shot);
+        if (notItem && same(look, notItem)) return live.note("Not an item's details panel");
+        if (current && same(look, current.look)) return live.note(`Item already read: ${current.payload.item.gear} · ${current.payload.item.main.type} ${current.payload.item.main.value}`);
+        const known = seenPanels.find((x) => same(look, x.look));
         if (known) {
           current = known;
+          prev = null;
           shown = true;
           lastPub = { item: known.payload.item, at: Date.now() };
-          ctx.publish('gear:item', { ...known.payload, rect: b.main });
-          return ctx.note(`Item read before: ${known.payload.item.gear} · ${known.payload.item.main.type} ${known.payload.item.main.value}`);
+          live.publish('gear:item', { ...known.payload, rect: b.main });
+          return live.note(`Item read before: ${known.payload.item.gear} · ${known.payload.item.main.type} ${known.payload.item.main.value}`);
         }
+        // still sliding in, or another item just clicked: look again in a moment. A picture that never holds still
+        // (4 looks) is read anyway, and then needs two readings that agree, as before.
+        sure = !!prev && same(look, prev.look);
+        if (!sure) {
+          prev = { look, n: prev ? prev.n + 1 : 1 };
+          if (prev.n < 4) {
+            live.soon(150);
+            return live.note('Item: waiting for the panel to hold still');
+          }
+          // never still: not more often than the reading before #149 (but for the second reading that has to agree)
+          if (!again && Date.now() - lastRead < 1200) return;
+        } else {
+          prev.n = 0; // (it held still: the next item starts counting anew)
+          if (bad && same(look, bad.look) && Date.now() - bad.at < 1500) return live.note(bad.note);
+        }
+        again = false;
+        lastRead = Date.now();
+        ctx = live.freeze();
+        b.look = look;
+      }
+      const read = (r, minH = 48) => (r ? ctx.ocr(ctx.crop(r, { minH }), { line: true }).then((t) => String(t || '')) : Promise.resolve(''));
+      const SUBS = ['sub0', 'sub1', 'sub2', 'sub3'].filter((k) => b[k]);
+      // one line first: is this an item at all? (a screen with yellow text in that corner is not: one reading, not ten,
+      // and the same still picture is not read again)
+      let main;
+      if (b.label) {
         const scoreLine = await read(b.score, 40);
-        if (!/equip|score|ment/i.test(scoreLine)) return away(ctx);
+        if (!/equip|score|ment/i.test(scoreLine)) {
+          const r = away(live);
+          if (sure) notItem = b.look;
+          return r;
+        }
         // the game's own Equipment Score (the number after the words), DEVLOG #83
         const sm = scoreLine.replace(/[oO]/g, '0').match(/(\d{1,3})\s*$/);
         b.gameScore = sm && +sm[1] > 0 && +sm[1] < 200 ? +sm[1] : null;
-        b.look = look;
+      } else {
+        // your own boxes have no "Equipment Score" check: the main stat first, the rest only when it is a stat
+        main = await read(b.main);
+        if (!P.parseStatLine(main)) return away(live);
       }
-      const main = await read(b.main);
-      // your own boxes have no "Equipment Score" check: one line first, the rest only when it is a stat
-      if (!b.label && !P.parseStatLine(main)) return away(ctx);
-      const raw = { main, subs: [], set: await read(b.set), gear: '', enhance: '', level: '', rank: '' };
-      for (const k of ['sub0', 'sub1', 'sub2', 'sub3']) if (b[k]) raw.subs.push(await read(b[k]));
+      // then everything else of the panel at once: the pool reads up to four lines side by side
+      const jobs = [main === undefined ? read(b.main) : main, Promise.all(SUBS.map((k) => read(b[k]))), read(b.set)];
       if (b.label) {
         // built-in panel: the slot line in colour (two lines: "Otherworldly / Epic Armor"), the badge in white
-        raw.gear = String((await ctx.ocr(masked(ctx, b.gear, RARITY_TEXT, 90))) || '');
-        if (hasBadge(ctx, b.enhance)) {
-          const t = String((await ctx.ocr(masked(ctx, b.enhance, WHITE_TEXT, 96), { line: true, chars: '+0123456789' })) || '');
-          raw.enhance = /\+/.test(t) ? t : `+${t.replace(/\D/g, '')}`;
-        } else raw.enhance = '+0';
-        raw.level = String((await ctx.ocr(masked(ctx, b.level, CREAM_TEXT, 80), { line: true, chars: '0123456789' })) || '');
+        jobs.push(ctx.ocr(masked(ctx, b.gear, RARITY_TEXT, 90)).then((t) => String(t || '')));
+        jobs.push(hasBadge(ctx, b.enhance) ? ctx.ocr(masked(ctx, b.enhance, WHITE_TEXT, 96), { line: true, chars: '+0123456789' }).then((t) => (/\+/.test(String(t || '')) ? String(t) : `+${String(t || '').replace(/\D/g, '')}`)) : '+0');
+        jobs.push(ctx.ocr(masked(ctx, b.level, CREAM_TEXT, 80), { line: true, chars: '0123456789' }).then((t) => String(t || '')));
+      } else jobs.push(read(b.gear), read(b.enhance), read(b.level));
+      const [mainLine, subs, set, gear, enhance, level] = await Promise.all(jobs);
+      const raw = { main: mainLine, subs, set, gear, enhance, level, rank: '' };
+      if (b.label) {
         // a short value ("Speed 3") can be lost in the whole line: read the name and the digits apart
-        for (const [i, k] of ['main', 'sub0', 'sub1', 'sub2', 'sub3'].entries()) {
-          const cur = i ? raw.subs[i - 1] : raw.main;
-          if (P.parseStatLine(cur) || (i && !/[a-z]{3}/i.test(cur))) continue;
-          const name = await read(part(b[k], 0, 0.62));
-          const val = String((await ctx.ocr(ctx.crop(part(b[k], 0.62, 1), { minH: 64 }), { line: true, chars: '0123456789,%' })) || '');
-          if (i) raw.subs[i - 1] = `${name} ${val}`;
-          else raw.main = `${name} ${val}`;
-        }
-      } else {
-        raw.gear = await read(b.gear);
-        raw.enhance = await read(b.enhance);
-        raw.level = await read(b.level);
+        await Promise.all(
+          ['main', ...SUBS].map(async (k, i) => {
+            const cur = i ? raw.subs[i - 1] : raw.main;
+            if (P.parseStatLine(cur) || (i && !/[a-z]{3}/i.test(cur))) return;
+            const [name, val] = await Promise.all([read(part(b[k], 0, 0.62)), ctx.ocr(ctx.crop(part(b[k], 0.62, 1), { minH: 64 }), { line: true, chars: '0123456789,%' }).then((t) => String(t || ''))]);
+            if (i) raw.subs[i - 1] = `${name} ${val}`;
+            else raw.main = `${name} ${val}`;
+          }),
+        );
       }
       raw.rank = raw.gear;
       lastRaw = raw;
       const { item, problems } = P.itemFromReadings(raw);
       if (!item) {
         gate.reset();
-        return ctx.note(`Can't read this item yet (${problems.join(', ')}).`);
+        if (b.look) bad = { look: b.look, at: Date.now(), note: `Can't read this item yet (${problems.join(', ')}).` };
+        return live.note(`Can't read this item yet (${problems.join(', ')}).`);
       }
       // the level is often under the lock icon: a +15 weapon / helmet's main stat tells it (js/geargrid.js)
       const byMain = window.E7GearGrid && window.E7GearGrid.levelFromMain(item.main, item.enhance);
@@ -252,7 +295,21 @@
         item.setFrom = 'gear.txt';
       }
       const key = P.itemKey(item);
-      if (gate.push(key)) {
+      // the game moved on while this was read (another item clicked, the panel closed): not this card
+      if (b.look && live.live() && !same(lookOf(live, b.shot), b.look)) {
+        gate.reset();
+        prev = null;
+        live.soon(150);
+        return live.note('Item: the panel changed while it was read');
+      }
+      // one reading of a still picture with nothing doubtful in it is enough; anything else needs two that agree
+      const once = sure && !problems.length;
+      if (!once && !gate.peek(key)) {
+        again = true;
+        live.soon();
+      }
+      if (once || gate.push(key)) {
+        if (once) gate.reset();
         shown = true;
         lastPub = { item, at: Date.now() };
         const pics = b.pic ? { icon: jpg(ctx, b.pic, 120), shot: jpg(ctx, b.shot, 440), from: 'panel' } : null;
@@ -269,9 +326,9 @@
           seenPanels.unshift(current);
           if (seenPanels.length > 300) seenPanels.pop();
         }
-        ctx.publish('gear:item', payload);
+        live.publish('gear:item', payload);
       }
-      ctx.note(`Item: ${item.rank} ${item.gear} +${item.enhance} · ${item.main.type} ${item.main.value} · ${item.substats.length} substats`);
+      live.note(`Item: ${item.rank} ${item.gear} +${item.enhance} · ${item.main.type} ${item.main.value} · ${item.substats.length} substats`);
     },
   });
   window.E7GearItem = { _raw: () => lastRaw, _last: () => lastPub };

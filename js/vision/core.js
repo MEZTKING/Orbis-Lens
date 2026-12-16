@@ -132,6 +132,10 @@
         }
         return count === n;
       },
+      /** Would push(v) return true now (v is the n-th in a row)? Changes nothing. */
+      peek(v) {
+        return v !== null && v !== undefined && v === last && count + 1 === n;
+      },
       reset() {
         last = undefined;
         count = 0;
@@ -142,7 +146,35 @@
     };
   }
 
-  const api = { createBus, repeatGate, CHANNEL, LOG_KEY, LOG_MAX };
+  /**
+   * "Is this the same picture?" for a panel of text (DEVLOG #149). brightMask: the bright pixels (white / yellow text on
+   * a dark panel) of RGBA bytes as 0 / 1, with how many there are. maskDiff: how many pixels differ between two masks,
+   * counted up to `stop` (more is "different" anyway). One changed digit is a dozen pixels; the same picture is 0, so
+   * "same" means only a few (a ring whose panel looked like the boots read before it was shown as those boots when the
+   * check was an average over a tiny grey picture).
+   */
+  function brightMask(rgba, n, min = 140) {
+    const bits = new Uint8Array(n);
+    let count = 0;
+    for (let i = 0; i < n; i++) {
+      if (rgba[i * 4] + rgba[i * 4 + 1] + rgba[i * 4 + 2] > min * 3) {
+        bits[i] = 1;
+        count++;
+      }
+    }
+    return { bits, count };
+  }
+  function maskDiff(a, b, stop = Infinity) {
+    if (!a || !b || !a.bits || !b.bits || a.bits.length !== b.bits.length) return Infinity;
+    if (Math.abs(a.count - b.count) > stop) return Infinity;
+    let d = 0;
+    for (let i = 0; i < a.bits.length; i++) {
+      if (a.bits[i] !== b.bits[i] && ++d > stop) return Infinity;
+    }
+    return d;
+  }
+
+  const api = { createBus, repeatGate, brightMask, maskDiff, CHANNEL, LOG_KEY, LOG_MAX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.E7VisionCore = api;
 })(typeof self !== 'undefined' ? self : this);

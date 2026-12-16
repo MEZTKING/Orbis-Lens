@@ -8,7 +8,8 @@
  * else this file does nothing, so pages can't start a second watcher by accident.
  *
  *   E7Vision.register({ id, label, screen, every, module, ready(), hasBoxes(), read(ctx), idle(ctx) })
- *   ctx: { source, w, h, crop(rect, {minH, filter}), ocr(canvas, {line}), publish(type, data), note(text) }
+ *   ctx: { source, w, h, crop(rect, {minH, filter}), ocr(canvas, {line}), publish(type, data), note(text),
+ *          soon(ms), freeze() -> a ctx on a kept copy of the picture, live() }
  *   ocr(canvas, { line: true }) reads ONE line of text (Tesseract page mode 7: names under icons); { psm, chars }: another
  *   page mode, only these characters (digits of a gear value)
  *   ocrWords(canvas) -> [{ text, conf, x, y }] scattered words with their centres (page mode 11: labels on a picture)
@@ -38,6 +39,10 @@
   const hOf = (src) => (src ? src.videoHeight || src.height : 0);
   const w = () => wOf(source);
   const h = () => hOf(source);
+  // A pass every quarter second (DEVLOG #149; half a second before). A pass with nothing to read costs a few
+  // milliseconds (which screen is it; a reader's quick look), and the readers keep their own pace (`every`): this only
+  // shortens the wait before a new screen or a newly opened item is first looked at.
+  const TICK = 250;
   let gen = 0; // bumped on every stop / start: a snap run from before then must not touch the new source (DEVLOG #111)
 
   function register(r) {
@@ -181,7 +186,10 @@
     const dc = window.E7Desktop && window.E7Desktop.capture();
     captureName = (dc && dc.name) || s.getVideoTracks()[0].label || 'screen';
     since = new Date().toISOString();
-    timer = setInterval(() => !snapping && tick(), 500); // (snaps being read: they have the readers, DEVLOG #111)
+    timer = setInterval(() => !snapping && tick(), TICK); // (snaps being read: they have the readers, DEVLOG #111)
+    // one text reader ready before the first thing to read (DEVLOG #149): starting it took the first reading a second
+    // or more. The others of the pool still start when several lines are read at once.
+    try { slotFor('eng').wk.catch(() => {}); } catch (_) { /* no text reader: readers say so when they need it */ }
     startRing();
     bus.publish('vision:started', { name: captureName });
     if (window.E7Diag) window.E7Diag.log('watcher', `started watching "${captureName}"`, { size: [w(), h()], frameKey: window.GameArea ? window.GameArea.frameKey(source) : 'full' });
@@ -199,6 +207,8 @@
     stopRing();
     clearInterval(timer);
     timer = null;
+    clearTimeout(nudgeTimer);
+    nudgeTimer = null;
     since = null;
     for (const k of Object.keys(working)) {
       if (working[k].timer) clearTimeout(working[k].timer);
@@ -240,7 +250,24 @@
   const ctxFor = (r, src = source) => ({
     // look again soon (0.4 s), not after the reader's whole interval: the picture just changed (a list scrolling),
     // DEVLOG #91
-    soon: () => (r.soon = true),
+    // soon(ms): sooner still (a reader waiting for the picture to hold still), with a pass of its own after `ms`
+    // instead of the next half-second one (DEVLOG #149)
+    soon: (ms) => {
+      r.soon = Math.max(50, Math.min(400, Number(ms) || 400));
+      if (ms && src === source && !snapping) nudge(r.soon);
+    },
+    // the picture as it is now, kept: everything read from the returned ctx is of ONE picture, however long the
+    // reading takes and whatever the game shows meanwhile (DEVLOG #149)
+    freeze: () => {
+      const c = document.createElement('canvas');
+      c.width = wOf(src);
+      c.height = hOf(src);
+      c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+      for (const k of ['areaKey', 'isGameArea', 'snapId']) if (src && src[k] !== undefined) c[k] = src[k];
+      return ctxFor(r, c);
+    },
+    /** Is this ctx's picture the one being watched right now (false for a frozen copy or a snap that is over)? */
+    live: () => src === source,
     busy: (text) => setWorking(r, text),
     done: (text, opts) => setWorking(r, text, { done: true, ask: !!(opts && opts.ask) }),
     get source() {
@@ -310,6 +337,15 @@
     } else if (now - dev.at > 60000) devShot('once a minute');
   }
 
+  // a pass of its own for a reader that asked to look again very soon (ctx.soon(ms)): one at a time
+  let nudgeTimer = null;
+  function nudge(ms) {
+    if (nudgeTimer || !timer) return;
+    nudgeTimer = setTimeout(() => {
+      nudgeTimer = null;
+      if (source && !snapping) tick();
+    }, ms + 5);
+  }
   /** One pass: screen detection, then each due reader. `force` ignores reader intervals (tests). */
   async function tick(force) {
     if (!source) return;
@@ -330,7 +366,7 @@
     // reading speed (DEVLOG #83): fastest ×0.25 (#91), fast ×0.5, normal ×1, slow ×2 of each reader's own interval
     const pace = window.E7VisionSpeed ? window.E7VisionSpeed.factor() : 1;
     for (const r of readers) {
-      if (r.busy || (!force && now - r.last < (r.soon ? Math.min(400, r.every * pace) : r.every * pace)) || !r.ready()) continue;
+      if (r.busy || (!force && now - r.last < (r.soon ? Math.min(r.soon === true ? 400 : r.soon, r.every * pace) : r.every * pace)) || !r.ready()) continue;
       r.soon = false;
       const ctx = ctxFor(r);
       if (r.screen && SW && !SW.allowed(r.screen)) {
@@ -507,5 +543,5 @@
       bus.publish('vision:snaps-done', {});
     }
   }
-  window.E7Vision = { isHost, register, start, restart, stop, tick, status, snap, snapsLeft: () => snaps.length + (reading ? 1 : 0), isWatching: () => !!source, _useSource: (s) => ((source = s), (captureName = captureName || 'test'), status()), _readers: readers, _startRing: () => startRing(true) };
+  window.E7Vision = { isHost, register, start, restart, stop, tick, status, snap, snapsLeft: () => snaps.length + (reading ? 1 : 0), isWatching: () => !!source, _useSource: (s) => ((source = s), (captureName = captureName || 'test'), status()), _readers: readers, _startRing: () => startRing(true), _loop: (on) => { clearInterval(timer); timer = on ? setInterval(() => !snapping && tick(), TICK) : null; } };
 })();
