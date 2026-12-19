@@ -7,7 +7,94 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-16 · #151 · Overlay: a hero's item window read once from a still, frozen picture; "Gear them all" respects "Keep this gear" · this commit (previous: `d75eaaf`)
+## 2026-12-19 · #152 · Artena's Idle Forge helper: sells when the storage is full, buys upgrades, takes the challenge · this commit (previous: `9bb0f8b`)
+
+**Asked for:** "add an application to automate artena idle forge by being able to sell all when needed, auto upgrade
+and do challanges, use the same mouse movements from the auto ss farm", with five screenshots of the forge (the forge,
+Storage with "Sell All", Crafting Info, the Upgrade sheet, the Promotion challenge). This is the owner asking for a
+second part that clicks in the game (CLAUDE.md / HANDOFF rule 6 said "no other input-sending feature … unless the
+owner asks"); both now name it.
+
+**Research**
+- The Secret Shop engine (E7 Secret Shop Refresh 0.3.0, read from its repository's tag v0.3.0) only knows the Secret
+  Shop, so it cannot be reused for the forge. Its way of moving the mouse (`e7_native_mouse.py`): an eased glide
+  (smootherstep), 0.12–0.38 s by the distance at the game's size, a point every 16 ms as absolute `SendInput` moves in
+  physical pixels, the pointer checked to have arrived (else placed), the press held 80 ms; at least 0.3 s between taps
+  with a little variation (`e7_timing.py`); a random offset inside the button; before every input: the game in front,
+  the target not covered. That method is rewritten here (C# inside a PowerShell script, and the same formula in
+  JavaScript for the tests); none of its code is copied (it is GPL-3.0; this repository has no licence of its own).
+- The screenshots are 2000 × 1070 like the owner's other PC pictures (the Steel Workshop reader was measured on the
+  same size), so the forge's texts and buttons were measured on them. Read here with the app's own text reader:
+  the title, "Upgrade" under the round button, "1790/1790" and "Full", the level bar "1060 / 1060", the dialog titles,
+  "Tap to close.", "Sell All", "Challenge", "Promotion Challenge Condition (4/4)", all five upgrade names and costs
+  (270.10M, 304.70M, 275.30M, 289.65M, 160.20M) — exactly. The silver (98.86M: thin white figures on a pale sky) read
+  "9886M" with the usual filter (a hundred times too much); two other filters read it right, so it now counts only when
+  both agree.
+- Not in the pictures, so not known: what "Sell All" asks (if anything), how the Upgrade sheet closes, what follows
+  the challenge, whether clicking the storage counter opens Storage.
+
+**Changed**
+- `js/forgebot.js` (new, pure): the measured places (`POS`, `CARDS`, kept with the middle or an edge of the game when
+  the window is narrower), amounts ("98.86M", "5.94B"), counters, which screen it is, the settings, and `decide`: one
+  step at a time from the screen just read. Forge: storage full (or at the chosen %) → open it; level bar full →
+  open the challenge; enough silver for the cheapest upgrade seen (above the silver to keep) → open the upgrades.
+  Storage opened to sell → "Sell All" → (a question box right after Sell All: confirm it) → close. Upgrade sheet → the
+  cheapest affordable card (or left to right); none → right-click (the game's back) and remember the cheapest; a card
+  clicked twice without the silver going down is left alone. Challenge window with all conditions met → "Challenge",
+  otherwise close and wait 5 minutes. Any other window with "Tap to close." → close it. Stops: the same click 4 times
+  with nothing changing, 15 s not on the forge, time up, a question box it does not expect, a click the clicker
+  refused. No picture from within 0.7 s after a click is used.
+- `js/vision/readers/forge.js` (new; in `vision.html` and `live.html`): reads the forge only while the helper asks
+  (`forge:watch`), and only after the same kind of screen showed on two pictures; button places are where their text
+  was found.
+- `desktop/forgebot.js` (new) + `desktop/main.js` (`e7:forge`), `desktop/preload.js` (`E7Desktop.forge`),
+  `desktop/package.json` (file list): the clicker. Started once per run through Windows' administrator question
+  (the game runs as administrator); the app hands it one click at a time (`cmd.jsonl`) and it answers (`run.log`).
+  Before every click it checks itself: the game window is in front, nothing covers that pixel, the pointer is where it
+  left it — if you moved the mouse, the run ends; the stop key ends it, also during a glide. The place on the game
+  picture is turned into a screen pixel by the main process with the tracked game window (as the overlay does), so the
+  helper needs "Pick the game window…".
+- `pve.html` + `js/forge-app.js` (new): the card "Artena's Idle Forge helper": the risk warning, what to do (sell at %,
+  upgrades with order and silver to keep, challenge), pause between clicks (≥ 0.3 s), stop after N minutes, stop key,
+  the risk tick, "Test (looks only, no clicks)" (30 s: what it sees and what it would click), Start (locked until the
+  tick and a test that saw the forge), Stop, counters and the last steps. In a browser: Start locked.
+- `CLAUDE.md` (the second exception; the test list), `docs/HANDOFF.md` (rule 6, code map, storage), `docs/SOURCES.md`
+  (the mouse method, the screenshots), `docs/ROADMAP.md` (0v).
+
+**Bugs found and fixed while building**
+- The silver misread by 100× (above): two readings must agree, otherwise no upgrade is opened.
+- The level bar read "1060 / 106048" (the ring's decoration) and the Storage window was taken for an unknown window
+  ("Sell All" read as "celal +" in a box that included the button's frame): both boxes made tighter.
+- The INPUT structure first had an extra field (48 bytes instead of Windows' 40): `SendInput` would have refused
+  every move. A test now checks the structure. A line range in the script (`0..-1` in PowerShell counts backwards)
+  would have read a half line as a command: replaced by a plain loop.
+
+**Tested**
+- `tests/forgebot.test.js` (9): amounts, screens, settings, a full sale, upgrades (cheapest, silver to keep, a card
+  that never takes), the challenge (met / not met, not reopened for 5 minutes), every safety stop, the glide, places.
+- `tests/forgebot-desktop.test.js` (4): with a stand-in clicker: ready, clicks answered one by one, Stop, "you moved
+  the mouse", Windows only, stop keys, and the PowerShell script's checks being there.
+- `tests/e2e/pve-forge.e2e.js` (new): the five pictures read (screen, numbers, places, next step); the reader quiet
+  without the helper; a whole run on the PvE page with a stand-in clicker where each click shows the next picture:
+  storage → Sell All → close → right-click on the Upgrade sheet → Challenge → close; the card in a browser.
+- **Not tested, and cannot be here: Windows, the administrator question, the real mouse, the game.** PowerShell is not
+  installed here, so the clicker script itself never ran (only checked as text).
+
+**Open / to check on the owner's PC, in this order**
+1. The game in its own window, picked with Overlay → "Pick the game window…", the forge open. PvE → Idle Forge helper
+   → "Test": it should say "Sees: the forge" with the silver, storage and level bar, and what it would click. Open
+   Storage / Upgrade / the challenge in the game during the test: each should be recognised. A screenshot of the card
+   helps.
+2. Start with only "Sell all" ticked when the storage is full, hands off the mouse; Windows asks for administrator
+   rights. Watch: the pointer glides to the storage counter, then "Sell All". If "Sell All" asks something, say what.
+3. Then upgrades and the challenge. Stop with Esc, and by moving the mouse.
+- Assumptions: the storage counter opens Storage; right-click closes the Upgrade sheet; after the challenge a window
+  with "Tap to close." or the forge again. If one is wrong the helper stops (it never guesses twice), with the reason
+  on the card.
+
+---
+
+## 2026-12-16 · #151 · Overlay: a hero's item window read once from a still, frozen picture; "Gear them all" respects "Keep this gear" · `9bb0f8b` (previous: `d75eaaf`)
 
 **Asked for:** "keep improving the app". Taken: the two open points named in #149 and #148.
 

@@ -34,6 +34,12 @@ Can be done without the owner:
    "close, not exact" until then); several builds per hero; dragging heroes into set rows; and, once the board has
    proven itself, folding the older one-line list / "Gear them all" into it. Done in #148: how freely a run swaps
    ("Swap items"; check on the owner's gear whether the steps 4 / 10 points fit), "Keep this gear" on a hero, Stop.
+0v. Idle Forge helper (DEVLOG #152). First the owner's report from Windows: a Test on the forge (what it sees, the
+   places), then a short run with the mouse untouched. Unknown until then: what "Sell All" asks (a question box is
+   confirmed only right after Sell All), how the upgrade sheet closes (right-click = back is used), what the challenge
+   leads to (a window with "Tap to close" is closed), whether the storage counter opens Storage when clicked. Later:
+   the upgrade cards right of the fifth (a drag), a priority list of upgrades, Fever, the missions panel, the
+   game in another language.
 0t. Secret Shop refresher (DEVLOG #144; the engine of "E7 Secret Shop Refresh" 0.3.0 run by the app). First the owner's
    report from Windows: the download, the administrator question, a test run, a small real run, Stop and the stop key.
    Later: the next engine release when it is published (0.3.1 is in its repository, adds `--pause-limit`; check its arguments, pin its fingerprint); a line on the

@@ -697,6 +697,30 @@ errors: []
 test card shown: {"card":" ✓ The overlay is workingSuggestions, enemy speeds, gear verdicts andGuild War dots appear on the game like this.This card goes away in 5 seconds.","badge":"✓ Orbis Lens overlay is working"}
 after <n> s, card gone: true
 errors: []
+== tests/e2e/pve-forge.e2e.js
+2) without the helper: nothing read
+1) forge-main.jpg: main · silver 98860000 · storage 1790/1790 full · level bar 1060/1060
+   at: storage 1395,929 · challenge 1001,203 · upgrade 98,668
+   next: click storage at 1395,929 (Storage 1790/1790: open it to sell)
+1) forge-storage.jpg: storage
+   at: sell 1004,924 · tap 1000,1033
+   next: click sell all at 1004,924 (Sell all)
+1) forge-crafting-info.jpg: info
+   at: tap 1000,1033
+   next: click close at 1000,1033 (Close the window)
+1) forge-upgrade.jpg: upgrade · silver 98860000
+   at: sheet 1000,429
+   cards: Fierce Strike 270100000 | Spicy Snack 304700000 | Single Point Breakthrough 275300000 | Light Feet 289650000 | Spacious Pouch 160200000
+   next: back close upgrades at 1000,429 (Nothing affordable (cheapest 160.2M): close)
+1) forge-promotion.jpg: promotion · conditions 4/4
+   at: button 1001,942 · tap 1000,1033
+   next: click start challenge at 1001,942 (Conditions 4/4: challenge)
+3) clicks: storage → dialog button → Tap to close → right-click Upgrade title → dialog button → Tap to close
+   log: Storage 1790/1790: open it to sell | Sell all | Close the storage | Nothing affordable (cheapest 160.2M): close | Conditions 4/4: challenge | Close the window
+   after Stop: true · Last run · ended: stopped in Orbis Lens · tiles 1/0/1/6 · stop key esc
+4) browser: Start locked · The helper works in the Windows desktop app only; a test still shows what it reads.
+   test: Sees: the challenge (promotion) · conditions 4/4 | Would: click start challenge at 50%, 88% of the game — Conditions 4/4: challenge
+errors: []
 == tests/e2e/pve-progress.e2e.js
 1) expedition events: ["pve:progress","pve:expedition"]
    posters: [{"area":"Frustration Swamp","boss":"Pain Pursuer Moroi","completed":1,"found":0,"fights":2},{"area":"Regret Wilds","boss":"Hopeless Symaqus","completed":2,"found":0,"fights":2},{"area":"Black Shroud Forest","boss":"Destructive Gigantes","completed":1,"found":0,"fights":1}]

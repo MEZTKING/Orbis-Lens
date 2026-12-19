@@ -13,7 +13,8 @@
  *    (lines up exactly with borderless fullscreen), and the reason is in Overlay → Status and
  *    in the "Copy report" text (E7Desktop.overlayStatus()).
  *  - Pop-out windows stay on top of the game.
- * It only READS the screen. It never sends input to the game.
+ * It only READS the screen, except two helpers the owner asked for, and only while a run they started is going:
+ * the Secret Shop refresher (a separate engine, shopbot.js) and the Idle Forge helper (forgebot.js).
  *
  *  - In-app updates (updater.js): checks GitHub Releases at start and from the
  *    menu "Check for updates…"; downloads, then restarts on the new version.
@@ -31,6 +32,7 @@ const reminderLib = require('./reminder');
 const packLib = require('./pack');
 const autoBackupLib = require('./autobackup');
 const shopLib = require('./shopbot');
+const forgeLib = require('./forgebot');
 const ariaLib = require('./ariatool');
 const PRELOAD = path.join(__dirname, 'preload.js');
 // the app icon (DEVLOG #150; drawn by tools/make-icon.js): the windows' icon where the system does not take the program's own
@@ -349,6 +351,61 @@ ipcMain.handle('e7:shop', async (e, req) => {
       fs.mkdirSync(bot.engineDir, { recursive: true });
     } catch (_) { /* shown as an error by openPath */ }
     return shell.openPath(bot.engineDir);
+  }
+  throw new Error('Unknown request.');
+});
+// ---- Artena's Idle Forge helper (DEVLOG #152; desktop/forgebot.js; the owner's decision, see CLAUDE.md) ----
+// The page decides each step from the watcher's reading; this turns a place on the game picture into a screen pixel of
+// the tracked game window (the same mapping the overlay uses) and hands it to the clicker. Only with the game window
+// picked and tracked, and only while that window is in front. E7_FORGE_TEST (tests only): a JSON file
+// { helper: [program, ...args], hwnd, rect } that runs a stand-in clicker on a made-up game window.
+let forge = null;
+let forgeTest;
+function forgeBot() {
+  if (forge) return forge;
+  forgeTest = null;
+  if (process.env.E7_FORGE_TEST) {
+    try {
+      forgeTest = JSON.parse(fs.readFileSync(process.env.E7_FORGE_TEST, 'utf8'));
+    } catch (_) { /* a bad test file: behave like the real app */ }
+  }
+  forge = forgeLib.create({
+    dir: path.join(app.getPath('userData'), 'forge'),
+    test: forgeTest && forgeTest.helper ? { helper: forgeTest.helper } : null,
+    onChange: (st) => {
+      for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('e7:forge-changed', st);
+    },
+  });
+  return forge;
+}
+function forgeGame() {
+  if (forgeTest && forgeTest.rect) return { hwnd: forgeTest.hwnd || '1', rect: { ...forgeTest.rect, front: true } };
+  if (!tracker || !tracker.hwnd) return { error: 'Pick the game window first (Overlay menu → Pick the game window…): the helper clicks only in that window.' };
+  const s = gameState;
+  if (!s || s.gone || !s.w || !s.h) return { error: 'The game window is not being followed yet. Is the game open?' };
+  if (s.min) return { error: 'paused: the game is minimised' };
+  return { hwnd: tracker.hwnd, rect: s };
+}
+ipcMain.handle('e7:forge', async (e, req) => {
+  const url = e.senderFrame ? e.senderFrame.url : '';
+  if (!url.startsWith(`${ORIGIN}/`)) throw new Error('Not allowed.');
+  const r = req || {};
+  const bot = forgeBot();
+  if (r.op === 'status') return { ...bot.status(), game: !forgeGame().error };
+  if (r.op === 'stop') return bot.stop();
+  if (r.op === 'start') {
+    const g = forgeGame();
+    if (g.error) throw new Error(g.error);
+    return bot.start({ stopKey: r.stopKey, hwnd: g.hwnd, scale: g.rect.w / 1920 });
+  }
+  if (r.op === 'act') {
+    const g = forgeGame();
+    if (g.error) return { ok: false, why: g.error };
+    if (!g.rect.front) return { ok: false, why: 'paused: the game is not the window in front' };
+    const FB = require(path.join(ROOT, 'js', 'forgebot.js'));
+    const p = FB.toScreen(Number(r.fx), Number(r.fy), g.rect);
+    if (!p) return { ok: false, why: 'not a place in the game' };
+    return bot.act({ x: p.x, y: p.y, button: r.button === 'right' ? 'right' : 'left' });
   }
   throw new Error('Unknown request.');
 });
@@ -948,6 +1005,7 @@ if (process.env.E7_TEST_WIN === '1') global.__e7test = { trackGame, overlayStatu
 app.on('before-quit', () => {
   quitting = true;
   if (shop) shop.dispose(); // a run never goes on without the app
+  if (forge) forge.dispose();
 });
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();

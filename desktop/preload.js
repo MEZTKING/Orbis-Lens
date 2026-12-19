@@ -14,6 +14,8 @@
  *   E7Desktop.autoBackup.status() / save(text) / setOn(bool) / open() -> the daily backups in <userData>/backups (#125)
  *   E7Desktop.shop.status() / install() / remove() / start(settings, { dryRun }) / stop() / open() / onChanged(cb) -> the
  *                              Secret Shop refresher: the separate, downloaded engine (desktop/shopbot.js, DEVLOG #144)
+ *   E7Desktop.forge.status() / start(stopKey) / act({ fx, fy, button }) / stop() / onChanged(cb) -> the Idle Forge
+ *                              helper's clicker (desktop/forgebot.js, DEVLOG #152): one click at a place on the game picture
  *   E7Desktop.overlayStatus()  -> { on, visible, bounds, mode, tracking, gameState, fallback, error, … } (Live page, report)
  * Used by js/game-area.js (no box needed when only the game window is captured) and overlay.html.
  * The picker page (desktop/picker.html) also uses sources() / choose().
@@ -66,6 +68,14 @@ contextBridge.exposeInMainWorld('E7Desktop', {
     remove: () => ipcRenderer.invoke('e7:aria', { op: 'remove' }),
     page: () => ipcRenderer.invoke('e7:aria', { op: 'page' }),
     onChanged: (cb) => ipcRenderer.on('e7:aria-changed', (_e, st) => cb(st)),
+  },
+  // Idle Forge helper (DEVLOG #152; desktop/forgebot.js): one click at a time, at a place on the game picture
+  forge: {
+    status: () => ipcRenderer.invoke('e7:forge', { op: 'status' }),
+    start: (stopKey) => ipcRenderer.invoke('e7:forge', { op: 'start', stopKey }),
+    act: (step) => ipcRenderer.invoke('e7:forge', { op: 'act', fx: step.fx, fy: step.fy, button: step.button }),
+    stop: () => ipcRenderer.invoke('e7:forge', { op: 'stop' }),
+    onChanged: (cb) => ipcRenderer.on('e7:forge-changed', (_e, st) => cb(st)),
   },
   // Secret Shop refresher (DEVLOG #144; desktop/shopbot.js): the page asks, the main process runs the separate engine
   shop: {

@@ -115,7 +115,9 @@ a link in its group of every page's `.modules` nav (mark it `desktop-only` on `g
 6. **Read only:** screen readers only READ the screen. Orbis Lens' own code never sends input to the game, never
    sniffs or decodes game network traffic, never handles the user's game login. **One exception since #144 (owner's
    decision, 2026-12-15):** the Secret Shop refresher starts a separate, downloaded program that clicks in the game
-   while a run the owner started is going (see "Secret Shop refresher" in §3 and CLAUDE.md). Nothing else may.
+   while a run the owner started is going (see "Secret Shop refresher" in §3 and CLAUDE.md). **Second exception since
+   #152 (owner's request, 2026-12-19):** the Idle Forge helper, whose clicks are Orbis Lens' own (`desktop/forgebot.js`),
+   only in the picked game window, only during a run the owner started (see "Idle Forge helper" in §3). Nothing else may.
 7. Later ideas go to `docs/ROADMAP.md`.
 
 ## 3. Code map
@@ -277,6 +279,8 @@ Since #125 the desktop app also writes a daily backup to `<userData>/backups/orb
 | `sessionStorage['e7-theme-nebula-2:<page>']` | `js/theme.js` | The page's generated nebula picture (PNG data URL, about 37 KB), so a page opens faster the second time; drawn again when missing |
 | `localStorage['e7-shop']` | `js/shopbot-app.js` (Summon page) | Secret Shop refresher (#144): `{ settings (budget, goldCap, covenant, mystic, friendship, stopKey, delay, jitter, random), agreed (the risk tick), tested (engine version a test run passed with), cleared, history: [{ at, seconds, refreshes, skystones, covenant, mystic, friendship, gold, ok, why }] }` (in the backup file like every `e7-` key) |
 | `<userData>/aria/` (desktop app, files) | `desktop/ariatool.js` | `aria-0.1.7/AriaImporter.exe` (the downloaded exporter, #146), `download.part` while downloading. Its output is not here: `Documents\AriaInventory\aria-inventory.json` (or `maid-cecilia-inventory.json`), read through `config.gearFile` |
+| `localStorage['e7-forge']` | `js/forge-app.js` (PvE page) | Idle Forge helper (#152): `{ settings (sell, sellAt, upgrade, order, keep, challenge, delay, jitter, minutes, stopKey), agreed (the risk tick), tested (when a test last saw the forge) }` |
+| `<userData>/forge/` (desktop app, files) | `desktop/forgebot.js` | `job.json` (`{ hwnd, vk, scale, cmd, log, stop }`), `forge-clicker.ps1`, `cmd.jsonl` (the steps of the current run), `run.log` (its answers), `stop` |
 | `<userData>/shop/` (desktop app, files) | `desktop/shopbot.js` | `engine-0.3.0/` (the unpacked release + `orbis-lens.json` = `{ version, sha256, at, verified, missing }`), `job.json`, `run-engine.ps1`, `run.log` (the last run's lines), `stop` (present = stop asked), `last-run.json` (the last finished run, for a page that was closed). Not in the backup file; the engine is downloaded again |
 | `localStorage['e7-selector']` | `js/selector-app.js` (Summon page) | Selector ticket: `{ heroes: [codes], focus: all/rta/arena/pve, full: [codes marked imprint full] }`. Reads (never writes) `rta-helper-v2`, `e7-arena`, `e7-pve` and IndexedDB `e7-records` kv `model` |
 | `localStorage['e7-summon-pools']` | `js/summon-app.js` | CeciliaBot's hero / artifact lists as used for the pools `{ fetchedAt, heroes: [{ id, name, rarity, attribute, tags }], artifacts: [...] }`, fetched again after a week or with "Get the newest lists" |
@@ -572,6 +576,24 @@ Since #131 also the Expedition (parchment of the posters, then "Expedition Perio
   `tests/shopbot-desktop.test.js` (stand-in engine `tests/fixtures/shop/fake-engine.js`; the PowerShell script for real
   with `E7_PWSH`), `tests/e2e/summon-shop.e2e.js` (the card with a stand-in bridge), `tests/desktop/shop.js` (packaged
   app). **Never tested with the real engine, Windows or the game** (see DEVLOG #144 for what to check first).
+- **Idle Forge helper** (#152, the second part that clicks; rule 6): PvE page card `#forge-card` (`js/forge-app.js`).
+  Test / Start publish `forge:watch { on, ms }` every 2 s; the reader `forge` (`js/vision/readers/forge.js`, ready only
+  then) reads text at places measured on the owner's 2000 × 1070 pictures (`E7ForgeBot.POS`, `CARDS`; anchors middle /
+  left / right edge) and publishes `forge:screen { kind, t, silver, storage, full, total, level, cond, cards, at, texts }`
+  once the same kind was seen twice; button places in `at` are where their text was found (`ocrWords`); the silver
+  counts only when two filters read the same amount. The card runs `E7ForgeBot.decide` (one step: click / back =
+  right-click / wait / stop; sells when full or at the chosen %, the cheapest affordable upgrade above the silver to keep,
+  the challenge when the level bar is full and all conditions are met; stops on the same click 4× without change, 15 s
+  off the forge, time up, an unknown question box), waits the pause, nudges the place up to 0.6 % of the height and calls
+  `E7Desktop.forge.act({ fx, fy, button })` → `ipcMain 'e7:forge'` → main maps the place onto the tracked game window
+  (`gameState`, as the overlay) → `desktop/forgebot.js`: an administrator PowerShell (`CLICKER`, started once per run with
+  `elevatedArgs` from shopbot.js) reading `cmd.jsonl` and answering in `run.log` (`E7FORGE_READY` / `DONE {id, ok, why}`
+  / `END {why}`). Before each click: game window exists, is in front, not covered at that pixel, the pointer where it
+  was left (else "you moved the mouse": end); glide = the Secret Shop engine's (smootherstep 0.12–0.38 s, 16 ms steps),
+  press 80 ms; the stop key ends it. "paused: …" answers (game behind / minimised) wait up to a minute. Tests:
+  `tests/forgebot.test.js`, `tests/forgebot-desktop.test.js` (`tests/fixtures/forge/fake-clicker.js`),
+  `tests/e2e/pve-forge.e2e.js` (the owner's five pictures, a whole run with a stand-in clicker). **Never tested on
+  Windows or the game.**
 - **This week** (#125): home card `#home-week` from `js/weekly.js` (local storage only; a guild shared live keeps its
   records in Firebase, so the line says only attacks kept on this PC are counted).
 - **War plan on the game** (#126): overlay layer `guild-plan` (`js/guild-watch.js`, top left beside the game's "Guild
