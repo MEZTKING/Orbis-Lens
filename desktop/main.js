@@ -34,6 +34,7 @@ const autoBackupLib = require('./autobackup');
 const shopLib = require('./shopbot');
 const forgeLib = require('./forgebot');
 const ariaLib = require('./ariatool');
+const pcardLib = require('./profilecard');
 const PRELOAD = path.join(__dirname, 'preload.js');
 // the app icon (DEVLOG #150; drawn by tools/make-icon.js): the windows' icon where the system does not take the program's own
 const ICON = (() => {
@@ -191,6 +192,39 @@ ipcMain.handle('e7:aria', async (e, req) => {
   if (op === 'start') return t.start();
   if (op === 'remove') return t.remove();
   if (op === 'page') return shell.openExternal(t.status().tool.page);
+  throw new Error('Unknown request.');
+});
+// ---- the Profile Card program (DEVLOG #154; desktop/profilecard.js) ------------------------------------------------
+// E7gear's separate program (it places a card's shapes in the game by itself). The app downloads the pinned official
+// ZIP, unpacks it unchanged and starts the program only when the owner presses the button; none of its code is ours.
+let pcard = null;
+function pcardTool() {
+  if (pcard) return pcard;
+  const Z = require(path.join(ROOT, 'js', 'profilecard.js'));
+  pcard = pcardLib.create({
+    dir: path.join(app.getPath('userData'), 'profilecard'),
+    tool: Z.TOOL,
+    zip: Z,
+    fetchImpl: (url, opts) => net.fetch(url, opts),
+    open: (p) => shell.openPath(p),
+    onChange: (st) => {
+      for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('e7:pcard-changed', st);
+    },
+  });
+  return pcard;
+}
+ipcMain.handle('e7:pcard', async (e, req) => {
+  const url = e.senderFrame ? e.senderFrame.url : '';
+  if (!url.startsWith(`${ORIGIN}/`)) throw new Error('Not allowed.');
+  const t = pcardTool();
+  const op = req && req.op;
+  if (op === 'status') return t.status();
+  if (op === 'install') return t.install();
+  if (op === 'start') return t.start();
+  if (op === 'cards') return t.cards();
+  if (op === 'remove') return t.remove();
+  if (op === 'page') return shell.openExternal(t.status().tool.page);
+  if (op === 'site') return shell.openExternal(t.status().tool.site);
   throw new Error('Unknown request.');
 });
 let gearWatched = null;
@@ -748,7 +782,13 @@ function createMain() {
     }
   });
   // pop-out windows (mini windows) stay on top of the game
-  main.webContents.setWindowOpenHandler(({ frameName }) => {
+  main.webContents.setWindowOpenHandler(({ url, frameName }) => {
+    // a link to another site (e.g. from the profile card gallery shown in the Cards page, DEVLOG #154) opens in the
+    // browser, never as an app window
+    if (!String(url || '').startsWith(`${ORIGIN}/`) && url !== 'about:blank') {
+      if (/^https:\/\//.test(url)) shell.openExternal(url);
+      return { action: 'deny' };
+    }
     const mini = frameName === 'rta-mini' || frameName === 'e7-guild-mini';
     // small (it sits over the game; DEVLOG #68: the old 380×620 blocked the view), no menu bar, where it was last time;
     // the page fits the height to what it shows

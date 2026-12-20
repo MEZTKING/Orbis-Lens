@@ -7,7 +7,62 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-20 · #153 · Gear: the owner's real Aria Importer file; artifact, exclusive equipment and imprint counted into the stats · this commit (previous: `4b3558a`)
+## 2026-12-20 · #154 · Cards: E7gear's profile card gallery and card program in the app · this commit (previous: `18f19ce`)
+
+**Asked for:** "https://e7gear.github.io/e7-profilecard/ integrate this into our app".
+
+**Research:**
+- The site is E7gear's **Profile Card Gallery** ("EPIC SEVEN · FAN ARCHIVE"): in-game profile card designs (shape layers on a
+  378×558 card) people upload, plus an editor. Its gallery is read from E7gear's own Supabase database.
+- Its Windows program, **Epic Seven Profile Card Auto-Placer** (release `v2026.12.19.2`, `E7ProfileCard-Windows.zip`,
+  19,799,878 bytes, SHA-256 `dfa62b0c…2575`, measured here), is now one ready-made program (PyInstaller; no Python needed):
+  it makes and edits cards and **places a card's shapes in the game's card editor by itself** (its read-me: "This tool sends
+  input to the game automatically … use it at your own risk"). It checks for updates and updates itself in its folder.
+- Its license is **"All rights reserved"**: personal, non-commercial use; the original unmodified ZIP may be passed on; no
+  modified version or any part of it may be distributed. The shape outlines are game assets. So nothing of it (code,
+  shapes, pictures, card files) can be in this repository; the app may only show their site and get their own download.
+- Their site does not forbid being shown in a frame (no X-Frame-Options / CSP frame rule, checked 2026-12-20).
+
+**What changed:**
+- New module page **`cards.html`** ("Cards", app bar group "Both", home card):
+  - **Gallery**: their site in a walled-off frame (`sandbox`, no referrer) only after "Show the gallery" (or each time, if
+    ticked); "Open in the browser".
+  - **Card program**: the risk warning (it sends clicks to the game; Orbis Lens itself does not), Download it / Start the card
+    program / My cards folder / Their page / Remove it; Download and Start are locked until "I understand the risk" is ticked.
+- `js/profilecard.js` (pure, `E7ProfileCard`): the pin (`TOOL`), `safeName`, `readZip`, `say`.
+- `desktop/profilecard.js`: downloads the pinned ZIP (`net.fetch`), checks its SHA-256 (anything else is deleted), unpacks
+  every file unchanged with its own small unzip (no new library) into `<userData>/profilecard/program/`, starts the program
+  with `shell.openPath`, opens its `my_cards` folder, removes it. It does not download again while it is there (it updates
+  itself). `desktop/main.js` ipc `e7:pcard`; `desktop/preload.js` `E7Desktop.pcard`; `desktop/package.json` ships it and
+  `cards.html`.
+- `desktop/main.js` `setWindowOpenHandler`: a new window to **another site** now opens in the browser instead of an app window
+  (needed for links in the gallery frame; also applies to the other pages' outside links).
+- CLAUDE.md: the card program written down as a separate program the owner asked for (like Aria Importer), the new page, the
+  tests. HANDOFF (page, modules, `e7-cards`, `<userData>/profilecard/`), SOURCES (gallery, program).
+
+**Bugs found and fixed:** the hidden "Hide it" / "Remove it" buttons still showed (the button style beats `hidden`): a rule for
+the page's two cards.
+
+**Tested:**
+- `tests/profilecard.test.js` (4): the pin, safe names (`..`, absolute, drive letters, odd names refused; Korean names kept),
+  the ZIP directory (UTF-8, stored / deflated, LZMA and encrypted refused), the page's lines.
+- `tests/profilecard-desktop.test.js` (3), with a ZIP made in the test (`tests/fixtures/profilecard/zip.js`): download →
+  unpacked unchanged → start → cards folder → not downloaded again → removed; a different fingerprint, a bigger download, a
+  refused one, a ZIP with `../` (nothing written outside), a ZIP without the program: nothing installed; not Windows.
+- The real release (in the session's scratch folder only, not in the repo): unpacked with the app's own unzip, all 56 files
+  identical to `unzip`'s.
+- `tests/e2e/cards.e2e.js`: app bar and home card; nothing fetched from their site before the button (a stand-in page answers
+  it); the frame cannot see the page; hide; "each time"; the desktop part with a stand-in: locked until the risk tick,
+  download, start, folder, their page, kept after a reload, remove asks first.
+- **Not tested:** Windows and the real program (does it start from the app's folder, find its files, update itself there; the
+  game placing), the real gallery inside the app's window.
+
+**Open questions / assumptions:**
+- If the owner would rather not have the button that starts their program (it clicks in the game), the Download/Start part
+  can be removed and the gallery kept.
+- A newer release needs its fingerprint pinned here before the app downloads it; an installed copy updates itself anyway.
+
+## 2026-12-20 · #153 · Gear: the owner's real Aria Importer file; artifact, exclusive equipment and imprint counted into the stats · `18f19ce` (previous: `4b3558a`)
 
 **Asked for:** the owner sent their real Aria Importer file (`maid-cecilia-inventory.json`) and six screenshots of
 Maid Cecilia's optimizer (e7rtabot.com) taken during its run over their roster (Heroes: Frieren, Unbound Knight

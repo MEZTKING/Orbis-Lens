@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Orbis Lens · Cards</title>
+  <meta name="description" content="Epic Seven profile cards: E7gear's card gallery and their card program, started from Orbis Lens." />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/theme.js"></script>
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#12131a" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="appbar">
+      <a class="brand" href="index.html" title="Orbis Lens home">Orbis Lens</a>
+      <nav class="modules" aria-label="Modules"><span class="modgroup" role="group" aria-label="PvP"><span class="modgroup-k">PvP</span><a class="mod" href="rta.html">RTA</a><a class="mod" href="arena.html">Arena</a><a class="mod" href="guild.html">Guild War</a></span><span class="modgroup" role="group" aria-label="PvE"><span class="modgroup-k">PvE</span><a class="mod" href="pve.html">PvE</a></span><span class="modgroup" role="group" aria-label="Both"><span class="modgroup-k">Both</span><a class="mod" href="gear.html">Gear</a><a class="mod" href="summon.html">Summon</a><a class="mod active" href="cards.html" aria-current="page">Cards</a><a class="mod" href="live.html">Live</a></span></nav>
+    </div>
+  </header>
+
+  <main>
+    <p class="hint">Profile cards: the designs you put on your in-game profile. The gallery and the card program are <b>E7gear's</b> (<a href="https://e7gear.github.io/e7-profilecard/" target="_blank" rel="noopener">Profile Card Gallery</a>, a fan archive), not Orbis Lens'. Orbis Lens only shows their gallery here and downloads and starts their program for you; none of their code or shapes is part of Orbis Lens.</p>
+
+    <div class="card wide" id="pc-gallery-card">
+      <h3>Gallery <small class="hint">(E7gear's site)</small></h3>
+      <p class="hint">Browse card designs people made. Open a card there to get its file, then make it in the game with the card program below. Shown from their site only when you press the button (it needs the internet).</p>
+      <div class="btn-row"><button id="pc-show" class="btn primary">Show the gallery</button><button id="pc-hide" class="btn" hidden>Hide it</button><label class="inline"><input type="checkbox" id="pc-auto" /> Show it each time I open this page</label><span class="spacer"></span><a class="btn" id="pc-site" href="https://e7gear.github.io/e7-profilecard/" target="_blank" rel="noopener">Open in the browser</a></div>
+      <div id="pc-frame-box" class="pc-frame-box" hidden></div>
+    </div>
+
+    <div class="card wide" id="pc-tool-card">
+      <h3>Card program <small class="hint">(E7gear's Profile Card Auto-Placer)</small></h3>
+      <p class="shop-warn"><b>At your account's risk.</b> This program places a card's shapes in the game's card editor by itself (it sends clicks to the game). Smilegate's terms forbid automation, and an account can be penalised for it; E7gear says the same. Orbis Lens itself never clicks here: it only downloads the program and starts it when you press the button.</p>
+      <p class="hint">A separate Windows program by E7gear (free for personal use; their license, "All rights reserved", allows only the original unmodified download). Orbis Lens downloads version <span id="pc-ver"></span> from <a href="https://github.com/E7gear/e7-profilecard" target="_blank" rel="noopener">its official page</a>, checks that it is exactly the published file, and unpacks it unchanged. After that the program updates itself. In the program: make or open a card, then let it place the card in the game (the game in a window, Windows display scale 100%, as their guide says). Your cards are saved in its <b>my_cards</b> folder.</p>
+      <p id="pc-status" class="hint"></p>
+      <p><label class="inline shop-agree"><input type="checkbox" id="pc-agree" /> I understand the risk to my account.</label></p>
+      <div class="btn-row"><button id="pc-install" class="btn">Download it</button><button id="pc-start" class="btn primary">Start the card program</button><button id="pc-cards" class="btn">My cards folder</button><span class="spacer"></span><button id="pc-page" class="btn">Their page</button><button id="pc-remove" class="btn danger">Remove it</button></div>
+      <p id="pc-msg" class="hint"></p>
+    </div>
+  </main>
+  <footer class="foot">Orbis Lens is a fan-made tool. Not affiliated with Smilegate or Epic Seven. The Profile Card Gallery and program are E7gear's.</footer>
+
+  <script src="js/diag.js"></script>
+  <script src="js/profilecard.js"></script>
+  <script src="js/cards-app.js"></script>
+</body>
+</html>

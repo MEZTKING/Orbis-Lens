@@ -22,6 +22,25 @@
 6) the first list again: ["RivalOne 5,036 pts best chance1–0 against this defenseBring arena log beat it: 1–0 against this very defense","Rival 5,037 ptsnot fought yet","RivalThree99 5,037 ptsnot fought yet"]
 7) teams to bring: {"bring":["Ras, Cecilia, Rose, Silk → beat it: 1–0 against this very defense","Saria, Amid → beat it: 1–0 against this very defense","Corvus, Cartuja, Cidd, Baal & Sezan → similar defense: 1–0 against defenses with 2 of these heroes"],"avoid":["Lost to it with: Mercedes, Kise, Vildred, Charlotte (0–1)"]}
 errors: []
+== tests/e2e/cards.e2e.js
+1) app bar: PvP: RTA, Arena, Guild War | PvE: PvE | Both: Gear, Summon, Cards, Live
+   home card: 🎴 Cards E7gear's profile card gallery Their card program, downloaded and started for you
+   active: Cards · program part: The Profile Card program is part of the desktop app (Windows).
+   buttons locked in a browser: true,true,true
+2) gallery before the button: frames 0 · fetched 0
+   shown: stand-in gallery · fetched 1 · sandbox: allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads allow-forms · it sees this page: walled off
+   hidden: frames 0
+   "each time" ticked → shown after a reload: 1 · fetched 3
+3) desktop, not there: Not on this PC yet (18.9 MB download). · install:locked start:locked cards:locked remove:hidden · gallery after the reload: frames 0
+   risk ticked: install:on start:locked cards:locked remove:hidden
+   downloaded: On this PC (downloaded version 2026.12.19.2; the program updates itself). · install:hidden start:on cards:on remove:on
+   started: Started: the card program opens in its own window.
+   calls: install, start, cards, page
+   after a reload: risk still ticked true · install:hidden start:on cards:on remove:on
+   risk unticked: install:hidden start:locked cards:on remove:on
+   remove, said no: On this PC (downloaded version 2026.12.19.2; the program updates itself).
+   removed: Not on this PC yet (18.9 MB download). · calls: remove
+errors: []
 == tests/e2e/ceciliabot.e2e.js
 effects cached for 392 heroes
 auto tags AV: ["aoe","attack buff","cr push","revive"] | Belian: ["aoe","control","cr reduce","debuffer","dispel","heal","provoke"]
@@ -1022,7 +1041,7 @@ errors: []
 3) after a reload: Yulha 18.3 | Briar Witch Iseria 12.2 | Mercedes 1.7 (imprint full) · stored: {"heroes":["c1005","c1131","c2024"],"focus":"pve","full":["c1005"]}
 5) screenshot: Read 9 heroes from 1 picture: 9 sure, added 9 new to the list.
 5) list: Baal & Sezan new | Melissa new | Bomb Model Kanna new | Flan new | Taeyou new | Hwayoung new | Nahkwol new | Fenne new | Setsuka new
-4) app bar: PvP: RTA, Arena, Guild War | PvE: PvE | Both: Gear, Summon*, Live
+4) app bar: PvP: RTA, Arena, Guild War | PvE: PvE | Both: Gear, Summon*, Cards, Live
 errors: []
 == tests/e2e/summon-shop.e2e.js
 1) in a browser: This part works in the Orbis Lens desktop app on Windows only. · buttons usable: {"test":false,"start":false,"stop":false}

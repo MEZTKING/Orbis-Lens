@@ -69,6 +69,17 @@ contextBridge.exposeInMainWorld('E7Desktop', {
     page: () => ipcRenderer.invoke('e7:aria', { op: 'page' }),
     onChanged: (cb) => ipcRenderer.on('e7:aria-changed', (_e, st) => cb(st)),
   },
+  // the Profile Card program (DEVLOG #154; desktop/profilecard.js): E7gear's separate program, downloaded (pinned)
+  pcard: {
+    status: () => ipcRenderer.invoke('e7:pcard', { op: 'status' }),
+    install: () => ipcRenderer.invoke('e7:pcard', { op: 'install' }),
+    start: () => ipcRenderer.invoke('e7:pcard', { op: 'start' }),
+    cards: () => ipcRenderer.invoke('e7:pcard', { op: 'cards' }),
+    remove: () => ipcRenderer.invoke('e7:pcard', { op: 'remove' }),
+    page: () => ipcRenderer.invoke('e7:pcard', { op: 'page' }),
+    site: () => ipcRenderer.invoke('e7:pcard', { op: 'site' }),
+    onChanged: (cb) => ipcRenderer.on('e7:pcard-changed', (_e, st) => cb(st)),
+  },
   // Idle Forge helper (DEVLOG #152; desktop/forgebot.js): one click at a time, at a place on the game picture
   forge: {
     status: () => ipcRenderer.invoke('e7:forge', { op: 'status' }),

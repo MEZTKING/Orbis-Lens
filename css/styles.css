@@ -1088,3 +1088,8 @@ html.e7t ::-webkit-scrollbar-track { background: #0a0e22; }
 html.e7t ::-webkit-scrollbar-thumb { background: #2c376a; border: 2px solid #0a0e22; border-radius: 6px; }
 html.e7t ::-webkit-scrollbar-thumb:hover { background: var(--accent-lo); }
 @media (prefers-reduced-motion: reduce) { .modcard, .btn, .tab { transition: none !important; } .modcard:hover { transform: none; } }
+
+/* Cards page (DEVLOG #154): E7gear's gallery shown in the page */
+#pc-gallery-card [hidden], #pc-tool-card [hidden] { display: none !important; }
+.pc-frame-box { margin-top: 10px; border: 1px solid var(--line, #2a2f45); border-radius: 10px; overflow: hidden; background: #0c0f1e; }
+.pc-frame { display: block; width: 100%; height: min(78vh, 900px); border: 0; }
