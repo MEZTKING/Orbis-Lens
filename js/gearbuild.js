@@ -8,8 +8,9 @@
  *   crit chance (≤ 100), crit damage (≤ 350), effectiveness, resistance = base + gear + set
  *   sets: Health / Defense +20 % base per 2 pieces, Attack +45 % (4), Critical +12 per 2, Hit / Resist +20 per 2,
  *   Destruction +60 crit damage (4), Warfare +20 % health (4), Torrent −10 % health per 2.
- * base = the hero's level-60 six-star awakened stats (fribbels-data). Artifacts, exclusive equipment and imprints are
- * NOT in it (gear.txt and the screen don't give them): the numbers are close, not the game's exact ones.
+ * base = the hero's level-60 six-star awakened stats (fribbels-data). With an Aria Importer file (DEVLOG #153) the
+ * hero's artifact, exclusive equipment and imprint are added too (withExtras: base.extra, entries like gear stats); a
+ * Fribbels gear.txt doesn't give them, so those numbers stay close, not the game's exact ones.
  *
  *   SLOTS                                    the six slots in the game's order
  *   heroStats(base, items)                   -> { atk, hp, def, spd, chc, chd, eff, efr, sets: [{ set, n }] } | null
@@ -18,6 +19,9 @@
  *   movesFor(hero, wanted, wearerOf)         -> [{ item, from, to }]  what to do in the game so `hero` wears `wanted`
  *                                               (wanted: { slot: item }, wearerOf(item) -> hero code | null)
  *   conflicts(presets, preset)               -> [{ item, preset }]   items this preset shares with other presets
+ *   extras(unit, base)                       -> [{ type, value, from }] what an Aria unit's artifact (its attack /
+ *                                               health × (1 + 0.4 × level)), exclusive equipment and imprint add
+ *   withExtras(base, unit)                   -> the base with `extra` (and `xv`, the same as a vector for E7GearAuto)
  */
 (function (root) {
   'use strict';
@@ -49,6 +53,7 @@
       else if (t === 'EffectivenessPercent') g.eff += v;
       else if (t === 'EffectResistancePercent') g.efr += v;
     };
+    for (const x of base.extra || []) add(x); // artifact, exclusive equipment, imprint (withExtras)
     for (const it of items || []) {
       if (!it) continue;
       add(it.main);
@@ -105,7 +110,48 @@
     return out;
   }
 
-  const api = { SLOTS, SET_PIECES, KEYS, heroStats, diff, withItem, movesFor, conflicts };
+
+  // the game's stat names (exclusive equipment, imprints) -> gear stat names; *_rate and the percent stats come as
+  // fractions in the hero data (0.15) and as whole percents on exclusive equipment (15)
+  const STAT_OF = { att_rate: 'AttackPercent', max_hp_rate: 'HealthPercent', def_rate: 'DefensePercent', att: 'Attack', max_hp: 'Health', def: 'Defense', speed: 'Speed', cri: 'CriticalHitChancePercent', cri_dmg: 'CriticalHitDamagePercent', acc: 'EffectivenessPercent', res: 'EffectResistancePercent' };
+  const FRACTION = new Set(['att_rate', 'max_hp_rate', 'def_rate', 'cri', 'cri_dmg', 'acc', 'res']);
+  // imprint grades by the hero's rarity: Aria's imprint_grade counts from the lowest (Krau 4 = SS, a 3-star's 7 = SSS)
+  const GRADES = { 3: ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'], 4: ['C', 'B', 'A', 'S', 'SS', 'SSS'], 5: ['B', 'A', 'S', 'SS', 'SSS'] };
+  function gradeName(grade, rarity) {
+    const list = GRADES[rarity] || GRADES[5];
+    const g = Math.round(num(grade));
+    return g >= 1 ? list[Math.min(g, list.length) - 1] : '';
+  }
+  function extras(unit, base) {
+    const out = [];
+    if (!unit) return out;
+    const a = unit.artifact;
+    if (a) {
+      const k = 1 + 0.4 * Math.max(0, Math.min(30, num(a.level)));
+      if (num(a.att)) out.push({ type: 'Attack', value: Math.round(num(a.att) * k), from: `artifact +${num(a.level)}` });
+      if (num(a.hp)) out.push({ type: 'Health', value: Math.round(num(a.hp) * k), from: `artifact +${num(a.level)}` });
+    }
+    const e = unit.ee;
+    if (e && STAT_OF[e.stat] && num(e.value)) out.push({ type: STAT_OF[e.stat], value: num(e.value), from: 'exclusive equipment' });
+    const im = base && base.imprint;
+    const name = gradeName(unit.imprint, base && base.grade);
+    if (im && STAT_OF[im.type] && name && im.grades && num(im.grades[name])) {
+      const v = num(im.grades[name]);
+      out.push({ type: STAT_OF[im.type], value: FRACTION.has(im.type) ? Math.round(v * 1000) / 10 : v, from: `imprint ${name}` });
+    }
+    return out;
+  }
+  const VEC = { Attack: 0, AttackPercent: 1, Health: 2, HealthPercent: 3, Defense: 4, DefensePercent: 5, Speed: 6, CriticalHitChancePercent: 7, CriticalHitDamagePercent: 8, EffectivenessPercent: 9, EffectResistancePercent: 10 };
+  function withExtras(base, unit) {
+    if (!base) return base;
+    const extra = extras(unit, base);
+    if (!extra.length) return base;
+    const xv = new Array(11).fill(0);
+    for (const x of extra) xv[VEC[x.type]] += x.value;
+    return { ...base, extra, xv };
+  }
+
+  const api = { SLOTS, SET_PIECES, KEYS, heroStats, diff, withItem, movesFor, conflicts, extras, withExtras, gradeName };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.E7GearBuild = api;
 })(typeof self !== 'undefined' ? self : this);

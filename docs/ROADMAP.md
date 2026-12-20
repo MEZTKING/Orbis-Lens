@@ -28,10 +28,11 @@ Can be done without the owner:
 0u. Aria Importer as the gear source (DEVLOG #146) and the Gear page "like Maid Cecilia's Inventory" (owner, 2026-12-15;
    the roster board, DEVLOG #147). Done: the file is read, re-imported by itself, the exporter downloaded and started
    from the app; the Heroes tab has the board (hero view, stat priority with minimum / cap, set priority rows, Run,
-   runs next to "Now", a swap checklist). **First the owner's real file**: its layout was taken from e7rtabot.com's
-   reader, no real file seen (check: items count, worn items on the right heroes, levels, the lock). Next for the
-   board: the file's artifact / exclusive equipment / imprint (`gs.units`) counted into the hero stats (they are
-   "close, not exact" until then); several builds per hero; dragging heroes into set rows; and, once the board has
+   runs next to "Now", a swap checklist). The owner's real file (#153): read right (2,774 items, 402 heroes), and the
+   artifact / exclusive equipment / imprint now count, exact against Cecilia for two heroes. Not yet with them: the RTA
+   Helper's speeds and the PvE page's stats (only the Gear page). Seen on Cecilia, not here yet: "Should enhance"
+   (best case at +15, chance to reach a score), "Exact" targets, "Low requirement", the gear journey view. Next for the
+   board: several builds per hero; dragging heroes into set rows; and, once the board has
    proven itself, folding the older one-line list / "Gear them all" into it. Done in #148: how freely a run swaps
    ("Swap items"; check on the owner's gear whether the steps 4 / 10 points fit), "Keep this gear" on a hero, Stop.
 0v. Idle Forge helper (DEVLOG #152). First the owner's report from Windows: a Test on the forge (what it sees, the

@@ -7,7 +7,58 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
-## 2026-12-19 · #152 · Artena's Idle Forge helper: sells when the storage is full, buys upgrades, takes the challenge · this commit (previous: `9bb0f8b`)
+## 2026-12-20 · #153 · Gear: the owner's real Aria Importer file; artifact, exclusive equipment and imprint counted into the stats · this commit (previous: `4b3558a`)
+
+**Asked for:** the owner sent their real Aria Importer file (`maid-cecilia-inventory.json`) and six screenshots of
+Maid Cecilia's optimizer (e7rtabot.com) taken during its run over their roster (Heroes: Frieren, Unbound Knight
+Arowell, Guard Captain Krau, Rhianna and Luciella; Inventory: "Should enhance", "All pieces"). No words besides
+"these pics were during the optimiser's run". Taken as: check Orbis Lens against the real file and against Cecilia.
+
+**Research**
+- The file: schema `e7rb_inventory/1`, `aria-importer/0.1.7`, 402 heroes, 2,774 items (Cecilia shows "2,774 pieces"),
+  1,604 worn. Items have `rolls` on substats but no "modified" flag (Cecilia marks modified substats; the file
+  doesn't say which). The app's reader (#146, written without a real file) reads it whole: 2,774 items, 402 units,
+  import in about 2 s.
+- Our stats against Cecilia's for heroes whose shown stats are with the gear in the file: Arowell ours 1,341 attack /
+  29,255 health vs 1,373 / 30,465; Krau 1,922 attack / 2,342 defense vs 1,985 / 2,546; everything else equal. The
+  differences are exactly:
+  - the artifact: the file's `att` / `max_hp` × (1 + 0.4 × level) (Arowell's at +9: 7 → 32 attack, 63 → 290 health;
+    Krau's at +15: 9 → 63 attack);
+  - exclusive equipment: Krau def_rate 14 = +14 % of base defense;
+  - the imprint: the hero data's `self_devotion` (Arowell max_hp SSS +920; Krau def_rate SS +18 %), with Aria's
+    `imprint_grade` counted from the hero's lowest grade (a 5★: 1 = B … 5 = SSS; Arowell, a 3★: 7 = SSS; Cecilia's
+    badges SSS / SS agree).
+  With these, both heroes are exact in every stat.
+- The bundled Fribbels hero data did not keep `self_devotion`; refreshed from the same source (3 heroes added: Bunny
+  Girl Maid Cecilia, Nil, Psyche; 3 changed: Death Dealer Ray, Holiday Yufine, Ruiza).
+- Cecilia leaves crit chance uncapped on its stat line (Rhianna 165 %); Orbis Lens keeps the game's 100 % cap.
+
+**Changed**
+- `js/gear.js` `normalizeHeroStats`: keeps `imprint: { type, grades }`; `js/sources/fribbels-data.js` regenerated.
+- `js/gearbuild.js`: `extras(unit, base)` (artifact, exclusive equipment, imprint as gear-like stat lines, each with
+  where it comes from), `withExtras(base, unit)` (`extra` for `heroStats`, `xv` for Auto-gear), `gradeName`;
+  `heroStats` adds `base.extra`.
+- `js/gearauto.js`: the search starts its sums from `base.xv` (no cost per combination); `finish` adds it too.
+- `js/gear-app.js`: `BASE` hands out each hero's base with its extras from the Aria file (`gs.units`; two copies of a
+  hero: the one wearing the most gear), so the hero stats, "Try it on a hero", Auto-gear and the roster board all
+  count them. A gear.txt has none: nothing changes there.
+- `js/gear-board.js`: under a hero's stats, what they include ("artifact +15 +63 attack, exclusive equipment +14 %
+  defense, imprint SS +18 % defense", labels `Aria Importer` / `fribbels-data`), or why not.
+- `docs/SOURCES.md`, `docs/HANDOFF.md`, `docs/ROADMAP.md` (0u).
+
+**Tested**
+- `tests/gear-extras.test.js` (new, 3): Arowell and Krau with the six items each wore (from the owner's file, only
+  the items' stats: `tests/fixtures/aria-two-heroes.json`) give Cecilia's numbers exactly, and not without the
+  extras; grades; Auto-gear's fast sums equal `heroStats` with them.
+- By hand here with the owner's whole file on the Gear page (the file itself is not put in the repository): import
+  2,774 items; the board shows Arowell and Krau exactly as Cecilia; "Put my geared heroes on" + Run over 198 heroes:
+  about 63 s, 197 geared, 182 reaching every minimum.
+- Not checked: other heroes' exact numbers (only these two had stats with the file's gear on the screenshots);
+  4★ imprint grade names (assumed C…SSS); the RTA Helper's speeds and the PvE page still leave them out.
+
+---
+
+## 2026-12-19 · #152 · Artena's Idle Forge helper: sells when the storage is full, buys upgrades, takes the challenge · `4b3558a` (previous: `9bb0f8b`)
 
 **Asked for:** "add an application to automate artena idle forge by being able to sell all when needed, auto upgrade
 and do challanges, use the same mouse movements from the auto ss farm", with five screenshots of the forge (the forge,

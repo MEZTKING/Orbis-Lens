@@ -36,6 +36,11 @@
 
   /** final stats from summed gear + set counts: the same as E7GearBuild.heroStats (checked in the tests) */
   function finish(base, g, counts) {
+    // the hero's artifact, exclusive equipment and imprint (E7GearBuild.withExtras, DEVLOG #153)
+    return calc(base, base.xv ? g.map((v, i) => v + base.xv[i]) : g, counts);
+  }
+  // (the search adds base.xv into its running sums once, so this is all a tried combination costs)
+  function calc(base, g, counts) {
     const c = (s) => counts[SET_ID[s]] || 0;
     const pairs = (s) => Math.floor(c(s) / 2);
     const four = (s) => Math.floor(c(s) / 4);
@@ -149,7 +154,7 @@
     let best = []; // meets everything, by score
     let near = []; // closest when nothing meets: by shortfall, then score
     let tried = 0;
-    const g = new Array(11).fill(0);
+    const g = base.xv ? base.xv.slice() : new Array(11).fill(0);
     const counts = new Array(SET_LIST.length).fill(0);
     const chosen = new Array(6);
     let own = 0;
@@ -164,7 +169,7 @@
       if (i === 6) {
         tried++;
         for (const k in needSets) if (counts[k] < needSets[k]) return;
-        const st = finish(base, g, counts);
+        const st = calc(base, g, counts);
         const sc = score(st) + ownBonus * own;
         const miss = short(st);
         if (miss === 0) best = keep(best, { pick: chosen.slice(), stats: st, score: sc, own }, (a, b) => a.score > b.score);

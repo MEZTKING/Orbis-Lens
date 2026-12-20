@@ -76,6 +76,8 @@
         element: h.attribute || undefined,
         role: h.role || undefined,
         grade: h.rarity || undefined,
+        // the imprint's stat and its value per grade (DEVLOG #153): { type: 'def_rate', grades: { B: 0.07, …, SSS: 0.21 } }
+        imprint: h.self_devotion && h.self_devotion.type && h.self_devotion.grades ? { type: h.self_devotion.type, grades: h.self_devotion.grades } : undefined,
       };
     }
     return out;

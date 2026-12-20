@@ -841,7 +841,7 @@ errors: []
 == tests/e2e/rta-basics.e2e.js
 migrated v2 stored? true | (saved on first change)
 noted heroes: Landy Ranger S Ravi 100% (1) Edit ⓘ
-392 of 392 heroes · 1 owned
+395 of 395 heroes · 1 owned
   dialog: Imported 4 owned heroes and gear for 0 of them. 1 names were not recognised (listed in the Data tab).
 fribbels: 4 heroes from gear.txt (<date>)Not recognised (1): Fake Hero Zzz
   dialog: Imported 3 matches into "import:ladder-notes".
@@ -866,7 +866,7 @@ errors: []
 3) the same picture with no arena draft before it: No arena match going on · readings: null
 errors: []
 == tests/e2e/rta-draft.e2e.js
-hero pictures: 458 wide portraits of 392 heroes · 392 round icons
+hero pictures: 459 wide portraits of 393 heroes · 395 round icons
 BAN screen: Draft: final ban · you 5/5 · opponent 5/5 · pre-bans 0/4 · <n> ms per look
   mine 5/5 ["School Nurse Yulha","Estelle","Boss Arunka","Haru","Genesis Ras"]
   theirs 5/5 ["Rhianna and Luciella","Tidal Rift Elvira","Zio","Shepherd of the Dark Diene","Eye of the Abyss Fumyr"] · held (unconfirmed): {}
@@ -880,7 +880,7 @@ steam-rta-preban-select2.png: stage preban · read []
 steam-gw-enemy.png: stage idle · read []
 steam-rta-victory.png: stage idle · read []
 versus screen: stage versus · first pick: enemy
-second start: wide from cache true (458) · round from cache true (392) · picture downloads: 0
+second start: wide from cache true (459) · round from cache true (395) · picture downloads: 0
 BAN screen read from cached templates: 10 / 10
 errors: []
 == tests/e2e/rta-label.e2e.js
@@ -903,7 +903,7 @@ pre-ban picker file: {"screen":"rta-preban-pick","taught":0,"builtIn":11,"confir
 victory file screen: null (expect not rta-preban-pick)
 errors: []
 == tests/e2e/rta-match.e2e.js
-hero pictures: 458 wide portraits · 392 round icons + 67 skins · from: game icon
+hero pictures: 459 wide portraits · 395 round icons + 67 skins · from: game icon, official
 0) my turn 1: hovered ["Westwind Executioner Schuri"] (right: true, not a pick: true) · picks mine 1 theirs 2 ["Rinak","Boss Arunka",null,null,null]
 0) my turn 2: hovered ["Renoa"] (right: true, not a pick: true) · picks mine 3 theirs 4 ["Rinak","Boss Arunka","Harsetti","Little Queen Charlotte",null]
 0) my turn 3: hovered ["Shepherd of the Dark Diene"] (right: true, not a pick: true) · picks mine 4 theirs 4 ["Rinak","Boss Arunka","Harsetti","Little Queen Charlotte",null]
@@ -1072,7 +1072,7 @@ switched off: icon #1: {"code":"c2185","sure":true}
 after ×: Nothing yet. | stored: 0
 errors: []
 == tests/e2e/topmodel.e2e.js
-source switched off -> model reasons: {"rank":83,"reasons":[]} · line hidden: true
+source switched off -> model reasons: {"rank":85,"reasons":[]} · line hidden: true
 review right after the match: ["After the draft and bans the model gave you 27% (20% before the bans).","The draft was behind before the first turn.","The costliest choice was pick 5: about 29.1 points of win chance."]
 review window: Match review · <date> · ResultLOSSyou picked first · Win chance after draft and bans27%20% before the bans · You move first21%expected · Costliest choicepick 5Adlay · −29.1 points
   pick 1 | Abyssal Yufine | costly −5 · rank 6 of 16 | Better by the model: Abigail +5 Achates +3.6

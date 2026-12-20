@@ -381,7 +381,9 @@ Since #125 the desktop app also writes a daily backup to `<userData>/backups/orb
   Designs (#79, `js/geararts.js`): the middle of the item picture is fingerprinted; the panel reader also reads the
   item's name (white text, `gearName`) and the consumer learns design → name / slot; the grid reader looks each tile's
   design up (name; slot when the "all" tab is open). Moves and presets (#79, `js/gearbuild.js`): hero stats = RexQian
-  formula with the bundled base stats (no artifact / EE); "Try it on a hero" in the item details; `gs.moves` (a to-do
+  formula with the bundled base stats; with an Aria file also the artifact, exclusive equipment and imprint (#153:
+  `withExtras` gives the base `extra` / `xv`; `js/gear-app.js` `BASE` is a Proxy that adds them per hero from `gs.units`,
+  the copy wearing the most gear); a gear.txt has none of them; "Try it on a hero" in the item details; `gs.moves` (a to-do
   list, the app never changes the game) and `gs.presets` in the gear store (`GearStore.load` keeps them, so the
   watcher's saves don't drop them).
   Pictures for gear.txt items (#80): a design with the same name and slot (`designByName` in `js/gear-app.js`) gives its

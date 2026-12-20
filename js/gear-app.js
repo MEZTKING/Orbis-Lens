@@ -621,7 +621,7 @@
 
   // ---- moving gear between heroes, gear presets, designs seen (DEVLOG #79) -------------------------------------
   const B = window.E7GearBuild;
-  const BASE = (() => {
+  const RAW_BASE = (() => {
     const snap = ((window.RTASources && window.RTASources.fribbelsSnapshot) || {}).stats || {};
     try {
       const main = JSON.parse(localStorage.getItem(MAIN_KEY) || 'null');
@@ -630,6 +630,35 @@
       return snap;
     }
   })();
+  // With an Aria Importer file (DEVLOG #153) a hero's base also carries its artifact, exclusive equipment and imprint
+  // (E7GearBuild.withExtras), so every number on this page (stats, Auto-gear, the roster board) includes them. Two
+  // copies of a hero: the copy that wears the most gear (as `wearing`).
+  let extraFor = { units: null, by: {} };
+  function unitOf(code) {
+    const units = gs.units || {};
+    if (extraFor.units !== units || extraFor.items !== gs.items) {
+      const worn = {};
+      for (const x of gs.items) if (x.unit) worn[x.unit] = (worn[x.unit] || 0) + 1;
+      const by = {};
+      for (const [id, u] of Object.entries(units)) {
+        if (!u || !u.code) continue;
+        const was = by[u.code];
+        const key = (worn[id] || 0) * 100 + (Number(u.imprint) || 0);
+        if (!was || key > was.key) by[u.code] = { key, u };
+      }
+      extraFor = { units, items: gs.items, by, cache: {} };
+    }
+    return extraFor.by[code] ? extraFor.by[code].u : null;
+  }
+  const BASE = new Proxy(RAW_BASE, {
+    get(t, code) {
+      const b = t[code];
+      if (!b || typeof code !== 'string') return b;
+      const u = unitOf(code);
+      if (!u) return b;
+      return extraFor.cache[code] || (extraFor.cache[code] = B.withExtras(b, u));
+    },
+  });
   const codeOfName = (q) => {
     const h = q && HEROES.find((x) => R.normName(x.name) === R.normName(q));
     return h ? h.code : null;

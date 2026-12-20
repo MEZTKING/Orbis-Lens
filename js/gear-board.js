@@ -36,6 +36,14 @@
   const swapsOf = () => (P.SWAPS.some((o) => o.v === board().swaps) ? board().swaps : 4);
   const roleOf = (code) => (C.byCode.get(code) || {}).role;
   const nowItems = (code) => C.wearing(code);
+  // what the stats include besides the items (DEVLOG #153): an Aria Importer file gives artifact, EE and imprint
+  const LABEL = { Attack: 'attack', AttackPercent: 'attack %', Health: 'health', HealthPercent: 'health %', Defense: 'defense', DefensePercent: 'defense %', Speed: 'speed', CriticalHitChancePercent: 'crit chance', CriticalHitDamagePercent: 'crit damage', EffectivenessPercent: 'effectiveness', EffectResistancePercent: 'effect resistance' };
+  function extraNote(code) {
+    const b = C.BASE[code];
+    const x = (b && b.extra) || [];
+    if (!x.length) return gs().fileKind === 'aria' ? 'Stats from the items and the hero (this hero has no artifact, exclusive equipment or imprint in the Aria Importer file).' : 'Stats are worked out from the items (a gear.txt has no artifact, exclusive equipment or imprint): close to the game\'s, not exact.';
+    return 'Stats include ' + x.map((e) => `${esc(e.from)} ${/Percent/.test(e.type) ? '+' + e.value + '% ' + LABEL[e.type].replace(' %', '') : '+' + e.value + ' ' + LABEL[e.type]}`).join(', ') + ' <span class="src">Aria Importer</span> (imprint values: <span class="src">fribbels-data</span>).';
+  }
   const statsOf = (code, items) => (C.BASE[code] ? C.B.heroStats(C.BASE[code], items) : null);
   const targetOf = (code) => P.target(gs().targets && gs().targets[code], roleOf(code), statsOf(code, nowItems(code)));
   function saveTarget(code, t) {
@@ -115,7 +123,7 @@
         <div class="rb-sets"><label>4-piece set <select data-rb-set="4">${opt(sets4, t.set4, 'any')}</select></label><label>2-piece set <select data-rb-set="2a">${opt(sets2, (t.set2 || [])[0] || '', 'any')}</select></label><label>and <select data-rb-set="2b">${opt(sets2, (t.set2 || [])[1] || '', 'any')}</select></label>${res && !res.exact && res.build ? '<span class="loses warn">a minimum is not reached in this run</span>' : ''}</div>
         ${t.lock ? `<p class="hint rb-lock">This hero keeps the gear they wear: a run does not change it and nobody takes from them. (The stats and sets below are not used while that is on.)${res && !res.lock ? ' <b>The run shown was made before that: run again.</b>' : ''}</p>` : ''}
         <div class="rb-stats">${stats ? P.STATS.map(statBox).join('') : '<p class="hint">No base stats for this hero (Fribbels data).</p>'}</div>
-        <p class="hint">Stats are worked out from the items (no artifact, exclusive equipment or imprint): close to the game's, not exact.</p>
+        <p class="hint">${extraNote(code)}</p>
         <div class="rb-cols">
           <div class="rb-prio"><h4>Stat priority <small class="hint">most important first</small></h4>${prio.join('') || '<p class="hint">No stat chosen: add one.</p>'}
             ${free.length ? `<div class="rb-prow add"><select id="rb-add-stat"><option value="">+ Add a stat</option>${free.map((s) => `<option value="${s.k}">${s.name}</option>`).join('')}</select></div>` : ''}

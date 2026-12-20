@@ -1,0 +1,351 @@
+{
+"c4004": {
+"unit": {
+"code": "c4004",
+"imprint_grade": 7,
+"artifact": {
+"code": "efk03",
+"level": 9,
+"limit_break": 5,
+"att": 7,
+"max_hp": 63
+},
+"ee": null
+},
+"items": [
+{
+"gear": "Armor",
+"set": "SpeedSet",
+"main": {
+"type": "Defense",
+"value": 310
+},
+"substats": [
+{
+"type": "EffectivenessPercent",
+"value": 7
+},
+{
+"type": "DefensePercent",
+"value": 22
+},
+{
+"type": "Speed",
+"value": 9
+},
+{
+"type": "HealthPercent",
+"value": 23
+}
+]
+},
+{
+"gear": "Weapon",
+"set": "SpeedSet",
+"main": {
+"type": "Attack",
+"value": 515
+},
+"substats": [
+{
+"type": "HealthPercent",
+"value": 40
+},
+{
+"type": "AttackPercent",
+"value": 9
+},
+{
+"type": "Speed",
+"value": 8
+},
+{
+"type": "Health",
+"value": 173
+}
+]
+},
+{
+"gear": "Necklace",
+"set": "SpeedSet",
+"main": {
+"type": "HealthPercent",
+"value": 65
+},
+"substats": [
+{
+"type": "CriticalHitDamagePercent",
+"value": 20
+},
+{
+"type": "EffectResistancePercent",
+"value": 29
+},
+{
+"type": "CriticalHitChancePercent",
+"value": 4
+},
+{
+"type": "Defense",
+"value": 39
+}
+]
+},
+{
+"gear": "Boots",
+"set": "HealthSet",
+"main": {
+"type": "HealthPercent",
+"value": 65
+},
+"substats": [
+{
+"type": "Speed",
+"value": 2
+},
+{
+"type": "EffectResistancePercent",
+"value": 24
+},
+{
+"type": "CriticalHitDamagePercent",
+"value": 12
+},
+{
+"type": "CriticalHitChancePercent",
+"value": 14
+}
+]
+},
+{
+"gear": "Helmet",
+"set": "HealthSet",
+"main": {
+"type": "Health",
+"value": 2765
+},
+"substats": [
+{
+"type": "HealthPercent",
+"value": 8
+},
+{
+"type": "DefensePercent",
+"value": 26
+},
+{
+"type": "EffectResistancePercent",
+"value": 29
+},
+{
+"type": "Speed",
+"value": 5
+}
+]
+},
+{
+"gear": "Ring",
+"set": "SpeedSet",
+"main": {
+"type": "HealthPercent",
+"value": 65
+},
+"substats": [
+{
+"type": "DefensePercent",
+"value": 24
+},
+{
+"type": "Speed",
+"value": 5
+},
+{
+"type": "EffectResistancePercent",
+"value": 28
+},
+{
+"type": "EffectivenessPercent",
+"value": 8
+}
+]
+}
+]
+},
+"c5070": {
+"unit": {
+"code": "c5070",
+"imprint_grade": 4,
+"artifact": {
+"code": "efw37",
+"level": 15,
+"limit_break": 0,
+"att": 9,
+"max_hp": 0
+},
+"ee": {
+"code": "exc507001",
+"stat": "def_rate",
+"value": 14,
+"skill": 2
+}
+},
+"items": [
+{
+"gear": "Boots",
+"set": "SpeedSet",
+"main": {
+"type": "Speed",
+"value": 45
+},
+"substats": [
+{
+"type": "DefensePercent",
+"value": 34
+},
+{
+"type": "HealthPercent",
+"value": 5
+},
+{
+"type": "EffectivenessPercent",
+"value": 6
+},
+{
+"type": "EffectResistancePercent",
+"value": 7
+}
+]
+},
+{
+"gear": "Armor",
+"set": "SpeedSet",
+"main": {
+"type": "Defense",
+"value": 310
+},
+"substats": [
+{
+"type": "DefensePercent",
+"value": 29
+},
+{
+"type": "HealthPercent",
+"value": 20
+},
+{
+"type": "EffectResistancePercent",
+"value": 7
+},
+{
+"type": "Health",
+"value": 238
+}
+]
+},
+{
+"gear": "Helmet",
+"set": "DefenseSet",
+"main": {
+"type": "Health",
+"value": 2765
+},
+"substats": [
+{
+"type": "CriticalHitDamagePercent",
+"value": 8
+},
+{
+"type": "HealthPercent",
+"value": 37
+},
+{
+"type": "AttackPercent",
+"value": 15
+},
+{
+"type": "DefensePercent",
+"value": 6
+}
+]
+},
+{
+"gear": "Necklace",
+"set": "DefenseSet",
+"main": {
+"type": "DefensePercent",
+"value": 65
+},
+"substats": [
+{
+"type": "Speed",
+"value": 16
+},
+{
+"type": "EffectResistancePercent",
+"value": 7
+},
+{
+"type": "HealthPercent",
+"value": 13
+},
+{
+"type": "CriticalHitDamagePercent",
+"value": 11
+}
+]
+},
+{
+"gear": "Ring",
+"set": "SpeedSet",
+"main": {
+"type": "DefensePercent",
+"value": 65
+},
+"substats": [
+{
+"type": "HealthPercent",
+"value": 19
+},
+{
+"type": "CriticalHitChancePercent",
+"value": 6
+},
+{
+"type": "Speed",
+"value": 8
+},
+{
+"type": "EffectResistancePercent",
+"value": 32
+}
+]
+},
+{
+"gear": "Weapon",
+"set": "SpeedSet",
+"main": {
+"type": "Attack",
+"value": 525
+},
+"substats": [
+{
+"type": "Speed",
+"value": 4
+},
+{
+"type": "Health",
+"value": 720
+},
+{
+"type": "AttackPercent",
+"value": 27
+},
+{
+"type": "HealthPercent",
+"value": 16
+}
+]
+}
+]
+}
+}
