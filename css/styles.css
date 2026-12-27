@@ -1093,3 +1093,75 @@ html.e7t ::-webkit-scrollbar-thumb:hover { background: var(--accent-lo); }
 #pc-gallery-card [hidden], #pc-tool-card [hidden] { display: none !important; }
 .pc-frame-box { margin-top: 10px; border: 1px solid var(--line, #2a2f45); border-radius: 10px; overflow: hidden; background: #0c0f1e; }
 .pc-frame { display: block; width: 100%; height: min(78vh, 900px); border: 0; }
+html.e7t .modcard[href="library.html"] .ico, html.e7t .modcard[href="cards.html"] .ico { font-size: 30px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Library module (Hero Library, Artifact Library, Tier List) */
+.ltab { display: none; }
+.ltab.active { display: block; }
+.lh-legend { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 10px; font-size: 12px; color: var(--muted); }
+.lh-leg { display: inline-flex; align-items: center; gap: 5px; }
+.lh-leg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.lh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; margin-top: 10px; }
+.lh-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; border-radius: 10px; background: var(--card, #171b2d); border: 2px solid var(--rc1, #444); color: inherit; cursor: pointer; text-align: center; transition: transform .12s; }
+.lh-card.dual { border-color: transparent; background: linear-gradient(var(--card, #171b2d), var(--card, #171b2d)) padding-box, linear-gradient(135deg, var(--rc1, #4e9af1) 50%, var(--rc2, #36c2a5) 50%) border-box; }
+.lh-card:hover { transform: translateY(-1px); }
+.lh-card.sel { box-shadow: 0 0 0 2px var(--accent, #f2c86b); }
+.lh-name { font-size: 12px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.lh-sub { display: inline-flex; gap: 4px; }
+.lh-sub i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.lh-chead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+.lh-rchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.lh-bcard { border: 1px solid var(--line, #2a2f45); border-radius: 8px; padding: 10px 12px; margin-top: 8px; background: rgba(10, 14, 30, .45); }
+.lh-bmeta { display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 0; font-size: 13px; }
+.lh-all { margin-top: 10px; }
+
+.la-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+.la-card { border: 1px solid var(--line, #2a2f45); border-radius: 10px; padding: 10px 12px; background: var(--card, #171b2d); cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.la-card:hover { border-color: var(--accent-lo, #8a6d3b); }
+.la-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: baseline; }
+.la-eff { font-size: 12px; line-height: 1.45; color: var(--fg, #e7eaf3); background: rgba(8, 10, 22, .5); padding: 7px 9px; border-radius: 6px; }
+.la-users { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.pt.xs { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+
+.lt-board { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.lt-row { display: flex; border: 1px solid var(--line, #2a2f45); border-radius: 8px; overflow: hidden; min-height: 58px; background: rgba(12, 16, 34, .65); }
+.lt-label { width: 96px; flex: none; padding: 8px; color: #111; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; text-align: center; }
+.lt-label b { font-size: 16px; }
+.lt-tacts { display: flex; gap: 4px; }
+.lt-tacts .link { color: #111; font-size: 12px; opacity: .75; }
+.lt-drop { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; min-width: 0; }
+.lt-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px 3px 4px; border-radius: 20px; border: 1px solid var(--line, #2a2f45); background: var(--card, #171b2d); color: inherit; font-size: 12px; cursor: grab; }
+.lt-chip.sel { border-color: var(--accent, #f2c86b); box-shadow: 0 0 0 1px var(--accent, #f2c86b); }
+
+/* Gear Lab: Enhance Assist coherence, Gear Owner Finder, Farming Priorities */
+.coh-focused { color: #6ec96e; }
+.coh-usable { color: #d4b846; }
+.coh-split { color: #e07b58; }
+.owner-finder { margin-top: 8px; }
+.of-row { padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, .06); }
+.farm-hunts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+.farm-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.farm-row { border: 1px solid var(--line, #2a2f45); border-radius: 8px; padding: 8px 10px; background: rgba(12, 16, 34, .5); }
+.farm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.farm-slots { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.farm-slot { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: rgba(255, 255, 255, .05); }
+.farm-slot.short { background: rgba(224, 88, 88, .18); color: #f3a6a6; }
+.farm-slot.ok { background: rgba(110, 201, 110, .14); color: #9de09d; }
+
+/* Home Homework checklist */
+.hw-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.hw-head h3 { margin: 0; }
+.hw-timer { font-size: 12px; font-variant-numeric: tabular-nums; padding: 3px 8px; border-radius: 6px; background: rgba(242, 200, 107, .12); color: var(--accent, #f2c86b); }
+.hw-tabs { margin-bottom: 8px; }
+.hw-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 14px; margin: 0 0 10px; }
+.hw-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, .05); }
+.hw-item.done span { text-decoration: line-through; opacity: .6; }
+.hw-del { opacity: .55; font-size: 12px; }
+.hw-del:hover { opacity: 1; }
+
+/* RTA Draft skill tooltip */
+.draft-tip { margin-top: 8px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--accent-lo, #7a6030); background: #10152b; font-size: 12px; line-height: 1.45; }
+.dt-head { margin-bottom: 4px; }
+.dt-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.dt-skills div { margin-top: 3px; }
+

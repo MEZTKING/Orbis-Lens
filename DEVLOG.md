@@ -7,6 +7,56 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
+## 2026-12-27 · #155 · Epic7CoachTool v1.0.8 scanner, Library & Tier List, Gear Lab (Enhance Assist / Owner Finder / Farming), Homework Checklist, and RTA upgrades · this commit (previous: `9fcd3ad`)
+
+**Asked for:** "https://github.com/Epic7Coach/Epic7CoachTool  https://github.com/MEZTKING/Orbis-Lens  Improve my orbis lens using all the features from the other place".
+
+**Research:**
+- Inspected `github.com/Epic7Coach/Epic7CoachTool` (README + releases `v1.0.2`–`v1.0.8`; closed Windows program `Epic7CoachTool.exe`, 16,391,328 bytes, SHA-256 `2daef3cf6418d69d75ff3a3d3cedb7677bab79b8c1d69335b1819a0d63e849ae`, measured from the v1.0.8 release) and its companion web app `epic7coach.com` (Epic7Coach 2.0) as a design reference only (no code, text, images, or data copied; nothing sent to `epic7coach.com`).
+- Key features identified from Epic7CoachTool v1.0.8 and Epic7Coach 2.0:
+  1. Windows gear scanner (`Epic7CoachTool.exe` v1.0.8: automatic Windows receiver fallback when Npcap gets 0 KB, Gear Storage scanning, `Epic7Coach.json` export, scan coverage counts).
+  2. Hero Library (color-coded role borders including dual-color borders for dual-role heroes, search by skill effect/mechanic, side-by-side build variant comparison without blending stats).
+  3. Artifact Library ("Show effects inline" toggle, group artifacts with identical effects into one entry, show which heroes use each artifact).
+  4. Hero Tier List (default RTA tiers from top-player / E7DaT data, custom tiers, drag-and-drop or click-to-move, PNG export).
+  5. Enhance Assist (+15 pre-reforge target odds vs in-game Equipment Score, level 90 reforge projection, stat-synergy coherence check warning on split rolls, low/avg/high next-roll impact preview).
+  6. Gear Owner Finder (ranked hero candidates with exact remaining stat budget across the other 4–5 pieces).
+  7. Farming Priorities (slot-by-slot +15 coverage against optimizer targets / popular RTA builds, short-slot flags, ranked Hunts/Rift).
+  8. Build Optimizer & By-Hero upgrades (hard `max` Speed cap for speed tuning, strict vs close matches toggle, "Keep current speed" floor button, per-hero average Equipment Score, set filter in By-Hero view).
+  9. Homework Checklist (Daily / Weekly / Rotation 2–3w / Monthly tasks, server reset timezone, live countdown timer, automatic rollover reset, custom tasks).
+  10. RTA Draft & Match Analysis upgrades (skill-effect search in Draft picker, optional hover Skill Tooltips, "Show more recommendations" 8→14 expansion, First vs Second Pick win rate & Playstyle breakdown in History).
+
+**Changed:**
+- **Epic7Coach Tool v1.0.8 & `Epic7Coach.json` support:**
+  - New pure module `js/coachfile.js` (`E7CoachFile`): pins `v1.0.8` (`TOOL`), forgiving `Epic7Coach.json` reader (equipped, bag, and Gear Storage items marked `stored: true`, plus hero artifacts/EE/imprints), `coverageOf()`.
+  - Generalized `desktop/ariatool.js` (`slug`, `T.name`) to manage both Aria Importer and Epic7Coach Tool; added `coachTool()`, `e7:coach` IPC, `E7Desktop.coach`, and `e7:gear-file` `'coach'` action in `desktop/main.js` and `desktop/preload.js`.
+  - Updated `js/gearfile.js`, `js/gearstore.js`, `js/gearsort.js`, `js/gear-board.js`, `js/app.js`, `vision.html`, `rta.html`, `gear.html`, and `js/gear-app.js` (Import & rules card, `#gs-kind` label `Epic7Coach Tool`, `#gs-cov` scan coverage summary).
+- **Gear Lab — Enhance Assist, Gear Owner Finder, Farming Priorities & Speed Tuning:**
+  - New pure module `js/gearcoach.js` (`E7GearCoach`): `coherence()`, `project90()`, `nextRollImpact()`, `enhanceAssist()`, `ownerFinder()`, `farmingPriorities()`.
+  - Updated `js/gearauto.js` (`optimize()` hard `max` ceilings and `strict` matching flag), `gear.html`, and `js/gear-app.js`: item detail Synergy / Next-roll impact / collapsible Gear Owner Finder; Upgrades & space tab Farming Priorities (`#farm-card`, `#farm-meta`) and Enhance Assist + Owner Finder (`#b-target`, `#b-check`); Auto-gear `#ag-spd-max`, `#ag-strict`, `#ag-keep-spd`; By-Hero average Equipment Score & `#f-set` filter.
+- **New Library module (`library.html`):**
+  - New pure module `js/library.js` (`E7Library`), UI `js/library-app.js`, and page `library.html` with 3 tabs: Hero Library (role-colored & dual-role borders, skill-effect search, side-by-side build comparison), Artifact Library (inline effects toggle, identical-effect grouping, hero users, optional CeciliaBot artifact effects cached in `e7-cecilia-artifacts`), and customizable Tier List (drag/click move, custom tiers via `E7Ask`, PNG canvas export).
+  - Added `library.html` to `desktop/package.json` `extraResources`, to `.modules` nav across all module pages (marked `desktop-only` on `guild.html`), and as a card on `index.html`.
+- **Homework Checklist (`js/homework.js`, `index.html`, `js/home.js`):**
+  - New pure module `js/homework.js` (`E7Homework`) with Daily / Weekly / Rotation (2–3w) / Monthly tasks, server reset hours (Global/Europe/Asia/Korea/Japan), automatic rollover keys, live countdown timer, and custom tasks (`e7-homework`, only written after interaction). Updated `js/backup.js` to skip `e7-cecilia-artifacts` and summarize `e7-homework` and `e7-tierlist`.
+- **RTA Draft & Match Analysis (`js/rtasummary.js`, `rta.html`, `js/app.js`):**
+  - Added `pickOrder` and `playstyle()` to `js/rtasummary.js`; wired skill-effect search, optional hover Skill Tooltips (`#filter-tips`, `#draft-tip`), "Show more recommendations" (`#suggest-more`, 8 → 14), and First vs Second Pick + Playstyle cards in History (shown even before a top-player model is fitted).
+- **Styling & Docs:** responsive CSS in `css/styles.css`, updated `docs/SOURCES.md`, `docs/HANDOFF.md`, `CLAUDE.md`.
+
+**Bugs found and fixed:**
+- `GearStore.load()` in `js/gearstore.js` coerced any non-`'aria'` `fileKind` to `'fribbels'`, stripping `'coach'` on reload → preserved `'coach'`.
+- Initial dual-role threshold (`1.8`) in `js/library.js` tagged 376/395 heroes as dual-role → raised secondary threshold to `2.2` (222/395 dual-role).
+- Typing a hero in Auto-gear `#ag-hero` and clicking `#ag-keep-spd` blurred `#ag-hero`, inserting `#ag-tiers` above `.btn-row` and shifting the button away before `mouseup` → moved `#ag-tiers` below `.btn-row`.
+- History First vs Second pick and Playstyle cards were hidden when no top-player model was fitted → rendered them in `#hist-review` whenever enabled matches exist.
+- Fixed dropped edits in `js/gear-app.js` (`#gs-kind` / `#gs-cov`) and `js/app.js` (`#draft-tip` / `#suggest-more`) caught by headless Chrome E2E verification.
+
+**Tested:**
+- Unit tests (`npm test`): **416 passed, 0 failed** (1 skipped PowerShell test), including 4 new suites: `tests/coachfile.test.js`, `tests/gearcoach.test.js`, `tests/library.test.js`, `tests/homework.test.js`, plus `tests/no-prompt.test.js`, `tests/desktop.test.js`, `tests/theme.test.js`, `tests/backup.test.js`, `tests/ariatool-desktop.test.js`.
+- Browser E2E (headless Google Chrome via Python Playwright across all 10 module pages; Node Playwright test also added at `tests/e2e/epic7coach-features.e2e.js`): verified all 10 pages + Library nav link, `guild.html` web-mode hiding, clean `index.html` backup + Homework checklist (4 periods, custom task, server timezone, live countdown), `library.html` (395 heroes, 222 dual-role, 32 revive matches, Arbiter Vildred compare, 120 artifacts, Tagehel search, Tier List + custom tier), `gear.html` (`Epic7Coach.json` import, scan coverage, item detail Synergy/Next-roll/Owner Finder, By-Hero avg score, Farming Priorities, Enhance Assist + Owner Finder, Auto-gear Keep current speed / max speed / strict), `rta.html` (skill-effect search, hover Skill Tooltips, Show more 8→14, History First vs Second pick & Playstyle), and 390px mobile zero horizontal overflow — **0 page errors**.
+- **Not tested:** Windows itself, launching the real `Epic7CoachTool.exe` on Windows, importing a real `Epic7Coach.json` produced by the game, live Electron Windows build, or live CeciliaBot artifact fetch against the network.
+
+**Open / unverified:**
+- No real `Epic7Coach.json` file was available to inspect (Epic7CoachTool is closed-source), so `js/coachfile.js` uses a forgiving parser across common JSON shapes. Once the owner exports a real `Epic7Coach.json` on Windows, verify all items, Gear Storage pieces, and hero extras import cleanly and share any mismatched field names if needed.
+
 ## 2026-12-20 · #154 · Cards: E7gear's profile card gallery and card program in the app · this commit (previous: `18f19ce`)
 
 **Asked for:** "https://e7gear.github.io/e7-profilecard/ integrate this into our app".

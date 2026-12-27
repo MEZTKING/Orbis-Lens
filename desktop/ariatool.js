@@ -18,10 +18,10 @@ const crypto = require('crypto');
 function create({ dir, tool, documents, platform = process.platform, fetchImpl = null, open = null, onChange = null }) {
   const T = tool;
   const supported = platform === 'win32';
-  const home = path.join(dir, `aria-${T.version}`);
+  const home = path.join(dir, `${T.slug || 'aria'}-${T.version}`);
   const exe = path.join(home, T.file);
   const part = path.join(dir, 'download.part');
-  const folder = path.join(documents, T.folder);
+  const folder = T.folder ? path.join(documents, T.folder) : documents;
   const defaultExport = path.join(folder, T.files[0]);
   let installing = null;
   let error = '';
@@ -53,7 +53,7 @@ function create({ dir, tool, documents, platform = process.platform, fetchImpl =
   }
   async function install() {
     if (installing) return status();
-    if (!supported) throw new Error('Aria Importer is a Windows program.');
+    if (!supported) throw new Error(`${T.name} is a Windows program.`);
     if (!fetchImpl) throw new Error('This app cannot download here.');
     error = '';
     installing = { got: 0, total: T.bytes || 0 };
@@ -95,8 +95,8 @@ function create({ dir, tool, documents, platform = process.platform, fetchImpl =
   }
   /** Start the exporter in its own window. -> status (error set when Windows could not start it). */
   async function start() {
-    if (!supported) throw new Error('Aria Importer is a Windows program.');
-    if (!fs.existsSync(exe)) throw new Error('Aria Importer is not on this PC yet.');
+    if (!supported) throw new Error(`${T.name} is a Windows program.`);
+    if (!fs.existsSync(exe)) throw new Error(`${T.name} is not on this PC yet.`);
     error = '';
     const r = open ? await open(exe) : 'This app cannot start programs here.';
     if (r) error = `Windows could not start it: ${r}`;

@@ -298,10 +298,20 @@
   $('#hero-form').role.innerHTML = Object.entries(R.ROLE_LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 
   function filterHeroes(q, el, role, ownedOnly) {
+    const raw = String(q || '').trim().toLowerCase();
     q = R.normName(q);
-    return cache.heroes.filter(
-      (h) => (!q || R.normName(h.name).includes(q)) && (!el || h.element === el) && (!role || h.role === role) && (!ownedOnly || cache.owned.has(h.code)),
-    );
+    const K = window.E7Knowledge;
+    const HI = window.HeroInfo;
+    return cache.heroes.filter((h) => {
+      if (el && h.element !== el) return false;
+      if (role && h.role !== role) return false;
+      if (ownedOnly && !cache.owned.has(h.code)) return false;
+      if (!q) return true;
+      if (R.normName(h.name).includes(q)) return true;
+      if (HI && HI.tagList(h.code).some((t) => String(t.tag || '').toLowerCase().includes(raw))) return true;
+      if (K && K.mechanics(h.code).some((m) => String(m.label || '').toLowerCase().includes(raw) || String(m.tag || '').toLowerCase().includes(raw))) return true;
+      return false;
+    });
   }
 
   /** Find the best hero for typed text: exact name, then starts-with, then contains. */
@@ -772,17 +782,22 @@
     box.classList.remove('hidden');
   }
 
+  let suggestExpanded = false;
   function renderSuggestions(step) {
     const d = store.draft;
     const ctx = suggestionContext();
+    const limit = suggestExpanded ? 14 : 8;
     let items = [];
     let title = 'Draft complete';
+    let canMore = false;
     if (step && step.phase === 'preban') {
       title = step.player === 'me' ? 'Preban ideas' : 'What they may preban';
-      items = step.player === 'me' ? L.suggestPrebans(d, cache.heroes, ctx) : [];
+      items = step.player === 'me' ? L.suggestPrebans(d, cache.heroes, ctx, limit) : [];
+      canMore = step.player === 'me' && items.length >= 8;
     } else if (step && step.phase === 'pick') {
       title = step.player === 'me' ? 'Suggested picks for you' : 'What the opponent may pick';
-      items = L.suggestPicks(d, cache.heroes, ctx);
+      items = L.suggestPicks(d, cache.heroes, ctx, limit);
+      canMore = items.length >= 8;
     } else if (step) {
       title = step.player === 'me' ? 'Most dangerous enemy heroes' : 'Which of yours they may ban';
       items = L.suggestPostban(d, cache.heroes, ctx, step.player);
@@ -800,11 +815,23 @@
       : step
         ? `<li class="hint">Nothing to suggest yet. Suggestions improve as you log matches, set tiers, counters and synergies, and import your roster.</li>`
         : '';
+    const moreBtn = $('#suggest-more');
+    if (moreBtn) {
+      moreBtn.classList.toggle('hidden', !canMore);
+      moreBtn.textContent = suggestExpanded ? 'Show fewer recommendations' : 'Show more recommendations';
+    }
+  }
+  if ($('#suggest-more')) {
+    $('#suggest-more').addEventListener('click', () => {
+      suggestExpanded = !suggestExpanded;
+      renderSuggestions(L.currentStep(store.draft));
+    });
   }
 
   function selectHero(code) {
     if (L.canSelect(store.draft, code)) return false;
     logSuggestion(code);
+    suggestExpanded = false;
     store.draft = { ...L.select(store.draft, code), opponent: store.draft.opponent };
     save();
     renderDraft();
@@ -823,6 +850,34 @@
     const b = e.target.closest('.hero-btn');
     if (b && !b.disabled) selectHero(b.dataset.code);
   });
+  // Optional hover skill tooltip in the Draft picker (Epic7Coach-style)
+  const draftTip = $('#draft-tip');
+  const hideTip = () => draftTip && draftTip.classList.add('hidden');
+  if (draftTip) {
+    $('#hero-grid').addEventListener('mouseover', (e) => {
+      if (!$('#filter-tips') || !$('#filter-tips').checked) return hideTip();
+      const b = e.target.closest('.hero-btn');
+      if (!b) return;
+      const h = cache.byCode.get(b.dataset.code);
+      if (!h) return hideTip();
+      const mechs = window.E7Knowledge ? window.E7Knowledge.mechanics(h.code) : [];
+      const tags = window.HeroInfo ? window.HeroInfo.tagList(h.code) : [];
+      const chips = [
+        ...mechs.slice(0, 6).map((m) => `<span class="tag">${esc(m.label || m.tag)}</span>`),
+        ...tags.slice(0, 5).map((t) => `<span class="tag">${esc(t.tag)}</span>`),
+      ];
+      const bld = window.E7Knowledge ? (window.E7Knowledge.builds(h.code) || [])[0] : null;
+      const opener = window.E7Knowledge ? window.E7Knowledge.opener(h.code) : null;
+      const myNote = (store.notes[h.code] && store.notes[h.code].notes) || '';
+      draftTip.innerHTML = `<div><b>${esc(h.name)}</b> <span class="hint">${esc(R.ELEMENT_LABEL[h.element] || h.element)} ${esc(R.ROLE_LABEL[h.role] || h.role)}${opener ? ' · Opener' : ''}</span></div>
+        ${chips.length ? `<div class="dt-tags">${chips.join(' ')}</div>` : '<div class="hint small">Click ⓘ on a hero to load full CeciliaBot skill text.</div>'}
+        ${bld ? `<div class="hint small">Common build: ${esc((bld.sets || []).join(' / '))}${bld.artifact ? ` · ${esc(bld.artifact)}` : ''}</div>` : ''}
+        ${myNote ? `<div class="hint small">Note: ${esc(myNote.slice(0, 120))}</div>` : ''}`;
+      draftTip.classList.remove('hidden');
+    });
+    $('#hero-grid').addEventListener('mouseleave', hideTip);
+    if ($('#filter-tips')) $('#filter-tips').addEventListener('change', hideTip);
+  }
   $('#suggest-list').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-code]');
     if (b) selectHero(b.dataset.code);
@@ -1062,14 +1117,41 @@
     const el = $('#hist-review');
     const SM = window.E7RtaSummary;
     if (!el || !SM) return;
+    const ms = cache.enabledMatches;
     const eng = reviewEngine();
+    const buildPickAndStyle = (sObj, listMs) => {
+      const ps = SM.playstyle ? SM.playstyle(listMs, { roleOf: (c) => (cache.byCode.get(c) || {}).role, openerOf: (c) => (window.E7Knowledge ? window.E7Knowledge.opener(c) : null) }) : null;
+      const po = sObj.pickOrder || { first: { n: 0, wins: 0 }, second: { n: 0, wins: 0 } };
+      const poCard = po.first.n + po.second.n
+        ? `<div class="card"><h4>First vs Second pick</h4><table class="mini"><tbody>
+            <tr><td>First pick</td><td>${po.first.n}</td><td class="meta">${po.first.n ? `${po.first.wins} won (${pct(po.first.wins, po.first.n)})` : '—'}</td></tr>
+            <tr><td>Second pick</td><td>${po.second.n}</td><td class="meta">${po.second.n ? `${po.second.wins} won (${pct(po.second.wins, po.second.n)})` : '—'}</td></tr></tbody></table></div>`
+        : '';
+      const psCard = ps && ps.total
+        ? `<div class="card"><h4>Playstyle${ps.dominant ? ` · ${esc(ps.dominant)}` : ''}</h4><table class="mini"><tbody>${ps.buckets
+            .filter((b) => b.n > 0)
+            .map((b) => `<tr><td>${esc(b.label)} <span class="hint">${esc(b.hint)}</span></td><td>${b.share}% (${b.n})</td><td class="meta">${b.winRate}% win</td></tr>`)
+            .join('')}</tbody></table></div>`
+        : '';
+      return { poCard, psCard };
+    };
     if (!eng || !eng.ready) {
-      el.classList.add('hidden');
+      if (!ms.length) {
+        el.classList.add('hidden');
+        return;
+      }
+      const s = SM.summary(ms, () => null);
+      const { poCard, psCard } = buildPickAndStyle(s, ms);
+      if (!poCard && !psCard) {
+        el.classList.add('hidden');
+        return;
+      }
+      el.classList.remove('hidden');
+      el.innerHTML = `<h3>Match style &amp; pick order <span class="src learned">your matches</span></h3><div class="cards rs-cards">${poCard}${psCard}</div>`;
       return;
     }
     const memo = new Map();
     const rv = (m) => (memo.has(m) ? memo.get(m) : (memo.set(m, reviewOf(m)), memo.get(m)));
-    const ms = cache.enabledMatches;
     const now = Date.now();
     const span = reviewSpan === 'all' ? {} : { from: now - Number(reviewSpan) * SM.DAY, to: now + SM.DAY };
     const s = SM.summary(ms, rv, span);
@@ -1078,8 +1160,9 @@
     const pc = (x) => `${Math.round(x * 100)}%`;
     const sel = `<select id="hist-review-span">${[['7', 'Last 7 days'], ['30', 'Last 30 days'], ['all', 'All matches']].map(([v, t]) => `<option value="${v}"${v === reviewSpan ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
     const head = `<h3>Your drafts, added up ${REVIEW_SRC} ${sel}</h3>`;
+    const { poCard, psCard } = buildPickAndStyle(s, ms);
     if (!s.reviewed) {
-      el.innerHTML = `${head}<p class="hint">No reviewed matches in this period (a match needs at least four heroes recorded on each side).</p>`;
+      el.innerHTML = `${head}<p class="hint">No reviewed matches in this period (a match needs at least four heroes recorded on each side).</p>${poCard || psCard ? `<div class="cards rs-cards">${poCard}${psCard}</div>` : ''}`;
       return;
     }
     const list = (title, rows, hint) => `<div class="card"><h4>${title}</h4>${rows.length ? `<ul class="plain-list small">${rows.join('')}</ul>` : `<p class="hint">${hint}</p>`}</div>`;
@@ -1093,6 +1176,7 @@
           <tr><td>Even</td><td>${s.draft.even.n}</td><td class="meta">${s.draft.even.wins} won</td></tr>
           <tr><td>Behind</td><td>${s.draft.behind.n}</td><td class="meta">${s.draft.behind.wins} won</td></tr></tbody></table>
           ${s.slots.length ? `<p class="hint">Average cost per pick: ${s.slots.map((x) => `#${x.slot} ${x.avgCost}`).join(' · ')}</p>` : ''}</div>
+        ${poCard}${psCard}
         ${list('Costly picks again and again', s.costly.map((h) => `<li>${heroChip(h.code)} <span class="meta">costly in ${h.costly} of ${h.picks} picks · about −${h.avgCost} each${lost(h.losses)}</span></li>`), 'No hero was a costly pick twice.')}
         ${list('The model keeps preferring', s.wanted.map((h) => `<li>${heroChip(h.code)} <span class="meta">${h.n}× better than your pick · about +${h.avgPp}</span></li>`), 'No hero was the better pick twice.')}
         ${list('You pick into', s.into.map((h) => `<li>${heroChip(h.code)} <span class="meta">${h.n}× already on the board · ${h.avgPp} for your pick${lost(h.losses)}</span></li>`), 'No enemy hero twice.')}
@@ -1810,17 +1894,26 @@
     e.target.value = '';
     if (!file) return;
     try {
-      // (an Aria Importer file, DEVLOG #146: js/ariafile.js gives it back in the shape of a gear.txt)
+      // (Aria Importer or Epic7Coach Tool files: converted to gear.txt shape)
       const raw = await file.text();
-      const gf = window.E7AriaFile ? window.E7AriaFile.read(raw) : { data: JSON.parse(raw), text: raw, aria: null };
+      let gf = window.E7AriaFile ? window.E7AriaFile.read(raw) : { data: JSON.parse(raw), text: raw, aria: null };
+      let coach = null;
+      if (!gf.aria && window.E7CoachFile) {
+        const cf = window.E7CoachFile.read(raw);
+        if (cf.coach) {
+          gf = { data: cf.data, text: cf.text, aria: null };
+          coach = cf.coach;
+        }
+      }
       const text = gf.text;
       const r = R.parseFribbels(text, cache.heroes);
       const builds = G.extractBuilds(gf.data, cache.heroes);
-      store.fribbels = { source: 'fribbels', fileName: file.name, importedAt: new Date().toISOString(), ...(gf.aria ? { via: 'Aria Importer' } : {}), ...r, builds };
+      const via = gf.aria ? 'Aria Importer' : coach ? 'Epic7Coach Tool' : '';
+      store.fribbels = { source: 'fribbels', fileName: file.name, importedAt: new Date().toISOString(), ...(via ? { via } : {}), ...r, builds };
       // share the full inventory with the Gear Sorter page (gear.html)
       try {
         const g = JSON.parse(localStorage.getItem('rta-gear-v1') || '{}') || {};
-        localStorage.setItem('rta-gear-v1', JSON.stringify({ ...g, fileName: file.name, importedAt: store.fribbels.importedAt, fileKind: gf.aria ? 'aria' : 'fribbels', units: gf.aria ? gf.aria.units : {}, items: window.RTAGearSort ? window.RTAGearSort.slimInventory(gf.data, cache.heroes) : [] }));
+        localStorage.setItem('rta-gear-v1', JSON.stringify({ ...g, fileName: file.name, importedAt: store.fribbels.importedAt, fileKind: gf.aria ? 'aria' : coach ? 'coach' : 'fribbels', units: gf.aria ? gf.aria.units : coach ? coach.units : {}, items: window.RTAGearSort ? window.RTAGearSort.slimInventory(gf.data, cache.heroes) : [] }));
       } catch (_) { /* storage full: the Gear page can import on its own */ }
       store.settings.useFribbels = true;
       save();

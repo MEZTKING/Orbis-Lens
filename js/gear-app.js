@@ -31,6 +31,7 @@
   function renderUpTab() {
     upStale = false;
     renderUpgrades();
+    renderFarming();
     renderClean();
   }
   /** Show the tab an element lives in (a link from one tab to something in another). */
@@ -126,13 +127,16 @@
       ? info.missing
         ? info.aria
           ? `waiting for Aria Importer to write ${info.path}: it is imported as soon as it is there.`
-          : `${info.path} is not there any more.`
+          : info.coach
+            ? `waiting for Epic7Coach Tool to write ${info.path}: it is imported as soon as it is there.`
+            : `${info.path} is not there any more.`
         : `watching ${info.path}${gs.filePath === info.path && when ? ` · last re-import ${when}` : ''}`
       : info.suggest
-        ? 'off. Use Aria Importer\'s file, or the Fribbels optimizer\'s autosave (it saves everything whenever its data changes), or your gear.txt.'
-        : 'off. Use Aria Importer\'s file, or choose your gear.txt (or the Fribbels optimizer\'s autosave.json): every new version is imported by itself.';
+        ? 'off. Use Aria Importer\'s file, Epic7Coach.json, or the Fribbels optimizer\'s autosave, or your gear.txt.'
+        : 'off. Use Aria Importer\'s file, Epic7Coach.json, or choose your gear.txt (or the Fribbels optimizer\'s autosave.json): every new version is imported by itself.';
     $('#gf-auto').classList.toggle('hidden', !(info.suggest && !info.path));
     $('#gf-aria').classList.toggle('hidden', !!(info.path && info.aria));
+    if ($('#gf-coach')) $('#gf-coach').classList.toggle('hidden', !!(info.path && info.coach));
     $('#gf-stop').classList.toggle('hidden', !info.path);
   }
   // ---- Aria Importer, the gear exporter (DEVLOG #146): a separate program; the desktop app downloads the pinned
@@ -176,11 +180,51 @@
     DA.onChanged(renderAria);
     DA.status().then(renderAria);
   }
+  // ---- Epic7Coach Tool (github.com/Epic7Coach/Epic7CoachTool): separate Windows scanner, pinned release
+  const DC = window.E7Desktop && window.E7Desktop.coach;
+  const COACH = window.E7CoachFile ? window.E7CoachFile.TOOL : null;
+  function renderCoach(st) {
+    if (!COACH || !$('#coach-state')) return;
+    const el = $('#coach-state');
+    if (!DC || !st) {
+      el.textContent = `· get ${COACH.file} (v${COACH.version}) from its page, scan in game, save ${COACH.files[0]}, and import it here.`;
+      return;
+    }
+    const mb = (n) => Math.round(n / 1048576);
+    el.textContent = !st.supported
+      ? '· works on Windows only.'
+      : st.installing
+        ? `· downloading… ${mb(st.installing.got)} MB of ${mb(st.installing.total || COACH.bytes)} MB`
+        : st.error
+          ? `· ${st.error}`
+          : st.present
+            ? `· version ${st.tool.version} is on this PC${st.exportFile ? ` · found ${st.exportFile.name}, saved ${new Date(st.exportFile.mtime).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ' · save Epic7Coach.json after scanning'}.`
+            : `· not on this PC yet (${mb(COACH.bytes)} MB, version ${COACH.version}, checked against its published fingerprint).`;
+    el.classList.toggle('bad', !!st.error);
+    $('#coach-get').classList.toggle('hidden', !st.supported || st.present);
+    $('#coach-get').disabled = !!st.installing;
+    $('#coach-start').classList.toggle('hidden', !st.supported || !st.present);
+    $('#coach-remove').classList.toggle('hidden', !st.present);
+  }
+  renderCoach(null);
+  if (DC && $('#coach-get')) {
+    const act = (fn) => () => fn().then(renderCoach, (e) => renderCoach({ supported: true, error: e.message, tool: COACH, present: false }));
+    $('#coach-get').addEventListener('click', act(() => DC.install()));
+    $('#coach-start').addEventListener('click', act(async () => {
+      const st = await DC.start();
+      if (!st.error && DF && DF.useCoach) DF.useCoach().then(renderGearFile);
+      return st;
+    }));
+    $('#coach-remove').addEventListener('click', act(() => DC.remove()));
+    DC.onChanged(renderCoach);
+    DC.status().then(renderCoach);
+  }
   if (DF) {
     const refresh = () => DF.info().then(renderGearFile);
     $('#gf-choose').addEventListener('click', () => DF.choose().then(renderGearFile));
     $('#gf-auto').addEventListener('click', () => DF.useAutosave().then(renderGearFile));
     $('#gf-aria').addEventListener('click', () => DF.useAria().then(renderGearFile));
+    if ($('#gf-coach') && DF.useCoach) $('#gf-coach').addEventListener('click', () => DF.useCoach().then(renderGearFile));
     $('#gf-stop').addEventListener('click', () => DF.stop().then(renderGearFile));
     DF.onChanged(() => setTimeout(refresh, 1500));
     addEventListener('storage', (e) => e.key === GS.KEY && refresh());
@@ -284,23 +328,46 @@
     const isFixed = fixed.includes(k);
     return `<div class="ed-row${k === 'main' ? ' main' : ''}${isFixed ? ' fixed' : ''}"><select data-ed="${k}:type">${(k === 'main' ? '' : '<option value="">(none)</option>') + EDIT_TYPES.map((t) => `<option value="${t}"${st && st.type === t ? ' selected' : ''}>${esc(statLabel(t))}</option>`).join('')}</select><input type="number" min="0" data-ed="${k}:value" value="${st ? esc(st.value) : ''}" />${isFixed ? `<span class="was" title="What the screen reader read">read: ${esc(readText(was))}</span>` : ''}</div>`;
   }
+  const GC = window.E7GearCoach;
   function simBlock(r) {
     const it = r.item;
     if (!SIM) return '';
+    const coh = GC ? GC.coherence(it) : null;
+    const cohHtml = coh && coh.score > 0 ? `<div class="hint coh-${coh.verdict}"><b>Synergy:</b> ${esc(coh.summary)}</div>` : '';
     if (Number(it.enhance) >= 15) {
-      if (r.reforgedWss === r.wss) return '';
+      if (r.reforgedWss === r.wss) return cohHtml ? `<div class="gd-block sim">${cohHtml}</div>` : '';
       const ref = S.reforgedSubs(it);
-      return `<div class="gd-block sim"><b>Reforge (level 85 → 90)</b><div class="sim-subs">${ref.map((x, k) => `<span>${esc(STAT_NAME[x.type] || x.type)} ${esc(val(it.subs[k]))} → <b>${esc(val(x))}</b></span>`).join('')}</div><div>${SCN()} ${SC(r)} → <b>${SCref(r)}</b></div></div>`;
+      return `<div class="gd-block sim"><b>Reforge (level 85 → 90)</b>${cohHtml}<div class="sim-subs">${ref.map((x, k) => `<span>${esc(STAT_NAME[x.type] || x.type)} ${esc(val(it.subs[k]))} → <b>${esc(val(x))}</b></span>`).join('')}</div><div>${SCN()} ${SC(r)} → <b>${SCref(r)}</b></div></div>`;
     }
     const out = SIM.outcomes(it, { runs: 1000, rng: SIM.rngFrom(12345), keep: gs.rules.keepWss, speedKeep: gs.rules.speedKeep });
     const one = SIM.simulate(it, SIM.rngFrom(simSeed * 7919));
     const steps = one.steps.map((x) => `<div class="sim-step"><span class="sim-at">+${x.at}</span> ${x.kind === 'new' ? 'new substat: ' : ''}${esc(STAT_NAME[x.type] || x.type)} <b>+${x.add}${pct(x.type) ? '%' : ''}</b></div>`).join('');
     const reforged = Number(it.level) === 85 ? ` → <b>${SC15(one.reforgedWss)}</b> after reforge` : '';
-    return `<div class="gd-block sim"><b>Simulate enhancing to +15</b>
+    const ea = GC ? GC.enhanceAssist(it, { targetWss: gs.rules.keepWss, rules: gs.rules, runs: 600 }) : null;
+    const nr = ea && ea.nextRoll
+      ? `<div class="hint">Next +${ea.nextRoll.at} roll (${esc(S.STATS[ea.nextRoll.stat] || ea.nextRoll.stat)}): low (+${ea.nextRoll.low.add}) → <b>${ea.nextRoll.low.chancePreReforge}%</b> · avg (+${ea.nextRoll.avg.add}) → <b>${ea.nextRoll.avg.chancePreReforge}%</b> · high (+${ea.nextRoll.high.add}) → <b>${ea.nextRoll.high.chancePreReforge}%</b> to hit ${ea.targetWss}+ pre-reforge</div>`
+      : '';
+    return `<div class="gd-block sim"><b>Simulate enhancing to +15</b>${cohHtml}
       <div class="sim-range" title="1000 simulated enhancements">Usual result: ${SCN().toLowerCase()} <b>${SC15(out.low)}–${SC15(out.high)}</b> <span class="hint">(worst ${SC15(out.worst)}, best ${SC15(out.best)}${Number(it.level) === 85 ? `; after reforge ~${SC15(out.reforged.mid)}` : ''})</span></div>
       <div class="hint">${Math.round(out.chanceKeep * 100)}% of the time it ends at ${SC15(gs.rules.keepWss)}+ (your "keep" line)${out.speed.now ? ` · speed ${out.speed.now} now, at most ${out.speed.max}: ${Math.round(out.speed.chance * 100)}% of the time it ends at ${out.speed.keep}+` : ''}</div>
+      ${nr}
       <div class="sim-run"><div class="hint">One try:</div>${steps}<div>Result: ${one.item.subs.map((x) => `${esc(S.STATS[x.type] || x.type)} ${esc(val(x))}`).join(' · ')}</div><div>${SCN()} <b>${SC15(one.wss)}</b>${reforged}</div></div>
       <button class="btn" data-act="reroll">Roll again</button></div>`;
+  }
+  function ownerFinderBlock(it) {
+    if (!GC || !evald.profiles.length) return '';
+    const poolHeroes = evald.profiles.map((p) => byCode.get(p.code)).filter(Boolean);
+    const owners = GC.ownerFinder(it, poolHeroes, {
+      baseOf: (c) => BASE[c],
+      targetOf: (c) => (gs.targets && gs.targets[c]) || null,
+      wearingOf: (c) => wearing(c),
+      profiles: evald.profiles,
+      limit: 5,
+    }).filter((o) => o.lines.length);
+    if (!owners.length) return '';
+    return `<details class="gd-block owner-finder"><summary><b>Gear Owner Finder</b> <span class="hint">(remaining stat budget on other pieces)</span></summary>
+      ${owners.map((o) => `<div class="of-row"><div class="clickable" data-hero="${esc(o.code)}">${portrait(o.code)} <b>${esc(nameOf(o.code))}</b>${o.setMatch ? ' <span class="src notes">set match</span>' : ''} <span class="hint">${esc(o.source)}</span></div>${o.lines.map((l) => `<div class="hint small">${esc(l)}</div>`).join('')}</div>`).join('')}
+    </details>`;
   }
   function detail(r) {
     const it = r.item;
@@ -315,8 +382,9 @@
     const SET_SIZE = G.SETS[it.set] ? G.SETS[it.set][1] : '';
     const out = SIM && Number(it.enhance) < 15 ? SIM.outcomes(it, { runs: 1000, rng: SIM.rngFrom(12345), keep: gs.rules.keepWss, speedKeep: gs.rules.speedKeep }) : null;
     const adv = SIM ? SIM.advice(r, { rules: gs.rules, out, nameOf, worn: !!it.worn, show: showFor(r) }) : { action: VERDICT_LABEL[r.verdict], tone: '', text: r.reason };
+    const srcName = gs.fileKind === 'aria' ? 'Aria Importer' : gs.fileKind === 'coach' ? 'Epic7Coach Tool' : 'Fribbels';
     const head = `<div class="gd-head">${iconBox(it)}<div><div class="gd-rank">${esc(it.rank)} ${esc(it.gear)}</div><div class="gd-name">${esc(it.name && it.name.length > 2 ? it.name : `${setLabel(it.set)} ${it.gear}`)}</div>
-        <div class="hint">Level ${it.level} · +${it.enhance}${screen ? ' · <span class="src other">screen</span>' : ` · <span class="src fribbels">${gs.fileKind === 'aria' ? 'Aria Importer' : 'Fribbels'}</span>`}${it.worn ? ' · on a hero' : ''}${fixed.length ? ` · <b class="fixed-note">${fixed.length} fixed by you</b>` : ''}</div></div></div>`;
+        <div class="hint">Level ${it.level} · +${it.enhance}${screen ? ' · <span class="src other">screen</span>' : ` · <span class="src fribbels">${srcName}</span>`}${it.stored ? ' · storage' : ''}${it.worn ? ' · on a hero' : ''}${fixed.length ? ` · <b class="fixed-note">${fixed.length} fixed by you</b>` : ''}</div></div></div>`;
     const todo = `<div class="gd-todo tone-${adv.tone}"><span class="vd ${r.verdict}">${esc(adv.action)}</span> ${esc(adv.text)}</div>`;
     const shot = pic && pic.shot ? `<div class="shot-box"><img alt="The item as the game showed it" src="${pic.shot}" /></div><div class="shot-cap">What the game showed (${new Date(pic.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}). If a number below is wrong, change it.</div>` : '';
     const numbers = screen
@@ -334,7 +402,8 @@
       ${it.set && !screen ? `<div class="gd-set">${setBadge(it.set)} ${esc(setLabel(it.set))} Set ${SET_SIZE ? `<span class="hint">(${SET_SIZE} pieces)</span>` : ''}</div>` : ''}
       ${it.wornBy && !it.equipped ? `<div class="gd-block">On <span class="clickable" data-hero="${esc(it.wornBy)}">${portrait(it.wornBy)} ${esc(nameOf(it.wornBy))}</span> <span class="hint">(seen on their equipment screen)</span></div>` : ''}
       ${it.equipped ? `<div class="gd-block">Equipped on <span class="clickable" data-hero="${esc(it.equipped)}">${portrait(it.equipped)} ${esc(nameOf(it.equipped))}</span></div>` : ''}
-      <div class="gd-block"><b>Best for</b>${best}</div>`;
+      <div class="gd-block"><b>Best for</b>${best}</div>
+      ${ownerFinderBlock(it)}`;
   }
   /** A number changed in the details panel (screen items only); the reading is kept in item.read to go back. */
   function editItem(id, field, value) {
@@ -385,9 +454,10 @@
     recompute();
     render();
   });
-  /** One row per hero: their 6 slots in order, active sets, gear score total. */
+  /** One row per hero: their 6 slots in order, active sets, gear score total & average per piece. */
   function heroRows() {
     const q = $('#f-hero').value.trim();
+    const stFilter = $('#f-set').value;
     const qh = q ? HEROES.find((h) => R.normName(h.name) === R.normName(q)) : null;
     const byHero = new Map();
     for (const r of evald.results) {
@@ -397,7 +467,13 @@
       byHero.get(c)[r.item.gear] = r;
     }
     if (!byHero.size) return `<p class="hint">${gs.items.length ? 'No equipped gear found (import a gear.txt that includes your heroes).' : 'Import gear.txt to start.'}</p>`;
-    return [...byHero.entries()]
+    const rows = [...byHero.entries()]
+      .filter(([, slots]) => {
+        if (!stFilter) return true;
+        const items = Object.values(slots);
+        const need = (G.SETS[stFilter] || [0, 2])[1];
+        return items.filter((r) => r.item.set === stFilter).length >= need;
+      })
       .sort((a, b) => nameOf(a[0]).localeCompare(nameOf(b[0])))
       .map(([code, slots]) => {
         const items = Object.values(slots);
@@ -412,11 +488,12 @@
           .join('') || '<span class="hint">no full set</span>';
         const spd = items.reduce((n, r) => n + (r.item.main.type === 'Speed' ? r.item.main.value : 0) + r.item.subs.filter((x) => x.type === 'Speed').reduce((m, x) => m + x.value, 0), 0);
         const total = items.reduce((n, r) => n + SC(r), 0);
+        const avg = items.length ? Math.round((total / items.length) * 10) / 10 : 0;
         return `<div class="hg-row"><div class="hg-hero clickable" data-hero="${esc(code)}">${portrait(code)}<b>${esc(nameOf(code))}</b>
-            <div class="hint">${SCN().toLowerCase()} ${Math.round(total)} · +${spd} speed from gear</div><div class="hg-sets">${sets}</div></div>
+            <div class="hint">${SCN().toLowerCase()} ${Math.round(total)} (avg <b>${avg}</b>) · +${spd} speed from gear</div><div class="hg-sets">${sets}</div></div>
           <div class="hg-slots">${G.GEAR_SLOTS.map((g) => (slots[g] ? tile(slots[g]) : `<div class="gtile hg-empty"><span class="hint">${g}: empty</span></div>`)).join('')}</div></div>`;
-      })
-      .join('');
+      });
+    return rows.join('') || '<p class="hint">No heroes wear that full set.</p>';
   }
   const VIEW_KEY = 'e7-gear-view';
   let selected = null;
@@ -456,10 +533,24 @@
   }
 
   function render() {
-    $('#gs-kind').textContent = gs.fileKind === 'aria' ? 'Aria Importer' : 'Fribbels'; // which program wrote the file (#146)
+    const kindLabel = gs.fileKind === 'aria' ? 'Aria Importer' : gs.fileKind === 'coach' ? 'Epic7Coach Tool' : 'Fribbels';
+    $('#gs-kind').textContent = kindLabel; // which program wrote the file (#146)
+    const cov = window.E7CoachFile && gs.items.length ? window.E7CoachFile.coverageOf(gs.items, gs.units) : null;
     $('#gs-src').innerHTML =
-      (gs.items.length ? `${gs.items.length} items from <b>${esc(gs.fileName)}</b>${gs.fileKind === 'aria' ? ' (Aria Importer)' : ''} (${new Date(gs.importedAt).toLocaleDateString()}) · ${gs.items.filter((i) => i.equipped).length} equipped · ${evald.profiles.length} heroes with gear` : 'No gear file imported.') +
+      (gs.items.length ? `${gs.items.length} items from <b>${esc(gs.fileName)}</b>${gs.fileKind === 'aria' || gs.fileKind === 'coach' ? ` (${kindLabel})` : ''} (${new Date(gs.importedAt).toLocaleDateString()}) · ${gs.items.filter((i) => i.equipped).length} equipped · ${evald.profiles.length} heroes with gear` : 'No gear file imported.') +
       (gs.scanned.length ? `<br>${gs.scanned.length} items read from the game screen <span class="src other">screen</span>${gs.useScanned ? '' : ' (switched off)'}` : '');
+    if ($('#gs-cov')) {
+      if (cov) {
+        const parts = [`${cov.equipped} equipped`, `${cov.spare} in bag`];
+        if (cov.storage) parts.push(`${cov.storage} in Gear Storage`);
+        if (cov.withArtifact || cov.withEE || cov.withImprint) {
+          parts.push(`hero extras: ${cov.withArtifact} artifacts · ${cov.withEE} EE · ${cov.withImprint} imprints`);
+        }
+        $('#gs-cov').textContent = `Scan coverage: ${parts.join(' · ')}`;
+      } else {
+        $('#gs-cov').textContent = '';
+      }
+    }
     for (const [sel, k] of Object.entries(RULE_INPUTS)) $(sel).value = gs.rules[k] + (SHIFTED[k] ? RULE_OFF() : 0);
     $('#r-score').value = gameMode() ? 'game' : 'wss';
     for (const el of document.querySelectorAll('[data-score-name]')) el.textContent = gameMode() ? 'score' : 'gear score';
@@ -606,7 +697,20 @@
       .map((i) => ({ type: document.querySelector(`[data-sub="${i}"]`).value, value: Number(document.querySelector(`[data-subv="${i}"]`).value) || 0 }))
       .filter((s) => s.type && s.value);
     const it = { id: 'shop', gear: $('#b-gear').value, set: $('#b-set').value, rank: $('#b-rank').value, level: Number($('#b-level').value) || 85, enhance: Number($('#b-enh').value) || 0, main: { type: $('#b-main').value, value: 0 }, subs, equipped: null };
-    if (!evald.profiles.length) return ($('#b-out').innerHTML = '<p class="hint">Import gear.txt first so the check knows your heroes.</p>');
+    const tgt = Number($('#b-target') && $('#b-target').value) || gs.rules.keepWss;
+    const ea = GC ? GC.enhanceAssist(it, { targetWss: tgt, rules: gs.rules, runs: 800 }) : null;
+    const eaHtml = ea
+      ? `<div class="ins ${ea.recommendation === 'keep_rolling' || ea.recommendation === 'done' ? 'good' : ea.recommendation === 'caution' ? 'warn' : 'bad'}">
+          <b>Enhance Assist:</b> ${esc(ea.reason)}
+          <div class="hint">Pre-reforge score <b>${ea.nowWss}</b> (Equipment Score <b>${ea.nowGame}</b>)${Number(it.level) === 85 ? ` · lv90 projection <b>${ea.projected90.mid}</b> pre-reforge / <b>${S.gameAt15(ea.projected90.mid)}</b> Eq. Score` : ''} · +15 target ${ea.targetWss}+: <b>${ea.chancePreReforge}%</b> pre-reforge${Number(it.level) === 85 ? ` (<b>${ea.chanceAfterReforge}%</b> after reforge)` : ''}</div>
+          <div class="hint"><b>Synergy:</b> ${esc(ea.coherence.summary)}</div>
+          ${ea.nextRoll ? `<div class="hint">Next +${ea.nextRoll.at} roll (${esc(S.STATS[ea.nextRoll.stat] || ea.nextRoll.stat)}): low (+${ea.nextRoll.low.add}, score ${ea.nextRoll.low.wss}) → <b>${ea.nextRoll.low.chancePreReforge}%</b> · avg (+${ea.nextRoll.avg.add}, score ${ea.nextRoll.avg.wss}) → <b>${ea.nextRoll.avg.chancePreReforge}%</b> · high (+${ea.nextRoll.high.add}, score ${ea.nextRoll.high.wss}) → <b>${ea.nextRoll.high.chancePreReforge}%</b></div>` : ''}
+        </div>`
+      : '';
+    if (!evald.profiles.length) {
+      $('#b-out').innerHTML = `${eaHtml}<p class="hint">Import a gear file to also check upgrades and Gear Owner Finder against your heroes.</p>`;
+      return;
+    }
     const byHero = new Map();
     for (const i of gs.items) if (i.equipped) {
       if (!byHero.has(i.equipped)) byHero.set(i.equipped, {});
@@ -614,8 +718,23 @@
     }
     const r = S.evaluate(it, evald.profiles, byHero, gs.rules);
     const worth = r.best[0] && r.best[0].delta > gs.rules.upgradeMargin;
-    $('#b-out').innerHTML = `<div class="ins ${worth || r.verdict === 'enhance' ? 'good' : 'warn'}"><b>${worth ? 'Worth buying' : r.verdict === 'enhance' ? 'Maybe: good start, needs enhancing' : 'Probably skip'}</b> · ${SCN().toLowerCase()} ${SC(r)}${r.potential.rollsLeft ? ` (≈${SC15(r.potential.expected)} at +15)` : ''}
-      <div>${r.best.filter((b) => b.delta > 0).map((b) => `${portrait(b.code)} ${esc(nameOf(b.code))} +${b.delta}`).join(' · ') || 'Not an upgrade for any hero right now.'}</div></div>`;
+    const poolHeroes = evald.profiles.map((p) => byCode.get(p.code)).filter(Boolean);
+    const owners = GC
+      ? GC.ownerFinder(it, poolHeroes, {
+          baseOf: (c) => BASE[c],
+          targetOf: (c) => (gs.targets && gs.targets[c]) || null,
+          wearingOf: (c) => wearing(c),
+          profiles: evald.profiles,
+          limit: 6,
+        })
+      : [];
+    const ownerHtml = owners.length
+      ? `<div class="gd-block"><b>Gear Owner Finder</b> <span class="hint">(who could use it &amp; remaining stat budget)</span>${owners
+          .map((o) => `<div class="of-row"><span class="clickable" data-hero="${esc(o.code)}">${portrait(o.code)} <b>${esc(nameOf(o.code))}</b></span>${o.setMatch ? ' <span class="src notes">set match</span>' : ''}${o.delta > 0 ? ` <small class="up">+${o.delta}</small>` : ''} <span class="hint">${esc(o.source)}</span>${o.lines.map((l) => `<div class="hint small">${esc(l)}</div>`).join('')}</div>`)
+          .join('')}</div>`
+      : '';
+    $('#b-out').innerHTML = `${eaHtml}<div class="ins ${worth || r.verdict === 'enhance' ? 'good' : 'warn'}"><b>${worth ? 'Worth buying' : r.verdict === 'enhance' ? 'Maybe: good start, needs enhancing' : 'Probably skip'}</b> · ${SCN().toLowerCase()} ${SC(r)}${r.potential.rollsLeft ? ` (≈${SC15(r.potential.expected)} at +15)` : ''}
+      <div>${r.best.filter((b) => b.delta > 0).map((b) => `${portrait(b.code)} ${esc(nameOf(b.code))} +${b.delta}`).join(' · ') || 'Not an upgrade for any hero right now.'}</div></div>${ownerHtml}`;
   });
 
 
@@ -1023,6 +1142,72 @@
     render();
     revealTab($('#gs-detail')).scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  // ---- Farming priorities (Epic7Coach-style +15 slot-by-slot set coverage) -------------------------------------------
+  function setKeyFromName(name) {
+    const low = String(name || '').trim().toLowerCase();
+    for (const [k, [label]] of Object.entries(G.SETS)) if (label.toLowerCase() === low || k.toLowerCase() === low) return k;
+    return '';
+  }
+  function renderFarming() {
+    const box = $('#farm-out');
+    if (!box || !GC) return;
+    const items = allItems();
+    if (!items.length) {
+      box.innerHTML = '<p class="hint">Import a gear file first to compare your +15 pieces against your heroes\' target sets.</p>';
+      return;
+    }
+    const useMeta = !!($('#farm-meta') && $('#farm-meta').checked);
+    const topBuilds = [];
+    if (useMeta && window.E7Knowledge) {
+      const K = window.E7Knowledge;
+      for (const h of HEROES) {
+        const bs = K.builds(h.code);
+        if (!bs || !bs.length) continue;
+        const b0 = bs[0];
+        const sets = (b0.sets || []).map(setKeyFromName).filter(Boolean);
+        if (sets.length) topBuilds.push({ code: h.code, picks: 100, sets, source: 'E7DaT knowledge' });
+      }
+    }
+    const fp = GC.farmingPriorities(items, evald.profiles.map((p) => byCode.get(p.code)).filter(Boolean), {
+      targetOf: (code) => {
+        const t = targetOf(code);
+        if (t && (t.set4 || (t.set2 && t.set2.length))) return t;
+        // fall back to full sets currently worn by this hero
+        const now = wearing(code);
+        const st = BASE[code] && now.length ? B.heroStats(BASE[code], now) : null;
+        if (!st) return null;
+        const full = st.sets.filter((x) => x.full > 0);
+        const set4 = (full.find((x) => B.SET_PIECES[x.set] === 4) || {}).set || '';
+        const set2 = full.filter((x) => B.SET_PIECES[x.set] === 2).map((x) => x.set);
+        return set4 || set2.length ? { set4, set2, byClass: true } : null;
+      },
+      priority: gs.priority || [],
+      topBuilds: useMeta ? topBuilds : null,
+      minPicks: 100,
+    });
+    if (!fp.sets.length) {
+      box.innerHTML = '<p class="hint">No target sets yet. Add heroes to your Roster Board (Heroes tab) or tick "Also include popular RTA builds" above.</p>';
+      return;
+    }
+    const topHunts = fp.hunts.filter((h) => h.sets.length).slice(0, 4);
+    const huntLine = topHunts.length
+      ? `<div class="farm-hunts"><b>Farm first:</b> ${topHunts.map((h) => `<span class="tag">${esc(h.hunt)} (${h.sets.map(setLabel).join(', ')})</span>`).join(' ')}</div>`
+      : '<p class="hint">Every target set slot is covered by your +15 gear (check stat targets in the optimizer).</p>';
+    const rows = fp.sets
+      .slice(0, 12)
+      .map((s) => {
+        const slotsHtml = s.slots
+          .map((sl) => `<span class="farm-slot${sl.missing ? ' short' : ' ok'}" title="${esc(sl.slot)}: ${sl.have} of ${sl.target} +15 pieces">${esc(sl.slot.slice(0, 4))} <b>${sl.have}/${sl.target}</b></span>`)
+          .join('');
+        const shortTxt = s.shortSlots.length ? `Short: ${s.shortSlots.map((x) => `${x.slot} (${x.have}/${x.target})`).join(', ')}` : 'All slots covered';
+        return `<div class="farm-row"><div class="farm-head">${setBadge(s.set)} <b>${esc(setLabel(s.set))}</b> <span class="hint">(${esc(s.hunt)} · ${s.heroes.length} hero${s.heroes.length === 1 ? '' : 'es'} · ${s.have15} +15 pieces)</span> <span class="src notes">${esc(s.sources.join(' + '))}</span></div>
+          <div class="farm-slots">${slotsHtml}</div><div class="hint small">${esc(shortTxt)}</div></div>`;
+      })
+      .join('');
+    box.innerHTML = `${huntLine}<div class="farm-list">${rows}</div><p class="hint small">Counted from ${fp.totalPlus15} +15 pieces. Filling all six slots is step one — check stat targets in Auto-gear or the Roster Board.</p>`;
+  }
+  if ($('#farm-meta')) $('#farm-meta').addEventListener('change', renderFarming);
+
   // ---- auto-gear a hero (DEVLOG #92) -------------------------------------------------------------------------------
   const AG = window.E7GearAuto;
   const PLAN = window.E7GearPlan;
@@ -1057,26 +1242,40 @@
       const v = Number($('#ag-' + k).value);
       if (v > 0) min[k] = v;
     }
+    const max = {};
+    const spdMax = Number($('#ag-spd-max') && $('#ag-spd-max').value);
+    if (spdMax > 0) max.spd = spdMax;
+    const strict = !!($('#ag-strict') && $('#ag-strict').checked);
     const pool = agPool(code, $('#ag-pool').value);
     out.innerHTML = '<p class="hint">Searching…</p>';
     setTimeout(() => {
       const t0 = performance.now();
-      const res = AG.optimize(base, pool, { goal: $('#ag-goal').value, min, set4: $('#ag-set4').value, set2: [$('#ag-set2').value].filter(Boolean) });
-      agLast = { code, res, pick: 0, ms: Math.round(performance.now() - t0), pool: pool.length };
+      const res = AG.optimize(base, pool, { goal: $('#ag-goal').value, min, max, strict, set4: $('#ag-set4').value, set2: [$('#ag-set2').value].filter(Boolean) });
+      agLast = { code, res, pick: 0, ms: Math.round(performance.now() - t0), pool: pool.length, strict };
       agShow();
     }, 20);
+  }
+  if ($('#ag-keep-spd')) {
+    $('#ag-keep-spd').addEventListener('click', () => {
+      const code = codeOfName($('#ag-hero').value.trim());
+      if (!code || !BASE[code]) return ($('#ag-target-msg').textContent = 'Pick a hero with base stats first.');
+      const st = B.heroStats(BASE[code], wearing(code));
+      if (!st || !st.spd) return ($('#ag-target-msg').textContent = 'No current build speed found for this hero.');
+      $('#ag-spd').value = st.spd;
+      $('#ag-target-msg').textContent = `Speed floor set to ${nameOf(code)}'s current speed (${st.spd}).`;
+    });
   }
   function agShow() {
     const out = $('#ag-out');
     const { code, res, pick } = agLast;
-    if (!res.builds.length) return (out.innerHTML = '<p class="hint">No combination found (no items for some slot, or the sets asked for are not there).</p>');
+    if (!res.builds.length) return (out.innerHTML = `<p class="hint">${agLast.strict ? 'No strict match meets every min/max target — untick "Strict matches only" to see closest builds.' : 'No combination found (no items for some slot, or the sets asked for are not there).'}</p>`);
     const b = res.builds[pick];
     const items = B.SLOTS.map((g) => b.items[g]).filter(Boolean);
     const now = wearing(code);
     const pp = statsPair(code, now, items);
     const from = items.filter((it) => it.equipped && it.equipped !== code);
     const list = res.builds.map((x, i) => `<button class="btn${i === pick ? ' primary' : ''}" data-ag-pick="${i}">#${i + 1} · Spd ${x.stats.spd} · CC ${x.stats.chc}% · CD ${x.stats.chd}% · Atk ${x.stats.atk} · HP ${x.stats.hp}</button>`).join('');
-    out.innerHTML = `${res.exact ? '' : '<p class="loses warn">No combination meets every minimum: these come closest.</p>'}
+    out.innerHTML = `${res.exact ? '' : '<p class="loses warn">No combination meets every minimum/maximum: these come closest.</p>'}
       <div class="btn-row ag-list">${list}</div>
       ${heroBoard(code, items, b.stats, 'worked out from the items (no artifact / exclusive equipment)')}
       ${pp.a && pp.b ? cmpTable(pp.a, pp.b, ['now', 'with these'], pp.real) : ''}
@@ -1091,7 +1290,10 @@
       const v = Number($('#ag-' + k).value);
       if (v > 0) min[k] = v;
     }
-    return { goal: $('#ag-goal').value, min, set4: $('#ag-set4').value, set2: [$('#ag-set2').value].filter(Boolean) };
+    const max = {};
+    const spdMax = Number($('#ag-spd-max') && $('#ag-spd-max').value);
+    if (spdMax > 0) max.spd = spdMax;
+    return { goal: $('#ag-goal').value, min, ...(Object.keys(max).length ? { max } : {}), set4: $('#ag-set4').value, set2: [$('#ag-set2').value].filter(Boolean) };
   }
   function targetOf(code) {
     const t = gs.targets && gs.targets[code];
@@ -1109,12 +1311,14 @@
     const MIN = { spd: 'spd', chc: 'cc', chd: 'cd', eff: 'eff', efr: 'res', hp: 'hp', atk: 'atk', def: 'def' };
     const goal = Array.isArray(t.order) ? t.order.map((k) => MIN[k] || k).join(' › ') || 'no stat chosen' : AG && AG.GOALS[t.goal] ? AG.GOALS[t.goal].name.split(' (')[0].toLowerCase() : t.goal;
     const mins = Object.entries(t.min || {}).map(([k, v]) => `${MIN[k] || k} ${v}+`);
+    const maxs = Object.entries(t.max || {}).map(([k, v]) => `${MIN[k] || k} ≤${v}`);
     const sets = [t.set4, ...(t.set2 || [])].filter(Boolean).map(setLabel);
-    return `${goal}${mins.length ? ' · ' + mins.join(' ') : ''}${sets.length ? ' · ' + sets.join(' + ') : ''}${t.byClass ? ' (by class)' : ''}`;
+    return `${goal}${mins.length ? ' · ' + mins.join(' ') : ''}${maxs.length ? ' · ' + maxs.join(' ') : ''}${sets.length ? ' · ' + sets.join(' + ') : ''}${t.byClass ? ' (by class)' : ''}`;
   }
   function fillForm(t) {
     if (t.goal) $('#ag-goal').value = t.goal; // (a target from the roster board has an order and no goal: the goal stays)
     for (const k of ['spd', 'chc', 'chd', 'eff', 'efr', 'hp']) $('#ag-' + k).value = (t.min || {})[k] || '';
+    if ($('#ag-spd-max')) $('#ag-spd-max').value = (t.max || {}).spd || '';
     $('#ag-set4').value = t.set4 || '';
     $('#ag-set2').value = (t.set2 || [])[0] || '';
   }
@@ -1141,7 +1345,7 @@
       box = document.createElement('div');
       box.id = 'ag-tiers';
       box.className = 'ag-tiers';
-      $('#ag-card .ag-form').after(box);
+      $('#ag-card .btn-row').after(box);
     }
     const list = code && ST ? ST.forHero(ST.load(), code).filter((x) => x.bonus > 0) : [];
     const html = list.length

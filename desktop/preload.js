@@ -48,6 +48,7 @@ contextBridge.exposeInMainWorld('E7Desktop', {
     choose: () => ipcRenderer.invoke('e7:gear-file', 'choose'),
     useAutosave: () => ipcRenderer.invoke('e7:gear-file', 'autosave'),
     useAria: () => ipcRenderer.invoke('e7:gear-file', 'aria'), // Aria Importer's file (DEVLOG #146)
+    useCoach: () => ipcRenderer.invoke('e7:gear-file', 'coach'), // Epic7Coach Tool's Epic7Coach.json
     stop: () => ipcRenderer.invoke('e7:gear-file', 'stop'),
     read: () => ipcRenderer.invoke('e7:gear-file', 'read'),
     onChanged: (cb) => ipcRenderer.on('e7:gear-file-changed', (_e, info) => cb(info)),
@@ -68,6 +69,15 @@ contextBridge.exposeInMainWorld('E7Desktop', {
     remove: () => ipcRenderer.invoke('e7:aria', { op: 'remove' }),
     page: () => ipcRenderer.invoke('e7:aria', { op: 'page' }),
     onChanged: (cb) => ipcRenderer.on('e7:aria-changed', (_e, st) => cb(st)),
+  },
+  // Epic7Coach Tool, Windows gear scanner (pinned release in js/coachfile.js)
+  coach: {
+    status: () => ipcRenderer.invoke('e7:coach', { op: 'status' }),
+    install: () => ipcRenderer.invoke('e7:coach', { op: 'install' }),
+    start: () => ipcRenderer.invoke('e7:coach', { op: 'start' }),
+    remove: () => ipcRenderer.invoke('e7:coach', { op: 'remove' }),
+    page: () => ipcRenderer.invoke('e7:coach', { op: 'page' }),
+    onChanged: (cb) => ipcRenderer.on('e7:coach-changed', (_e, st) => cb(st)),
   },
   // the Profile Card program (DEVLOG #154; desktop/profilecard.js): E7gear's separate program, downloaded (pinned)
   pcard: {

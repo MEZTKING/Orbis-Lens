@@ -18,7 +18,7 @@
   'use strict';
   const SKIP = new Set([
     'e7-vision-log', 'e7-match-trace', 'e7-gw-results', 'e7-gw-pending-attack', 'e7-gw-scouted', 'e7-gw-fortseen', 'e7-gw-fort-cache',
-    'e7-gw-known-names', 'e7-gw-standby', 'e7-guild-heroes', 'e7-records-players', 'e7-records-seasons', 'e7-cecilia-heroes', 'rta-helper-v1',
+    'e7-gw-known-names', 'e7-gw-standby', 'e7-guild-heroes', 'e7-records-players', 'e7-records-seasons', 'e7-cecilia-heroes', 'e7-cecilia-artifacts', 'rta-helper-v1',
   ]);
   const wanted = (key) => /^(rta-|e7-)/.test(key) && !SKIP.has(key) && !/^e7-cecilia-hero-/.test(key) && !/^e7-diag/.test(key);
 
@@ -68,6 +68,10 @@
     if (len(arts)) L.push(`Gear designs named: ${len(arts)}`);
     const rec = json(b, 'e7-records');
     if (rec && rec.me) L.push('Official records: your account');
+    const hw = json(b, 'e7-homework');
+    if (hw) L.push(`Homework checklist: ${hw.server || 'global'} server${len(hw.custom) ? `, ${len(hw.custom)} custom tasks` : ''}`);
+    const tl = json(b, 'e7-tierlist');
+    if (tl && Array.isArray(tl.tiers)) L.push(`Custom tier list: ${tl.tiers.length} tiers`);
     const n = Object.keys(b.keys).length;
     L.push(`${n} setting${n === 1 ? '' : 's'} and data set${n === 1 ? '' : 's'} in all`);
     return L;

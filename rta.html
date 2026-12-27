@@ -14,7 +14,7 @@
   <header class="topbar">
     <div class="appbar">
       <a class="brand" href="index.html" title="Orbis Lens home">Orbis Lens</a>
-      <nav class="modules" aria-label="Modules"><span class="modgroup" role="group" aria-label="PvP"><span class="modgroup-k">PvP</span><a class="mod active" href="rta.html" aria-current="page">RTA</a><a class="mod" href="arena.html">Arena</a><a class="mod" href="guild.html">Guild War</a></span><span class="modgroup" role="group" aria-label="PvE"><span class="modgroup-k">PvE</span><a class="mod" href="pve.html">PvE</a></span><span class="modgroup" role="group" aria-label="Both"><span class="modgroup-k">Both</span><a class="mod" href="gear.html">Gear</a><a class="mod" href="summon.html">Summon</a><a class="mod" href="cards.html">Cards</a><a class="mod" href="live.html">Live</a></span></nav>
+      <nav class="modules" aria-label="Modules"><span class="modgroup" role="group" aria-label="PvP"><span class="modgroup-k">PvP</span><a class="mod active" href="rta.html" aria-current="page">RTA</a><a class="mod" href="arena.html">Arena</a><a class="mod" href="guild.html">Guild War</a></span><span class="modgroup" role="group" aria-label="PvE"><span class="modgroup-k">PvE</span><a class="mod" href="pve.html">PvE</a></span><span class="modgroup" role="group" aria-label="Both"><span class="modgroup-k">Both</span><a class="mod" href="gear.html">Gear</a><a class="mod" href="library.html">Library</a><a class="mod" href="summon.html">Summon</a><a class="mod" href="cards.html">Cards</a><a class="mod" href="live.html">Live</a></span></nav>
     </div>
     <nav class="tabs" role="tablist" aria-label="RTA">
       <button class="tab active" data-tab="draft" role="tab">Draft</button>
@@ -75,16 +75,19 @@
       <div class="draft-lower">
         <div class="picker">
           <div class="filters">
-            <input id="hero-search" type="search" placeholder="Search hero… (Enter picks)" autocomplete="off" />
+            <input id="hero-search" type="search" placeholder="Search hero or skill effect… (Enter picks)" autocomplete="off" />
             <select id="filter-element"></select>
             <select id="filter-role"></select>
             <label class="inline"><input id="filter-owned" type="checkbox" /> Owned</label>
+            <label class="inline" title="Show role tags, mechanics and skills when hovering a hero"><input id="filter-tips" type="checkbox" /> Skill tooltips</label>
           </div>
           <div id="hero-grid" class="hero-grid"></div>
+          <div id="draft-tip" class="draft-tip hidden" role="tooltip"></div>
         </div>
         <aside class="suggest">
           <h3 id="suggest-title">Suggestions</h3>
           <ol id="suggest-list" class="suggest-list"></ol>
+          <div class="btn-row"><button id="suggest-more" class="btn hidden">Show more recommendations</button></div>
           <div id="insights"></div>
           <p class="hint">Each reason shows its source. Turn sources on or off in the <b>Data</b> tab. Press <b>?</b> for shortcuts.</p>
           <div id="result-box" class="result-box hidden">
@@ -581,6 +584,7 @@
   <script src="js/heroinfo.js"></script>
   <script src="js/records.js"></script>
   <script src="js/ariafile.js"></script>
+  <script src="js/coachfile.js"></script>
   <script src="js/app.js"></script>
   <script src="js/frame.js"></script>
   <script src="js/game-area.js"></script>

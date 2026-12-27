@@ -117,6 +117,8 @@
   function optimize(base, items, opts = {}) {
     const goal = GOALS[opts.goal] ? opts.goal : 'damage';
     const min = opts.min || {};
+    const max = opts.max || {};
+    const strict = !!opts.strict;
     const set4 = opts.set4 || '';
     const set2 = (opts.set2 || []).filter(Boolean);
     const want = [...(set4 ? [set4] : []), ...set2];
@@ -127,6 +129,7 @@
     const order = Array.isArray(opts.order) ? opts.order.filter((k, i, a) => U[k] && a.indexOf(k) === i) : [];
     const cap = opts.cap || {};
     const w = order.length ? orderWeights(base, order, min) : weights(base, goal, min);
+    if (num(max.spd) > 0 && num(max.spd) < base.spd + 90) w[6] = Math.min(w[6], 0.5);
     const ownIds = new Set((opts.keep && opts.keep.ids) || []);
     const ownBonus = ownIds.size ? Math.max(0, num(opts.keep.bonus)) : 0;
     // candidates per slot: the best by the weights, plus the best of each wanted set, plus "nothing" when a slot has none
@@ -138,7 +141,12 @@
       all.sort((a, b) => b.value - a.value);
       const pick = all.slice(0, Math.max(3, perSlot - want.length * 2));
       for (const st of want) for (const c of all.filter((x) => x.it.set === st).slice(0, 3)) if (!pick.includes(c)) pick.push(c);
-      let list = pick.slice(0, perSlot + want.length * 3);
+      // if a max Speed ceiling is set, also keep up to 2 slower pieces so speed-tuning below an opener can succeed
+      if (num(max.spd) > 0) {
+        const slow = all.filter((x) => !pick.includes(x)).sort((a, b) => a.v[6] - b.v[6] || b.value - a.value).slice(0, 2);
+        for (const c of slow) pick.push(c);
+      }
+      let list = pick.slice(0, perSlot + want.length * 3 + (num(max.spd) > 0 ? 2 : 0));
       if (ownBonus > 0) {
         // what the hero wears can always stay: it takes the place of the last candidate (the search stays as big)
         const mine = all.filter((c) => c.own && !list.includes(c));
@@ -150,7 +158,10 @@
     for (const s of want) needSets[SET_ID[s]] = (needSets[SET_ID[s]] || 0) + B.SET_PIECES[s];
     const score = order.length ? (s) => order.reduce((a, k, n) => a + (RANK_W[n] || 0.1) * U[k] * (num(cap[k]) > 0 ? Math.min(s[k], num(cap[k])) : s[k]), 0) : GOALS[goal].score;
     const MIN_KEYS = Object.keys(min).filter((k) => num(min[k]) > 0);
-    const short = (st) => MIN_KEYS.reduce((a, k) => a + Math.max(0, (num(min[k]) - st[k]) / Math.max(1, num(min[k]))), 0);
+    const MAX_KEYS = Object.keys(max).filter((k) => num(max[k]) > 0);
+    const short = (st) =>
+      MIN_KEYS.reduce((a, k) => a + Math.max(0, (num(min[k]) - st[k]) / Math.max(1, num(min[k]))), 0) +
+      MAX_KEYS.reduce((a, k) => a + Math.max(0, (st[k] - num(max[k])) / Math.max(1, num(max[k]))), 0);
     let best = []; // meets everything, by score
     let near = []; // closest when nothing meets: by shortfall, then score
     let tried = 0;
@@ -173,7 +184,7 @@
         const sc = score(st) + ownBonus * own;
         const miss = short(st);
         if (miss === 0) best = keep(best, { pick: chosen.slice(), stats: st, score: sc, own }, (a, b) => a.score > b.score);
-        else if (!best.length) near = keep(near, { pick: chosen.slice(), stats: st, score: sc, own, miss }, (a, b) => a.miss < b.miss || (a.miss === b.miss && a.score > b.score));
+        else if (!best.length && !strict) near = keep(near, { pick: chosen.slice(), stats: st, score: sc, own, miss }, (a, b) => a.miss < b.miss || (a.miss === b.miss && a.score > b.score));
         return;
       }
       for (const c of lists[i]) {
@@ -189,7 +200,7 @@
     };
     rec(0);
     const exact = best.length > 0;
-    const out = (exact ? best : near).map((b) => {
+    const out = (exact ? best : strict ? [] : near).map((b) => {
       const its = {};
       b.pick.forEach((it, i) => it && (its[SLOTS[i]] = it));
       return { items: its, stats: { ...b.stats, sets: B.heroStats(base, Object.values(its)).sets }, score: Math.round(b.score - ownBonus * b.own), ...(ownIds.size ? { own: b.own } : {}), meets: exact, ...(b.miss ? { miss: b.miss } : {}) };

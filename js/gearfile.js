@@ -15,8 +15,16 @@
   function importText(text, name, { heroes = [], mtime = null, path = null } = {}) {
     const S = root.RTAGearSort;
     const GS = root.GearStore;
-    // an Aria Importer file (DEVLOG #146, js/ariafile.js) comes back in the shape of a gear.txt
-    const file = root.E7AriaFile ? root.E7AriaFile.read(text) : { data: JSON.parse(text), text, aria: null };
+    // Aria Importer (DEVLOG #146, js/ariafile.js) or Epic7Coach Tool (js/coachfile.js) -> gear.txt shape
+    let file = root.E7AriaFile ? root.E7AriaFile.read(text) : { data: JSON.parse(text), text, aria: null };
+    let coach = null;
+    if (!file.aria && root.E7CoachFile) {
+      const cf = root.E7CoachFile.read(text);
+      if (cf.coach) {
+        file = { data: cf.data, text: cf.text, aria: null };
+        coach = cf.coach;
+      }
+    }
     const data = file.data;
     const items = S.slimInventory(data, heroes);
     if (!items.length) throw new Error('No items found in this file.');
@@ -28,7 +36,9 @@
         it.design = old.get(it.id);
         kept++;
       }
-    const next = { ...gs, fileName: name, importedAt: new Date().toISOString(), fileMtime: mtime, filePath: path, items, fileKind: file.aria ? 'aria' : 'fribbels', units: file.aria ? file.aria.units : {} };
+    const fileKind = file.aria ? 'aria' : coach ? 'coach' : 'fribbels';
+    const units = file.aria ? file.aria.units : coach ? coach.units : {};
+    const next = { ...gs, fileName: name, importedAt: new Date().toISOString(), fileMtime: mtime, filePath: path, items, fileKind, units };
     GS.save(next);
     // keep the RTA Helper's roster + speeds in step (its own 'fribbels' source)
     try {
@@ -37,7 +47,8 @@
       const main = JSON.parse(localStorage.getItem(MAIN_KEY) || 'null');
       if (R && G && main && typeof main === 'object') {
         const r = R.parseFribbels(file.text, heroes);
-        main.fribbels = { source: 'fribbels', fileName: name, importedAt: next.importedAt, ...(file.aria ? { via: 'Aria Importer' } : {}), ...r, builds: G.extractBuilds(data, heroes) };
+        const via = file.aria ? 'Aria Importer' : coach ? 'Epic7Coach Tool' : '';
+        main.fribbels = { source: 'fribbels', fileName: name, importedAt: next.importedAt, ...(via ? { via } : {}), ...r, builds: G.extractBuilds(data, heroes) };
         localStorage.setItem(MAIN_KEY, JSON.stringify(main));
       }
     } catch (_) { /* the helper picks it up on its own import */ }
