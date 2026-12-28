@@ -41,8 +41,10 @@
   function extraNote(code) {
     const b = C.BASE[code];
     const x = (b && b.extra) || [];
-    if (!x.length) return gs().fileKind === 'aria' ? 'Stats from the items and the hero (this hero has no artifact, exclusive equipment or imprint in the Aria Importer file).' : 'Stats are worked out from the items (a gear.txt has no artifact, exclusive equipment or imprint): close to the game\'s, not exact.';
-    return 'Stats include ' + x.map((e) => `${esc(e.from)} ${/Percent/.test(e.type) ? '+' + e.value + '% ' + LABEL[e.type].replace(' %', '') : '+' + e.value + ' ' + LABEL[e.type]}`).join(', ') + ' <span class="src">Aria Importer</span> (imprint values: <span class="src">fribbels-data</span>).';
+    const fk = gs().fileKind;
+    const srcLabel = fk === 'coach' ? 'Epic7Coach Tool' : 'Aria Importer';
+    if (!x.length) return fk === 'aria' || fk === 'coach' ? `Stats from the items and the hero (this hero has no artifact, exclusive equipment or imprint in the ${srcLabel} file).` : 'Stats are worked out from the items (a gear.txt has no artifact, exclusive equipment or imprint): close to the game\'s, not exact.';
+    return 'Stats include ' + x.map((e) => `${esc(e.from)} ${/Percent/.test(e.type) ? '+' + e.value + '% ' + LABEL[e.type].replace(' %', '') : '+' + e.value + ' ' + LABEL[e.type]}`).join(', ') + ` <span class="src">${srcLabel}</span> (imprint values: <span class="src">fribbels-data</span>).`;
   }
   const statsOf = (code, items) => (C.BASE[code] ? C.B.heroStats(C.BASE[code], items) : null);
   const targetOf = (code) => P.target(gs().targets && gs().targets[code], roleOf(code), statsOf(code, nowItems(code)));

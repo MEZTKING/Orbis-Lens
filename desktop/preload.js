@@ -48,6 +48,7 @@ contextBridge.exposeInMainWorld('E7Desktop', {
     choose: () => ipcRenderer.invoke('e7:gear-file', 'choose'),
     useAutosave: () => ipcRenderer.invoke('e7:gear-file', 'autosave'),
     useAria: () => ipcRenderer.invoke('e7:gear-file', 'aria'), // Aria Importer's file (DEVLOG #146)
+    useCoach: () => ipcRenderer.invoke('e7:gear-file', 'coach'), // Epic7Coach Tool's Epic7Coach.json
     stop: () => ipcRenderer.invoke('e7:gear-file', 'stop'),
     read: () => ipcRenderer.invoke('e7:gear-file', 'read'),
     onChanged: (cb) => ipcRenderer.on('e7:gear-file-changed', (_e, info) => cb(info)),
@@ -69,6 +70,15 @@ contextBridge.exposeInMainWorld('E7Desktop', {
     page: () => ipcRenderer.invoke('e7:aria', { op: 'page' }),
     onChanged: (cb) => ipcRenderer.on('e7:aria-changed', (_e, st) => cb(st)),
   },
+  // Epic7Coach Tool, Windows gear scanner (pinned release in js/coachfile.js)
+  coach: {
+    status: () => ipcRenderer.invoke('e7:coach', { op: 'status' }),
+    install: () => ipcRenderer.invoke('e7:coach', { op: 'install' }),
+    start: () => ipcRenderer.invoke('e7:coach', { op: 'start' }),
+    remove: () => ipcRenderer.invoke('e7:coach', { op: 'remove' }),
+    page: () => ipcRenderer.invoke('e7:coach', { op: 'page' }),
+    onChanged: (cb) => ipcRenderer.on('e7:coach-changed', (_e, st) => cb(st)),
+  },
   // the Profile Card program (DEVLOG #154; desktop/profilecard.js): E7gear's separate program, downloaded (pinned)
   pcard: {
     status: () => ipcRenderer.invoke('e7:pcard', { op: 'status' }),
@@ -79,6 +89,25 @@ contextBridge.exposeInMainWorld('E7Desktop', {
     page: () => ipcRenderer.invoke('e7:pcard', { op: 'page' }),
     site: () => ipcRenderer.invoke('e7:pcard', { op: 'site' }),
     onChanged: (cb) => ipcRenderer.on('e7:pcard-changed', (_e, st) => cb(st)),
+  },
+  // Epic7 Assist Bot (EAB v1.9.2, pelierze/EAB) & E7 Gear Planner (v3.10, Auto-Equip) (DEVLOG #156)
+  eab: {
+    status: () => ipcRenderer.invoke('e7:eab', { op: 'status' }),
+    install: () => ipcRenderer.invoke('e7:eab', { op: 'install' }),
+    start: () => ipcRenderer.invoke('e7:eab', { op: 'start' }),
+    folder: () => ipcRenderer.invoke('e7:eab', { op: 'folder' }),
+    remove: () => ipcRenderer.invoke('e7:eab', { op: 'remove' }),
+    page: () => ipcRenderer.invoke('e7:eab', { op: 'page' }),
+    onChanged: (cb) => ipcRenderer.on('e7:eab-changed', (_e, st) => cb(st)),
+  },
+  planner: {
+    status: () => ipcRenderer.invoke('e7:planner', { op: 'status' }),
+    install: () => ipcRenderer.invoke('e7:planner', { op: 'install' }),
+    start: () => ipcRenderer.invoke('e7:planner', { op: 'start' }),
+    folder: () => ipcRenderer.invoke('e7:planner', { op: 'folder' }),
+    remove: () => ipcRenderer.invoke('e7:planner', { op: 'remove' }),
+    page: () => ipcRenderer.invoke('e7:planner', { op: 'page' }),
+    onChanged: (cb) => ipcRenderer.on('e7:planner-changed', (_e, st) => cb(st)),
   },
   // Idle Forge helper (DEVLOG #152; desktop/forgebot.js): one click at a time, at a place on the game picture
   forge: {

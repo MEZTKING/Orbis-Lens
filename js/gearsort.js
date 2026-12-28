@@ -134,6 +134,7 @@
           equipped: eq || byNameCode || null,
           // which copy of the hero (two copies of one hero have one code), DEVLOG #88
           ...(eq && it.ingameEquippedId && it.ingameEquippedId !== '0' ? { unit: String(it.ingameEquippedId) } : {}),
+          ...(it.stored ? { stored: true } : {}),
         };
       });
   }

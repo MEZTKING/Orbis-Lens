@@ -9,6 +9,7 @@ on:
     branches: [main, ccr-2c9db930-kqvr1r]
     paths:
       - 'desktop/**'
+      - 'rust/**'
       - 'js/**'
       - 'css/**'
       - '*.html'
@@ -30,9 +31,11 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - run: cargo test --manifest-path rust/gearopt/Cargo.toml
+      - run: cargo test --manifest-path rust/wintrack/Cargo.toml
   build-windows:
     needs: test
-    runs-on: windows-latest
+    runs-on: [self-hosted, windows]
     defaults:
       run:
         working-directory: desktop
@@ -46,11 +49,23 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
+      - name: Build native Windows tracker (Rust)
+        shell: powershell
+        run: |
+          if (Get-Command cargo -ErrorAction SilentlyContinue) {
+            cargo build --release --manifest-path ../rust/wintrack/Cargo.toml
+            New-Item -ItemType Directory -Force -Path bin | Out-Null
+            Copy-Item ../rust/wintrack/target/release/wintrack.exe bin/wintrack.exe -Force
+            Get-Item bin/wintrack.exe | Format-Table Name, Length
+          } else {
+            Remove-Item bin/wintrack.exe -ErrorAction SilentlyContinue
+            Write-Host "cargo not found on runner; skipping native wintrack.exe (app will use PowerShell fallback)."
+          }
       - name: Set version
         run: npm version ${{ env.APP_VERSION }} --no-git-tag-version --allow-same-version
       - run: npm run dist
       - name: List build output
-        shell: pwsh
+        shell: powershell
         run: Get-ChildItem dist -File | Format-Table Name, Length
       - uses: actions/upload-artifact@v4
         with:

@@ -17,7 +17,7 @@
   <header class="topbar">
     <div class="appbar">
       <a class="brand desktop-only" href="index.html" title="Orbis Lens home">Orbis Lens</a><span class="brand web-only">Orbis Lens</span>
-      <nav class="modules" aria-label="Modules"><span class="modgroup" role="group" aria-label="PvP"><span class="modgroup-k">PvP</span><a class="mod desktop-only" href="rta.html">RTA</a><a class="mod desktop-only" href="arena.html">Arena</a><a class="mod active" href="guild.html" aria-current="page">Guild War</a></span><span class="modgroup desktop-only" role="group" aria-label="PvE"><span class="modgroup-k">PvE</span><a class="mod desktop-only" href="pve.html">PvE</a></span><span class="modgroup desktop-only" role="group" aria-label="Both"><span class="modgroup-k">Both</span><a class="mod desktop-only" href="gear.html">Gear</a><a class="mod desktop-only" href="summon.html">Summon</a><a class="mod desktop-only" href="cards.html">Cards</a><a class="mod desktop-only" href="live.html">Live</a></span><a class="mod web-only" href="https://github.com/MEZTKING/Epic-seven-live-RTA-Helper/releases/latest" target="_blank" rel="noopener" title="Windows app: reads the game, overlay, RTA and Gear">Get the desktop app</a></nav>
+      <nav class="modules" aria-label="Modules"><span class="modgroup" role="group" aria-label="PvP"><span class="modgroup-k">PvP</span><a class="mod desktop-only" href="rta.html">RTA</a><a class="mod desktop-only" href="arena.html">Arena</a><a class="mod active" href="guild.html" aria-current="page">Guild War</a></span><span class="modgroup desktop-only" role="group" aria-label="PvE"><span class="modgroup-k">PvE</span><a class="mod desktop-only" href="pve.html">PvE</a></span><span class="modgroup desktop-only" role="group" aria-label="Both"><span class="modgroup-k">Both</span><a class="mod desktop-only" href="gear.html">Gear</a><a class="mod desktop-only" href="library.html">Library</a><a class="mod desktop-only" href="summon.html">Summon</a><a class="mod desktop-only" href="cards.html">Cards</a><a class="mod desktop-only" href="live.html">Live</a></span><a class="mod web-only" href="https://github.com/MEZTKING/Epic-seven-live-RTA-Helper/releases/latest" target="_blank" rel="noopener" title="Windows app: reads the game, overlay, RTA and Gear">Get the desktop app</a></nav>
     </div>
     <nav class="tabs" role="tablist" aria-label="Guild War">
       <button class="tab active" data-tab="war">War</button>
@@ -38,6 +38,7 @@
         <button id="war-new" class="btn">New war</button>
         <button id="war-done" class="btn">Mark finished</button>
         <button id="war-report-btn" class="btn" title="How this war went: members, our defenses, what beat us, what to change">War report</button>
+        <button id="gw-copy-war" class="btn" title="Copy a formatted Discord scout summary of all enemy defenses in this war">Copy Discord report</button>
         <button id="target-add" class="btn primary">Add enemy defense</button>
       </div>
       <div class="btn-row">
@@ -126,6 +127,27 @@
           <div id="roster-info" class="hint"></div>
           <div class="btn-row"><button id="roster-share" class="btn">Share / update my roster</button><button id="roster-unshare" class="btn danger">Remove</button></div>
         </div>
+      </div>
+      <div class="card wide" id="gw-rot-card" style="margin-top:12px">
+        <h3>Weekly Fortress Defense Rotation Planner <span class="src notes">this device</span> <small class="hint">(conveyor-belt rotation: Small Towers → Defense Towers 2w → Stronghold 1w)</small></h3>
+        <p class="hint">List members per fortress separated by commas (top of each list starts on Stronghold, next 2 on Defense Towers, rest on Small Towers). Put anyone on vacation in Bench to skip them without losing their order.</p>
+        <div class="ag-form">
+          <label>Fortress 1 name <input id="rot-n0" value="Domino" /></label>
+          <label>Fortress 1 members <input id="rot-m0" placeholder="Alice, Bob, Cara, Dan…" /></label>
+          <label>Fortress 2 name <input id="rot-n1" value="Crown" /></label>
+          <label>Fortress 2 members <input id="rot-m1" placeholder="Finn, Gail, Hank…" /></label>
+          <label>Fortress 3 name <input id="rot-n2" value="Log" /></label>
+          <label>Fortress 3 members <input id="rot-m2" placeholder="Ivy, Jack, Kate…" /></label>
+          <label>Bench / Vacation <input id="rot-bench" placeholder="Members to skip this week…" /></label>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <button id="rot-save" class="btn">Save lists</button>
+          <button id="rot-advance" class="btn primary">Advance 1 week</button>
+          <button id="rot-copy" class="btn">Copy Discord lineup</button>
+          <label class="inline"><input type="checkbox" id="rot-preview" /> Preview next week</label>
+          <span id="rot-msg" class="hint"></span>
+        </div>
+        <div id="rot-out" class="rot-grid" style="margin-top:10px"></div>
       </div>
     </section>
 
@@ -245,6 +267,7 @@
   <script src="js/gwbattles.js"></script>
   <script src="js/gwplan.js"></script>
   <script src="js/gwlookup.js"></script>
+  <script src="js/gwtools.js"></script>
   <script src="js/gear.js"></script>
   <script src="js/logic.js"></script>
   <script src="js/guildwar.js"></script>

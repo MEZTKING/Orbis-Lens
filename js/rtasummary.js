@@ -35,10 +35,16 @@
     const out = {
       games: ms.length, wins: ms.filter((m) => m.result === 'win').length, losses: 0, reviewed: 0, judged: 0,
       draft: { ahead: { n: 0, wins: 0 }, even: { n: 0, wins: 0 }, behind: { n: 0, wins: 0 } }, avgPlayed: null,
+      pickOrder: { first: { n: 0, wins: 0 }, second: { n: 0, wins: 0 } },
       lostInDraft: 0, lostInBattle: 0, costly: [], slots: [], into: [], answered: [], wanted: [],
       bans: { n: 0, best: 0, avgCost: 0, wanted: [] }, lines: [],
     };
     out.losses = out.games - out.wins;
+    for (const m of ms) {
+      const won = m.result === 'win';
+      if (m.firstPick === 'me') { out.pickOrder.first.n++; if (won) out.pickOrder.first.wins++; }
+      else if (m.firstPick === 'opp') { out.pickOrder.second.n++; if (won) out.pickOrder.second.wins++; }
+    }
     const hero = new Map(); const into = new Map(); const ans = new Map(); const want = new Map(); const banWant = new Map();
     const slots = [1, 2, 3, 4, 5].map((slot) => ({ slot, n: 0, sum: 0 }));
     const bump = (map, code, pp, lost) => {
@@ -99,7 +105,48 @@
     return out;
   }
 
-  const api = { summary, week, DAY };
+  /**
+   * Playstyle analysis (inspired by Epic7Coach): classifies matches by turn count when recorded
+   * (Speed <=8, Tempo 9-15, Standard 16-25, Takedown 26+), or by opener/knight composition when turns are absent.
+   */
+  function playstyle(matches, { roleOf = () => '', openerOf = () => null } = {}) {
+    const ms = (matches || []).filter((m) => m && !m.fun);
+    const buckets = {
+      speed: { id: 'speed', label: 'Speed / Cleave', hint: '≤ 8 turns', n: 0, wins: 0 },
+      tempo: { id: 'tempo', label: 'Tempo', hint: '9–15 turns', n: 0, wins: 0 },
+      standard: { id: 'standard', label: 'Standard', hint: '16–25 turns', n: 0, wins: 0 },
+      takedown: { id: 'takedown', label: 'Tank-down', hint: '26+ turns', n: 0, wins: 0 },
+    };
+    let byTurns = 0;
+    for (const m of ms) {
+      const won = m.result === 'win';
+      const turns = Number(m.turns || m.turnCount || 0);
+      let key = '';
+      if (turns > 0) {
+        byTurns++;
+        key = turns <= 8 ? 'speed' : turns <= 15 ? 'tempo' : turns <= 25 ? 'standard' : 'takedown';
+      } else {
+        const myPicks = (m.myPicks || (m.picks && m.picks.me) || []).filter(Boolean);
+        if (!myPicks.length) continue;
+        const openers = myPicks.filter((c) => { const op = openerOf(c); return op && op.fastest >= 20; }).length;
+        const tanks = myPicks.filter((c) => roleOf(c) === 'knight' || roleOf(c) === 'manauser').length;
+        key = openers >= 2 ? 'speed' : openers >= 1 && tanks <= 1 ? 'tempo' : tanks >= 3 ? 'takedown' : 'standard';
+      }
+      buckets[key].n++;
+      if (won) buckets[key].wins++;
+    }
+    const total = Object.values(buckets).reduce((a, b) => a + b.n, 0);
+    const list = Object.values(buckets).map((b) => ({
+      ...b,
+      share: total ? Math.round((b.n / total) * 100) : 0,
+      winRate: b.n ? Math.round((b.wins / b.n) * 100) : 0,
+    }));
+    const top = list.slice().sort((a, b) => b.n - a.n)[0];
+    const dominant = total >= 3 && top && top.share >= 45 ? top.label : total ? 'Mixed' : '';
+    return { total, byTurns, dominant, buckets: list };
+  }
+
+  const api = { summary, playstyle, week, DAY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.E7RtaSummary = api;
 })(typeof self !== 'undefined' ? self : this);

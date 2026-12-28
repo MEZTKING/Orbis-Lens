@@ -225,13 +225,21 @@
     const ev = S.evaluateAll([...all, ...extra], HEROES, gs.overrides, gs.rules, { only: gs.priority, skip: gs.skip, tiers: tiersMap() });
     const byId = new Map(ev.results.map((r) => [r.item.id, r]));
     const counts = {};
+    const EV = window.E7GearEval;
     const labels = mine.map(({ t, slim }) => {
       const r = byId.get(slim.id);
       const verdict = t.worn ? 'worn' : r ? r.verdict : '?';
       counts[verdict] = (counts[verdict] || 0) + 1;
+      let tag = r ? (r.verdict === 'enhance' && r.speedRoll && r.speedRoll.only ? 'ROLL SPD' : SHORT[r.verdict] || r.verdict.toUpperCase()) : '?';
+      let lvl = t.worn ? 'grey' : r ? COLOR[r.verdict] || 'grey' : 'grey';
+      if (!t.worn && r && EV && (r.verdict === 'extract' || r.verdict === 'sell')) {
+        const rst = EV.resetCandidate(slim, { keepWss: gs.rules.keepWss });
+        if (rst && rst.worthReset) { tag = 'RESET'; lvl = 'yellow'; }
+        else if (EV.modQualify(slim, gs.rules)) { tag = 'MOD'; lvl = 'yellow'; }
+      }
       // (ROLL SPD, DEVLOG #145: poor by its score, but your speed rule says roll it for speed)
-      const title = t.worn ? 'WORN' : r ? `${r.verdict === 'enhance' && r.speedRoll && r.speedRoll.only ? 'ROLL SPD' : SHORT[r.verdict] || r.verdict.toUpperCase()} ${scoreNum(slim, r, gs)}` : '?';
-      return { ...t.rect, kind: 'label', side: 'below', level: t.worn ? 'grey' : r ? COLOR[r.verdict] || 'grey' : 'grey', title };
+      const title = t.worn ? 'WORN' : r ? `${tag} ${scoreNum(slim, r, gs)}` : '?';
+      return { ...t.rect, kind: 'label', side: 'below', level: lvl, title };
     });
     // tiles not read: a red mark with the reason; rows cut off at the bottom: "scroll" (DEVLOG #82)
     const SHORT_WHY = (w) => (/slot/.test(w || '') ? 'open its slot tab' : /icon/.test(w || '') ? 'not recognised' : /number|enhance/.test(w || '') ? 'numbers unclear' : 'not read');

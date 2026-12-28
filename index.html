@@ -14,7 +14,7 @@
   <header class="topbar">
     <div class="appbar">
       <a class="brand" href="index.html" title="Orbis Lens home">Orbis Lens</a>
-      <nav class="modules" aria-label="Modules"><span class="modgroup" role="group" aria-label="PvP"><span class="modgroup-k">PvP</span><a class="mod" href="rta.html">RTA</a><a class="mod" href="arena.html">Arena</a><a class="mod" href="guild.html">Guild War</a></span><span class="modgroup" role="group" aria-label="PvE"><span class="modgroup-k">PvE</span><a class="mod" href="pve.html">PvE</a></span><span class="modgroup" role="group" aria-label="Both"><span class="modgroup-k">Both</span><a class="mod" href="gear.html">Gear</a><a class="mod" href="summon.html">Summon</a><a class="mod" href="cards.html">Cards</a><a class="mod" href="live.html">Live</a></span></nav>
+      <nav class="modules" aria-label="Modules"><span class="modgroup" role="group" aria-label="PvP"><span class="modgroup-k">PvP</span><a class="mod" href="rta.html">RTA</a><a class="mod" href="arena.html">Arena</a><a class="mod" href="guild.html">Guild War</a></span><span class="modgroup" role="group" aria-label="PvE"><span class="modgroup-k">PvE</span><a class="mod" href="pve.html">PvE</a></span><span class="modgroup" role="group" aria-label="Both"><span class="modgroup-k">Both</span><a class="mod" href="gear.html">Gear</a><a class="mod" href="library.html">Library</a><a class="mod" href="summon.html">Summon</a><a class="mod" href="cards.html">Cards</a><a class="mod" href="live.html">Live</a></span></nav>
     </div>
   </header>
 
@@ -80,12 +80,21 @@
       <a class="modcard" href="gear.html">
         <h3><span class="ico" aria-hidden="true">🛡️</span> Gear</h3>
         <ul>
-          <li>Gear score and score after reforge</li>
+          <li>Gear score, Enhance Assist &amp; Gear Owner Finder</li>
           <li>Keep / enhance / reforge / extract / sell</li>
-          <li>Which hero each item suits best</li>
-          <li>Shop check: worth buying?</li>
+          <li>Roster board, speed tuning &amp; farming priorities</li>
+          <li>Aria Importer, Epic7Coach Tool &amp; Fribbels support</li>
         </ul>
         <div class="stat-line" id="st-gear"></div>
+      </a>
+      <a class="modcard" href="library.html">
+        <h3><span class="ico" aria-hidden="true">📚</span> Library</h3>
+        <ul>
+          <li>Hero Library with role borders &amp; skill-effect search</li>
+          <li>Compare separate builds side-by-side</li>
+          <li>Artifact Library with inline effects &amp; identical grouping</li>
+          <li>Customizable RTA Tier List with PNG export</li>
+        </ul>
       </a>
       <a class="modcard" href="summon.html">
         <h3><span class="ico" aria-hidden="true">✨</span> Summon</h3>
@@ -115,6 +124,17 @@
     </div>
 
     <div class="cards" style="margin-top:20px">
+      <div class="card wide2" id="home-hw">
+        <div class="hw-head">
+          <h3>Homework checklist <span id="hw-count" class="hint"></span></h3>
+          <span class="spacer"></span>
+          <label class="inline hint">Server <select id="hw-server"></select></label>
+          <span id="hw-timer" class="hw-timer"></span>
+        </div>
+        <div class="btn-row hw-tabs" id="hw-tabs"></div>
+        <ul id="hw-list" class="plain-list hw-list"></ul>
+        <div class="btn-row"><button id="hw-add" class="btn">+ Add task</button></div>
+      </div>
       <div class="card wide2" id="home-check">
         <h3>Set-up <span id="home-check-count" class="hint"></span></h3>
         <ul id="home-check-list" class="plain-list check-list"></ul>
@@ -147,6 +167,7 @@
   <script src="js/diag.js"></script>
   <script src="js/ask.js"></script>
   <script src="js/checklist.js"></script>
+  <script src="js/homework.js"></script>
   <script src="js/backup.js"></script>
   <script src="js/weekly.js"></script>
   <script src="js/home.js"></script>

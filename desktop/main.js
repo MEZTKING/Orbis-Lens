@@ -194,6 +194,36 @@ ipcMain.handle('e7:aria', async (e, req) => {
   if (op === 'page') return shell.openExternal(t.status().tool.page);
   throw new Error('Unknown request.');
 });
+// ---- Epic7Coach Tool, Windows gear scanner (github.com/Epic7Coach/Epic7CoachTool) -----------------------------------
+// Separate closed Windows program (Npcap + automatic built-in Windows fallback + Gear Storage). Pinned by SHA-256 in
+// js/coachfile.js; downloaded and started only when the owner presses the button.
+let coach = null;
+function coachTool() {
+  if (coach) return coach;
+  coach = ariaLib.create({
+    dir: path.join(app.getPath('userData'), 'coach'),
+    tool: require(path.join(ROOT, 'js', 'coachfile.js')).TOOL,
+    documents: process.env.E7_COACH_DIR || app.getPath('downloads'),
+    fetchImpl: (url, opts) => net.fetch(url, opts),
+    open: (p) => shell.openPath(p),
+    onChange: (st) => {
+      for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('e7:coach-changed', st);
+    },
+  });
+  return coach;
+}
+ipcMain.handle('e7:coach', async (e, req) => {
+  const url = e.senderFrame ? e.senderFrame.url : '';
+  if (!url.startsWith(`${ORIGIN}/`)) throw new Error('Not allowed.');
+  const t = coachTool();
+  const op = req && req.op;
+  if (op === 'status') return t.status();
+  if (op === 'install') return t.install();
+  if (op === 'start') return t.start();
+  if (op === 'remove') return t.remove();
+  if (op === 'page') return shell.openExternal(t.status().tool.page);
+  throw new Error('Unknown request.');
+});
 // ---- the Profile Card program (DEVLOG #154; desktop/profilecard.js) ------------------------------------------------
 // E7gear's separate program (it places a card's shapes in the game by itself). The app downloads the pinned official
 // ZIP, unpacks it unchanged and starts the program only when the owner presses the button; none of its code is ours.
@@ -227,6 +257,45 @@ ipcMain.handle('e7:pcard', async (e, req) => {
   if (op === 'site') return shell.openExternal(t.status().tool.site);
   throw new Error('Unknown request.');
 });
+// ---- Epic7 Assist Bot (EAB v1.9.2, pelierze/EAB, GPL-3.0) & E7 Gear Planner (v3.10, MIT) (DEVLOG #156) ------------
+// Both are separate Windows programs that send clicks to the game. Orbis Lens only downloads the SHA-256-pinned
+// official GitHub ZIP and starts them when the owner ticks the risk notice and clicks Download / Start.
+function makeZipTool(slug, key, eventName) {
+  let inst = null;
+  return () => {
+    if (inst) return inst;
+    const Z = require(path.join(ROOT, 'js', 'profilecard.js'));
+    const E = require(path.join(ROOT, 'js', 'exttools.js'));
+    inst = pcardLib.create({
+      dir: path.join(app.getPath('userData'), slug),
+      tool: E.TOOLS[key],
+      zip: Z,
+      fetchImpl: (url, opts) => net.fetch(url, opts),
+      open: (p) => shell.openPath(p),
+      onChange: (st) => {
+        for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send(eventName, st);
+      },
+    });
+    return inst;
+  };
+}
+const eabTool = makeZipTool('eab', 'eab', 'e7:eab-changed');
+const plannerTool = makeZipTool('gearplanner', 'gearPlanner', 'e7:planner-changed');
+for (const [channel, getTool] of [['e7:eab', eabTool], ['e7:planner', plannerTool]]) {
+  ipcMain.handle(channel, async (e, req) => {
+    const url = e.senderFrame ? e.senderFrame.url : '';
+    if (!url.startsWith(`${ORIGIN}/`)) throw new Error('Not allowed.');
+    const t = getTool();
+    const op = req && req.op;
+    if (op === 'status') return t.status();
+    if (op === 'install') return t.install();
+    if (op === 'start') return t.start();
+    if (op === 'folder') return t.cards();
+    if (op === 'remove') return t.remove();
+    if (op === 'page') return shell.openExternal(t.status().tool.page);
+    throw new Error('Unknown request.');
+  });
+}
 let gearWatched = null;
 let gearTimer = null;
 function gearFileInfo() {
@@ -235,13 +304,14 @@ function gearFileInfo() {
     const auto = fribbelsAutosave();
     return { path: null, suggest: fs.existsSync(auto) ? auto : null };
   }
-  // (aria: the watched file is Aria Importer's, DEVLOG #146: "missing" then means "not written yet")
+  // (aria / coach: watched exporter file; "missing" then means "not written yet")
   const isAria = path.dirname(p) === ariaTool().folder;
+  const isCoach = /^epic7coach\.json$/i.test(path.basename(p));
   try {
     const st = fs.statSync(p);
-    return { path: p, name: path.basename(p), mtime: st.mtimeMs, size: st.size, aria: isAria };
+    return { path: p, name: path.basename(p), mtime: st.mtimeMs, size: st.size, aria: isAria, coach: isCoach };
   } catch (_) {
-    return { path: p, name: path.basename(p), missing: true, aria: isAria };
+    return { path: p, name: path.basename(p), missing: true, aria: isAria, coach: isCoach };
   }
 }
 function watchGearFile() {
@@ -273,7 +343,7 @@ ipcMain.handle('e7:gear-file', async (e, act) => {
     const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender) || undefined, {
       title: 'Which file should Orbis Lens re-import by itself?',
       defaultPath: config.gearFile || (fs.existsSync(auto) ? auto : app.getPath('documents')),
-      filters: [{ name: 'gear.txt / Fribbels autosave / Aria Importer', extensions: ['txt', 'json'] }],
+      filters: [{ name: 'gear.txt / Fribbels / Aria / Epic7Coach.json', extensions: ['txt', 'json'] }],
       properties: ['openFile'],
     });
     return r.canceled || !r.filePaths[0] ? gearFileInfo() : setGearFile(r.filePaths[0]);
@@ -281,6 +351,7 @@ ipcMain.handle('e7:gear-file', async (e, act) => {
   if (act === 'autosave') return fs.existsSync(fribbelsAutosave()) ? setGearFile(fribbelsAutosave()) : gearFileInfo();
   // Aria Importer's file (DEVLOG #146): the one it wrote, or where it will write it (watched until it is there)
   if (act === 'aria') return setGearFile((ariaTool().exportFile() || {}).path || ariaTool().defaultExport);
+  if (act === 'coach') return setGearFile((coachTool().exportFile() || {}).path || coachTool().defaultExport);
   if (act === 'stop') return setGearFile(null);
   if (act === 'read') {
     const info = gearFileInfo();

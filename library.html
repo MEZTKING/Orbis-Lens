@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Orbis Lens · Library</title>
+  <meta name="description" content="Hero Library with role-colored borders and skill-effect search, Artifact Library with inline effects and identical-effect grouping, and customizable RTA Tier List." />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/theme.js"></script>
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#12131a" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="appbar">
+      <a class="brand" href="index.html" title="Orbis Lens home">Orbis Lens</a>
+      <nav class="modules" aria-label="Modules"><span class="modgroup" role="group" aria-label="PvP"><span class="modgroup-k">PvP</span><a class="mod" href="rta.html">RTA</a><a class="mod" href="arena.html">Arena</a><a class="mod" href="guild.html">Guild War</a></span><span class="modgroup" role="group" aria-label="PvE"><span class="modgroup-k">PvE</span><a class="mod" href="pve.html">PvE</a></span><span class="modgroup" role="group" aria-label="Both"><span class="modgroup-k">Both</span><a class="mod" href="gear.html">Gear</a><a class="mod active" href="library.html" aria-current="page">Library</a><a class="mod" href="summon.html">Summon</a><a class="mod" href="cards.html">Cards</a><a class="mod" href="live.html">Live</a></span></nav>
+    </div>
+    <nav class="tabs" role="tablist" id="lib-tabs">
+      <button class="tab active" data-ltab="heroes" role="tab">Hero Library</button>
+      <button class="tab" data-ltab="artifacts" role="tab">Artifact Library</button>
+      <button class="tab" data-ltab="tiers" role="tab">Tier List</button>
+      <button class="tab" data-ltab="codex" role="tab">Models &amp; Art</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="ltab active" data-ltab="heroes">
+      <div class="card wide">
+        <h3>Hero Library <span class="src official">official</span> <span class="src know">E7DaT knowledge</span> <span class="src other">ceciliabot</span></h3>
+        <p class="hint">Border colors show each hero's role archetype (two-color borders = dual-role heroes). Search by name OR by skill effect (e.g. <code>revive</code>, <code>barrier</code>, <code>cleanse</code>, <code>counter</code>, <code>defense break</code>). Click a hero to compare builds side-by-side.</p>
+        <div id="lh-legend" class="lh-legend"></div>
+        <div class="filters">
+          <input id="lh-q" type="search" placeholder="Search hero or skill effect…" autocomplete="off" />
+          <select id="lh-el"></select>
+          <select id="lh-role"></select>
+          <select id="lh-arch"></select>
+          <label class="inline"><input id="lh-owned" type="checkbox" /> Owned only</label>
+        </div>
+        <p id="lh-count" class="hint"></p>
+      </div>
+      <div id="lh-compare" class="card wide hidden" style="margin-top:12px"></div>
+      <div id="lh-grid" class="lh-grid"></div>
+    </section>
+
+    <section class="ltab" data-ltab="artifacts">
+      <div class="card wide">
+        <h3>Artifact Library <span class="src fribbels">fribbels-data</span> <span class="src other">ceciliabot</span> <span class="src know">E7DaT knowledge</span></h3>
+        <p class="hint">Browse all artifacts, toggle <b>Show effects inline</b> to compare without opening each card, group identical-effect artifacts into one entry, and see which heroes use each artifact.</p>
+        <div class="filters">
+          <input id="la-q" type="search" placeholder="Search artifact or effect…" autocomplete="off" />
+          <select id="la-role"></select>
+          <select id="la-rar"><option value="0">All rarities</option><option value="5">5★</option><option value="4">4★</option><option value="3">3★</option></select>
+          <label class="inline"><input id="la-show-eff" type="checkbox" /> Show effects inline</label>
+          <label class="inline"><input id="la-group" type="checkbox" checked /> Group identical effects</label>
+          <label class="inline"><input id="la-used" type="checkbox" /> Used in RTA</label>
+          <button id="la-load-eff" class="btn">Load effects</button>
+        </div>
+        <p id="la-status" class="hint small"></p>
+        <p id="la-count" class="hint"></p>
+      </div>
+      <div id="la-grid" class="la-grid"></div>
+    </section>
+
+    <section class="ltab" data-ltab="tiers">
+      <div class="card wide">
+        <h3>Hero Tier List <span id="lt-source" class="src know">E7DaT knowledge</span></h3>
+        <p class="hint">Default tiers are built from your top-player data or E7DaT knowledge. Drag heroes between tiers (or click a hero then click a tier), add/rename tiers, and save your board as a PNG image.</p>
+        <div class="btn-row">
+          <input id="lt-hero-in" list="lt-allheroes" placeholder="Add or move hero…" autocomplete="off" />
+          <select id="lt-move-tier"></select>
+          <button id="lt-add-hero" class="btn">Place hero</button>
+          <button id="lt-add-tier" class="btn">+ New tier</button>
+          <label class="inline"><input id="lt-owned" type="checkbox" /> Owned only</label>
+          <span class="spacer"></span>
+          <button id="lt-png" class="btn primary">Save as PNG</button>
+          <button id="lt-reset" class="btn">Reset to default</button>
+        </div>
+        <datalist id="lt-allheroes"></datalist>
+        <div id="lt-board" class="lt-board"></div>
+      </div>
+    </section>
+
+    <section class="ltab" data-ltab="codex">
+      <div class="card wide">
+        <h3>E7 Codex — Live Hero Models, Skins &amp; Animations <span class="src other">e7codex.com</span></h3>
+        <p class="hint">External community viewer by Aikiooo (<a href="https://e7codex.com/" target="_blank" rel="noopener">e7codex.com</a> · <a href="https://github.com/Aikiooo/e7codex" target="_blank" rel="noopener">GitHub</a>) showing Live2D hero animations, skins, expressions, and voice lines. Nothing is loaded from e7codex.com until you click <b>Show E7 Codex viewer</b> below.</p>
+        <div class="btn-row">
+          <button id="codex-show" class="btn primary">Show E7 Codex viewer</button>
+          <button id="codex-hide" class="btn hidden">Hide viewer</button>
+          <a id="codex-open" class="btn" href="https://e7codex.com/" target="_blank" rel="noopener">Open in browser ↗</a>
+        </div>
+        <div id="codex-wrap" class="ext-frame-wrap hidden" style="margin-top:10px"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">Orbis Lens is a fan-made tool. Not affiliated with Smilegate or Epic Seven.</footer>
+
+  <script src="js/diag.js"></script>
+  <script src="js/ask.js"></script>
+  <script src="js/sources/official-heroes.js"></script>
+  <script src="js/sources/fribbels-data.js"></script>
+  <script src="js/roster.js"></script>
+  <script src="js/sources/all-heroes.js"></script>
+  <script src="js/sources/e7dat-knowledge.js"></script>
+  <script src="js/knowledge.js"></script>
+  <script src="js/gear.js"></script>
+  <script src="js/gearsort.js"></script>
+  <script src="js/gearbuild.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/ceciliabot.js"></script>
+  <script src="js/heroinfo.js"></script>
+  <script src="js/exttools.js"></script>
+  <script src="js/library.js"></script>
+  <script src="js/library-app.js"></script>
+  <script src="js/sync.js"></script>
+</body>
+</html>

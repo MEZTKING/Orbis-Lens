@@ -303,6 +303,113 @@
     if (e.key === P.KEY) store = load();
     render();
   });
+  // ---- Labyrinth Camping Morale Optimizer (DEVLOG #156, E7Morale) ---------------------------------------------------
+  const M = window.E7Morale;
+  const CAMP_KEY = 'e7-cecilia-camping';
+  let ceciliaCamp = (() => {
+    try { return JSON.parse(localStorage.getItem(CAMP_KEY) || 'null'); } catch (_) { return null; }
+  })();
+  function runMorale() {
+    const out = $('#morale-out');
+    if (!out || !M) return;
+    const campMap = M.buildCampingMap(HEROES, ceciliaCamp);
+    const totalSupported = Object.keys(campMap).length;
+    if ($('#morale-src')) $('#morale-src').textContent = ceciliaCamp ? `ceciliabot (${totalSupported})` : `built-in PvE (${totalSupported})`;
+    const must = [codeOf($('#morale-must1') && $('#morale-must1').value), codeOf($('#morale-must2') && $('#morale-must2').value)].filter(Boolean);
+    const poolMode = ($('#morale-pool') && $('#morale-pool').value) || 'all';
+    const owned = roster().owned;
+    const candidates = poolMode === 'owned' && owned && owned.size
+      ? [...owned].filter((c) => campMap[c])
+      : Object.keys(campMap);
+    const teams = M.optimizeTeams(candidates, campMap, { mustInclude: must, limit: 6 });
+    if (!teams.length) {
+      out.innerHTML = `<p class="hint">${poolMode === 'owned' ? 'Not enough owned heroes with camping data yet — switch Hero pool to "All supported heroes" or click "Load full CeciliaBot camping data".' : 'Could not build a 4-hero camping team from the selected heroes (try clearing one Must-include field or loading full CeciliaBot data).'}</p>`;
+      return;
+    }
+    out.innerHTML = teams
+      .map((t, i) => `<div class="morale-row">
+        <div class="morale-head"><b>#${i + 1} · +${t.morale} Morale</b> <span class="morale-team">${t.team.map(hero).join(' ')}</span></div>
+        <div class="hint small">${t.picks.map((pk) => `<b>${esc(nameOf(pk.speaker))}</b>: ${esc(pk.topic)} (+${pk.gain})`).join(' · ')}</div>
+      </div>`)
+      .join('');
+  }
+  if ($('#morale-go') && M) {
+    $('#morale-go').addEventListener('click', runMorale);
+    $('#morale-pool').addEventListener('change', runMorale);
+    $('#morale-load').addEventListener('click', async () => {
+      $('#morale-msg').textContent = 'Fetching CeciliaBot CampingData.json…';
+      try {
+        const res = await fetch(M.CAMPING_URL);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        ceciliaCamp = data;
+        try { localStorage.setItem(CAMP_KEY, JSON.stringify(data)); } catch (_) { /* full */ }
+        $('#morale-msg').textContent = `Loaded ${Object.keys(data || {}).length} hero camping profiles from CeciliaBot.`;
+        runMorale();
+      } catch (e) {
+        $('#morale-msg').textContent = `Could not fetch CeciliaBot camping data (${e.message}). Using built-in PvE set.`;
+      }
+    });
+    $('#morale-sim-show').addEventListener('click', () => {
+      const wrap = $('#morale-sim-wrap');
+      if (!wrap.querySelector('iframe')) {
+        wrap.innerHTML = `<iframe class="ext-frame" src="${esc(M.SIMULATOR_URL)}" title="CeciliaBot Camping Simulator" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>`;
+      }
+      wrap.classList.remove('hidden');
+      $('#morale-sim-show').classList.add('hidden');
+      $('#morale-sim-hide').classList.remove('hidden');
+    });
+    $('#morale-sim-hide').addEventListener('click', () => {
+      $('#morale-sim-wrap').classList.add('hidden');
+      $('#morale-sim-show').classList.remove('hidden');
+      $('#morale-sim-hide').classList.add('hidden');
+    });
+    runMorale();
+  }
+
+  // ---- Epic7 Assist Bot (EAB v1.9.2, pelierze/EAB) risk-gated desktop launcher (DEVLOG #156) -----------------------
+  const DEAB = window.E7Desktop && window.E7Desktop.eab;
+  const EAB_TOOL = window.E7ExtTools ? window.E7ExtTools.TOOLS.eab : null;
+  let eabLast = null;
+  function renderEab(st) {
+    eabLast = st;
+    if (!EAB_TOOL || !$('#eab-state')) return;
+    const el = $('#eab-state');
+    const agreed = !!($('#eab-risk') && $('#eab-risk').checked);
+    if (!DEAB || !st) {
+      el.textContent = `· Desktop app only (Windows) — or download v${EAB_TOOL.version} from GitHub above.`;
+      return;
+    }
+    const mb = (n) => Math.round(n / 1048576);
+    el.textContent = !st.supported
+      ? '· Windows only.'
+      : st.installing
+        ? `· downloading… ${mb(st.installing.got)} MB of ${mb(st.installing.total || EAB_TOOL.bytes)} MB`
+        : st.error
+          ? `· ${st.error}`
+          : st.present
+            ? `· v${st.version || EAB_TOOL.version} is on this PC.`
+            : `· not downloaded yet (~${mb(EAB_TOOL.bytes)} MB, SHA-256 verified).`;
+    el.classList.toggle('bad', !!st.error);
+    $('#eab-get').classList.toggle('hidden', !st.supported || st.present);
+    $('#eab-get').disabled = !agreed || !!st.installing;
+    $('#eab-start').classList.toggle('hidden', !st.supported || !st.present);
+    $('#eab-start').disabled = !agreed;
+    $('#eab-folder').classList.toggle('hidden', !st.present);
+    $('#eab-remove').classList.toggle('hidden', !st.present);
+  }
+  renderEab(null);
+  if ($('#eab-risk')) $('#eab-risk').addEventListener('change', () => renderEab(eabLast));
+  if (DEAB && $('#eab-get')) {
+    const act = (fn) => () => fn().then(renderEab, (e) => renderEab({ supported: true, error: e.message, tool: EAB_TOOL, present: false }));
+    $('#eab-get').addEventListener('click', act(() => DEAB.install()));
+    $('#eab-start').addEventListener('click', act(() => DEAB.start()));
+    $('#eab-folder').addEventListener('click', act(() => DEAB.folder()));
+    $('#eab-remove').addEventListener('click', act(() => DEAB.remove()));
+    DEAB.onChanged(renderEab);
+    DEAB.status().then(renderEab);
+  }
+
   fillForm(null);
   render();
   window.E7PvEApp = { render, get store() { return store; } };

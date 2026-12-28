@@ -7,6 +7,158 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
+## 2026-12-28 · #158 · Use self-hosted Windows GitHub runner for desktop builds · this commit (previous: `cf5cfba`)
+
+**Asked for:** Switch the Windows desktop build workflow to run on the owner's local self-hosted Windows GitHub Actions runner (`[self-hosted, windows]`) and push `feat/epic7coach-features` to open a PR.
+
+**Changed:**
+- `.github/workflows/desktop-build.yml`: switched `build-windows` from `windows-latest` to `[self-hosted, windows]` (keeping the fast `test` job on `ubuntu-latest`), and guarded the Rust `wintrack.exe` compile step with `Get-Command cargo` so if Rust is not yet installed on the local Windows runner it cleanly removes any stale `desktop/bin/wintrack.exe` and lets the app use its built-in PowerShell fallback.
+- `docs/SOURCES.md`: updated the GitHub Actions workflow row to note `ubuntu-latest` (tests) + `[self-hosted, windows]` (desktop build).
+
+**Tested:**
+- Verified YAML structure of `.github/workflows/desktop-build.yml` and ran `tests/desktop.test.js` + `tests/rust-accel.test.js`.
+- **Not tested:** Running the workflow on the owner's local Windows runner itself (will run once the PR is merged into `ccr-2c9db930-kqvr1r` or triggered via **Actions → Build Windows app → Run workflow**).
+
+**Open / unverified:**
+- Confirm the local Windows runner picks up the `build-windows` job cleanly and check whether `cargo` is installed on it (if installed, `desktop/bin/wintrack.exe` is compiled and bundled automatically).
+
+## 2026-12-28 · #157 · Rust/WASM gear optimizer core & native Rust Windows window tracker · this commit (previous: `0f3fdc2`)
+
+**Asked for:** Evaluate rewriting the app base in Rust; after recommending keeping the Electron + HTML/JS UI and adding Rust only where speed and native Windows integration matter (Option 1: Rust → WebAssembly gear optimizer + native Rust Windows window tracker), user replied "do the recommended".
+
+**Research / architecture decision:**
+- Rewriting all ~80 HTML/JS modules and Electron overlay windows in Rust/Tauri would stall feature delivery for weeks and risk breaking the transparent click-through overlay, `desktopCapturer` vision pipeline, and existing 434 tests, while most of the app is UI/DOM/vision I/O that gains little from Rust.
+- Two narrow hot paths benefit immediately from Rust with zero external crates (`crates.io`-free, deterministic offline builds in <1s):
+  1. **Gear Optimizer combinatorial search (`js/gearauto.js`)** — compiles to a 32 KB WebAssembly module (`js/wasm/gearopt.wasm`), served by `e7://app/js/wasm/gearopt.wasm` and bundled automatically by `desktop/package.json`'s `js/**` `extraResources`, with automatic JS fallback.
+  2. **Windows game-window tracker (`desktop/wintrack.js`)** — compiles on Windows CI into a tiny native Win32 binary (`desktop/bin/wintrack.exe`) that replaces the PowerShell + `Add-Type` C# startup overhead and RAM usage, with seamless automatic fallback to PowerShell if the `.exe` is absent or fails to start.
+
+**Changed:**
+- **Rust → WebAssembly gear optimizer (`rust/gearopt/Cargo.toml`, `rust/gearopt/src/lib.rs`, `js/wasm/gearopt.wasm`, `js/gearauto.js`, `js/gear-app.js`):**
+  - Zero-dependency Rust crate (`cdylib`, LTO + `opt-level = 3`, compiled to 32 KB `js/wasm/gearopt.wasm` committed in git so users and Node tests do not need Rust installed).
+  - Flat `f64` typed-array ABI supporting all 6 scoring modes (`damage`, `speed`, `tank`, `bruiser`, Roster Board `order`+`cap`, and `E7DmgCalc` `skill` damage), `min`/`max` constraints, `strict` vs near-miss fallback, `keep` own-item bonus, pre-modded candidate vectors (`allowMod`), branch-and-bound set pruning, and an unrolled innermost `slot == 5` loop.
+  - `js/gearauto.js` loads `js/wasm/gearopt.wasm` synchronously in Node and asynchronously via `fetch` in browsers/Electron, exposes `loadWasm()`, `wasmReady()`, `opts.engine` (`'auto' | 'js' | 'wasm'`), and returns `engine: 'rust-wasm' | 'js'`.
+  - `js/gear-app.js` expands the per-slot candidate pool (`perSlot: 13` vs `11`) when WASM is ready and shows a `Rust/WASM` badge on Auto-gear results.
+- **Native Rust Windows window tracker (`rust/wintrack/Cargo.toml`, `rust/wintrack/src/main.rs`, `desktop/wintrack.js`, `desktop/package.json`, `desktop/bin/.gitkeep`, `.github/workflows/desktop-build.yml`, `.gitignore`):**
+  - Zero-dependency Rust binary calling Win32 directly (`dwmapi.dll`, `user32.dll`, `kernel32.dll`: `DwmGetWindowAttribute`, `GetWindowRect`, `IsWindow`, `IsIconic`, `GetForegroundWindow`, `GetWindowThreadProcessId`, `GetAsyncKeyState`, `GetSystemMetrics`, `GetCursorPos`, `OpenProcess`, `WaitForSingleObject`) with 1:1 stdout protocol parity with PowerShell (`<x> <y> <w> <h> <front>`, `min`, `gone`, `rclick <unix_ms>`).
+  - `desktop/wintrack.js` checks `resources/bin/wintrack.exe` (installed) or `desktop/bin/wintrack.exe` (dev) and falls back cleanly to PowerShell if missing, on spawn error, or on non-zero exit before emitting data.
+  - Added `{ from: "bin", to: "bin", filter: ["**/*"] }` to `desktop/package.json` `extraResources`, ignored `rust/*/target/` and `desktop/bin/wintrack.exe` in `.gitignore`, and updated `.github/workflows/desktop-build.yml` (`paths: rust/**`, `cargo test` in the `test` job, and compiling `rust/wintrack` into `desktop/bin/wintrack.exe` on `windows-latest` before `npm run dist`).
+- **Tests (`tests/rust-accel.test.js`):**
+  - Parity tests comparing Rust/WASM vs JS engine across all 6 scoring modes, `extras` (artifact/EE/imprint), `max` ceilings, `strict`/near-miss, and `allowMod`, plus native `wintrack.exe` happy-path & PowerShell-fallback tests.
+
+**Measured speedups (1,800-item inventory, 11^6 = 1.77M combinations, exact score parity):**
+- `damage`: JS `1,375.0 ms` → Rust/WASM `99.5 ms` (**13.8× faster**, score `10701 == 10701`)
+- `skill + Speed+Pen + 1-Mod-Gem`: JS `182.5 ms` → Rust/WASM `19.1 ms` (**9.6× faster**, score `29840 == 29840`)
+- `order + caps` (Roster Board): JS `2,093.8 ms` → Rust/WASM `122.7 ms` (**17.1× faster**, score `1042 == 1042`)
+
+**Tested:**
+- Rust unit tests & cross-check: `cargo test --manifest-path rust/gearopt/Cargo.toml` (1/1 passed), `cargo test --manifest-path rust/wintrack/Cargo.toml` (1/1 passed), and `cargo check --target x86_64-pc-windows-gnu --manifest-path rust/wintrack/Cargo.toml` (0 errors, 0 warnings — full Windows Win32 module verified).
+- Full Node unit test suite (`npm test`): **434 passed, 0 failed** (1 skipped PowerShell test), including `tests/rust-accel.test.js` and `tests/desktop.test.js`.
+- Headless Google Chrome E2E on `gear.html` (Python Playwright): confirmed `js/wasm/gearopt.wasm` fetched with HTTP `200`, `E7GearAuto.wasmReady() === true`, Auto-gear ran via `rust-wasm` with exact JS parity (`5456 == 5456`), rendered the `Rust/WASM` badge, `0` horizontal overflow at 390px, and `0` page errors.
+- **Not tested:** Running the compiled `wintrack.exe` natively against a live Steam Epic Seven window on Windows, or executing the `windows-latest` GitHub Actions job (if anything unexpected happens on Windows, `desktop/wintrack.js` automatically falls back to PowerShell).
+
+**Open / unverified:**
+- Confirm the next GitHub Actions `Build Windows app` run produces `desktop/bin/wintrack.exe` cleanly and that the overlay tracks the Steam Epic Seven window smoothly on Windows without spawning PowerShell.
+
+## 2026-12-28 · #156 · Skill Damage Calculator & Graph, Speed Solver, Gear Evaluator v2.1, Build Score & Mod-Gem Optimizer, Bulk 16-Piece Evaluator, GW Discord Reporter & Rotation Planner, EAB v1.9.2, E7 Gear Planner v3.10, E7 Codex & Labyrinth Morale · this commit (previous: `aa73941`)
+
+**Asked for:** Search r/EpicSeven for community GitHub repositories useful to Orbis Lens, identify which ones fit, then "add them all".
+
+**Research:**
+- Surveyed Epic Seven community repositories across GitHub and verified licenses, releases, SHA-256 checksums, iframe headers, and API endpoints:
+  1. `argheth/epic7-damage-calc` & `tyopoyt/e7calc-beta` (no license — public Epic Seven damage & CR formulas used as design reference only, no code copied).
+  2. `Dearnees/Dearnees.github.io` (Gear Evaluator v2.1; no license — Equipment Reset Stone check, Scarcity `SELL E`, Stat Check, Roll-Budget Planner with leftover roll reinvestment used as design reference only, no code copied).
+  3. `fribbels/Fribbels-Epic-7-Optimizer` (Build Score & Mod-Gem optimization concepts — original implementation in `js/gearbuild.js` & `js/gearauto.js`).
+  4. `iAL-2/e7-enhancement-helper` (no license — bulk 16-piece grading & Mod-Gem qualification concept used as design reference only, 100% original code).
+  5. `Apen/epicseven` (no license) & `Hanro0812/e7-gw-rotation-bot` (MIT) — Discord GW scout report formatting and conveyor-belt weekly fortress defense rotation.
+  6. `pelierze/EAB` (**GPL-3.0**, `v1.9.2`, `EAB-v1.9.2.zip`, 209,291,867 bytes, SHA-256 `3c971b70a8bfd3c1de30a9308cc599f707566a33ec7521f87507da2bd02731ed`, launcher `EAB.exe`) — separate Windows program, never bundled in this repo.
+  7. `thejufowup-oss/e7-auto-equip-and-gear-planner` (**MIT**, `v3.10`, `E7-Gear-Planner-3.10.zip`, 85,066,735 bytes, SHA-256 `a32e12aec0f0b361d0801f7b076bbfb3902c65af89185d7414b4697f28c19a61`, launcher `Start E7 planner.bat`) — separate Windows program, never bundled in this repo.
+  8. `Aikiooo/e7codex` (`https://e7codex.com/`, HTTP 200, no `X-Frame-Options` / `frame-ancestors` block) & `CeciliaBot/CeciliaBot.github.io` (`CampingData.json` with `Access-Control-Allow-Origin: *`, and `camping-simulator/`, HTTP 200, no `X-Frame-Options`).
+
+**Changed:**
+- **Skill Damage Calculator, Damage Graph, Speed Solver & Skill-Damage Optimizer (`js/dmgcalc.js`, `js/gearauto.js`, `gear.html`, `js/gear-app.js`, `rta.html`, `js/app.js`):**
+  - New pure module `js/dmgcalc.js` (`E7DmgCalc`): Epic Seven damage formula, ~28 hero skill presets + custom fallback, 7-point target Defense curve (`600–2400 DEF`), `speedSolver()` (5% CR RNG guaranteed outspeed, follow-up speed-tune cap, CR push/cut math, observed CR speed range), and `skillScoreForStats()`.
+  - Wired `#dc-card` (Skill Damage Calculator & Damage Graph with "Fill stats from my gear") on Gear → Heroes tab, `'skill'` goal in `E7GearAuto`, and `#spd-solver` on RTA → Speed tab.
+- **Gear Evaluator v2.1, Build Score, Mod-Gem Optimizer & Bulk 16-Piece Evaluator (`js/geareval.js`, `js/gearbuild.js`, `js/gearauto.js`, `gear.html`, `js/gear-app.js`, `js/vision/consumers/gear.js`):**
+  - New pure module `js/geareval.js` (`E7GearEval`): `statCheck()` (protects standout non-Speed rolls), `resetCandidate()` (flags low-rolled synergistic +12/+15 Epics for Equipment Reset Stones), `scarcityFlags()` (`SELL E` warnings when mass-selling drops a set/slot bucket below `minKeep`), `modQualify()`, `bulkEvaluate()` (up to 16 pieces → `KEEP`/`CONTINUE`/`BORDERLINE`/`MOD`/`STOP`), and `rollPlanner()` (54-roll budget + leftover roll reinvestment, works offline without a gear file).
+  - Added `E7GearBuild.buildScore()` (Fribbels-style Build Score shown in By-Hero view and Auto-gear) and `allowMod: true` in `E7GearAuto.optimize()` (`#ag-mod`, suggests 1 Greater Mod Gem swap per piece).
+  - Added `#rp-card` (Hero Roll-Budget Planner) on Gear → Heroes, `#bulk-card` (Bulk 16-Piece Evaluator) on Gear → Upgrades, `#r-scarcity` & `#r-statcheck` rules on Gear → Import & rules, `SELL E` / `RESET` / `MOD` badges on tiles/detail view and screen-read inventory grid overlay labels.
+- **Guild War Discord Scout Reporter & Weekly Fortress Defense Rotation Planner (`js/gwtools.js`, `guild.html`, `js/guild-app.js`, `js/backup.js`):**
+  - New pure module `js/gwtools.js` (`E7GWTools`): `formatDiscordReport()`, `formatWarSummary()`, `normalizeRotation()`, `lineupFor()`, `advanceRotation()`, `formatRotationDiscord()`.
+  - Wired 1-click `Discord` copy button per enemy defense card, `Copy Discord report` war summary button on War tab, and `#gw-rot-card` Weekly Fortress Defense Rotation Planner on Members tab (`e7-gw-rotation`, only written after Save/Advance; summarized in `js/backup.js`).
+- **Pinned External Windows Tools — EAB v1.9.2 & E7 Gear Planner v3.10 (`js/exttools.js`, `desktop/profilecard.js`, `desktop/main.js`, `desktop/preload.js`, `gear.html`, `pve.html`, `js/gear-app.js`, `js/pve-app.js`):**
+  - New pure module `js/exttools.js` (`E7ExtTools`): SHA-256 pins for `TOOLS.eab` and `TOOLS.gearPlanner`, `E7CODEX.heroUrl()`, and `exportFribbelsPlan()` (exports items + Roster Board assignments as `orbis-lens-fribbels-plan.json`).
+  - Generalized `desktop/profilecard.js` (`findExe` supporting root or 1-level-nested ZIP launchers and `T.name` labels) and wired `e7:eab` / `E7Desktop.eab` and `e7:planner` / `E7Desktop.planner` in `desktop/main.js` and `desktop/preload.js` (no new desktop files needed, keeping `tests/desktop.test.js` green).
+  - Added risk-gated Download / Start / Open folder / Remove cards (`#planner-card` on Gear → Heroes and `#eab-card` on PvE): Download & Start stay disabled until the explicit click-automation risk checkbox is ticked.
+- **Labyrinth Camping Morale Optimizer & E7 Codex Live Model Viewer (`js/morale.js`, `pve.html`, `js/pve-app.js`, `library.html`, `js/library-app.js`, `js/backup.js`):**
+  - New pure module `js/morale.js` (`E7Morale`): built-in offline PvE/Raid starter set + on-demand CeciliaBot `CampingData.json` loader (cached in `e7-cecilia-camping`, skipped in backups) + 4-hero team optimizer (`optimizeTeams`) + opt-in sandboxed `camping-simulator` iframe on PvE.
+  - Added 4th tab **Models & Art** (`data-ltab="codex"`) on Library with an opt-in sandboxed `https://e7codex.com/` viewer (nothing loaded until clicked) plus direct `E7 Codex ↗` links on every Hero Library comparison card.
+- **Responsive styling (`css/styles.css`):** added responsive styles for Damage Graph, Bulk 16-Piece grid, Rotation cards, Morale rows, opt-in frames, and fixed `.rb-setname .setb` inline positioning.
+
+**Bugs found and fixed:**
+- IEEE-754 float rounding in `js/dmgcalc.js` (`0.575 * 100 = 57.49999999999999` → `57` instead of `58`) → added `1e-9` epsilon before `Math.round`.
+- `js/geareval.js` passed `item` instead of `item.subs` to `RTAGearSort.wss()` and referenced old field names on `E7GearCoach.coherence()` → aligned with exact signatures and return fields.
+- `renderSpeedSolver()` in `js/app.js` double-divided `store.settings.variance` by 100 (`5%` became `0.05%` → `0%` CR RNG), caught by Chrome E2E → passed `Number(store.settings.variance) || 5` directly.
+- `.rb-setname .setb` inherited `position: absolute; right: -6px` from `.setb`, causing a 6px horizontal overflow (`396 > 390`) on Gear → Heroes at 390px mobile width, caught by Chrome E2E → set `position: static; width: 20px; height: 20px; flex: none;`.
+
+**Tested:**
+- Syntax check (`node -c`) on all 17 modified/new JS files: **all OK**.
+- Unit tests (`npm test`): **432 passed, 0 failed** (1 skipped PowerShell test), including 4 new test files (`tests/dmgcalc.test.js`, `tests/geareval.test.js`, `tests/gwtools.test.js`, `tests/exttools-morale.test.js`) plus `tests/desktop.test.js`, `tests/profilecard-desktop.test.js`, `tests/backup.test.js`, `tests/no-prompt.test.js`, `tests/theme.test.js`.
+- Headless Google Chrome E2E (Python Playwright across `index.html`, `gear.html`, `rta.html`, `guild.html`, `pve.html`, `library.html`): verified Roll-Budget Planner offline without gear file, Damage Calculator + 7-point Defense Graph, `SELL E` / Equipment Reset Stone / Stat Check / By-Hero `BS`, Auto-gear Skill Damage goal + 1-Mod-Gem + `BS` + Fribbels JSON export, Bulk 16-Piece Evaluator, RTA Speed Solver with exact 5% CR RNG, Guild War Discord copy & Fortress Rotation conveyor belt (verifying no `localStorage` write on load), PvE Morale Optimizer & opt-in simulator + EAB risk gate, Library E7 Codex hero links & opt-in Models & Art tab, and **390px mobile zero horizontal overflow (`scrollWidth=390`) with 0 page errors**.
+- **Not tested:** Windows itself, downloading/launching the real `EAB.exe` or `Start E7 planner.bat` on Windows, live game clicks, live network fetches to `ceciliabot.github.io/data/CampingData.json`, or rendering live external iframes (`e7codex.com` / `camping-simulator`) inside an Electron window on Windows.
+
+**Open / unverified:**
+- Test downloading and starting `EAB v1.9.2` and `E7 Gear Planner v3.10` on Windows in the installed Electron app, and verify `orbis-lens-fribbels-plan.json` imports cleanly into E7 Gear Planner's Fribbels mode.
+
+## 2026-12-27 · #155 · Epic7CoachTool v1.0.8 scanner, Library & Tier List, Gear Lab (Enhance Assist / Owner Finder / Farming), Homework Checklist, and RTA upgrades · this commit (previous: `9fcd3ad`)
+
+**Asked for:** "https://github.com/Epic7Coach/Epic7CoachTool  https://github.com/MEZTKING/Orbis-Lens  Improve my orbis lens using all the features from the other place".
+
+**Research:**
+- Inspected `github.com/Epic7Coach/Epic7CoachTool` (README + releases `v1.0.2`–`v1.0.8`; closed Windows program `Epic7CoachTool.exe`, 16,391,328 bytes, SHA-256 `2daef3cf6418d69d75ff3a3d3cedb7677bab79b8c1d69335b1819a0d63e849ae`, measured from the v1.0.8 release) and its companion web app `epic7coach.com` (Epic7Coach 2.0) as a design reference only (no code, text, images, or data copied; nothing sent to `epic7coach.com`).
+- Key features identified from Epic7CoachTool v1.0.8 and Epic7Coach 2.0:
+  1. Windows gear scanner (`Epic7CoachTool.exe` v1.0.8: automatic Windows receiver fallback when Npcap gets 0 KB, Gear Storage scanning, `Epic7Coach.json` export, scan coverage counts).
+  2. Hero Library (color-coded role borders including dual-color borders for dual-role heroes, search by skill effect/mechanic, side-by-side build variant comparison without blending stats).
+  3. Artifact Library ("Show effects inline" toggle, group artifacts with identical effects into one entry, show which heroes use each artifact).
+  4. Hero Tier List (default RTA tiers from top-player / E7DaT data, custom tiers, drag-and-drop or click-to-move, PNG export).
+  5. Enhance Assist (+15 pre-reforge target odds vs in-game Equipment Score, level 90 reforge projection, stat-synergy coherence check warning on split rolls, low/avg/high next-roll impact preview).
+  6. Gear Owner Finder (ranked hero candidates with exact remaining stat budget across the other 4–5 pieces).
+  7. Farming Priorities (slot-by-slot +15 coverage against optimizer targets / popular RTA builds, short-slot flags, ranked Hunts/Rift).
+  8. Build Optimizer & By-Hero upgrades (hard `max` Speed cap for speed tuning, strict vs close matches toggle, "Keep current speed" floor button, per-hero average Equipment Score, set filter in By-Hero view).
+  9. Homework Checklist (Daily / Weekly / Rotation 2–3w / Monthly tasks, server reset timezone, live countdown timer, automatic rollover reset, custom tasks).
+  10. RTA Draft & Match Analysis upgrades (skill-effect search in Draft picker, optional hover Skill Tooltips, "Show more recommendations" 8→14 expansion, First vs Second Pick win rate & Playstyle breakdown in History).
+
+**Changed:**
+- **Epic7Coach Tool v1.0.8 & `Epic7Coach.json` support:**
+  - New pure module `js/coachfile.js` (`E7CoachFile`): pins `v1.0.8` (`TOOL`), forgiving `Epic7Coach.json` reader (equipped, bag, and Gear Storage items marked `stored: true`, plus hero artifacts/EE/imprints), `coverageOf()`.
+  - Generalized `desktop/ariatool.js` (`slug`, `T.name`) to manage both Aria Importer and Epic7Coach Tool; added `coachTool()`, `e7:coach` IPC, `E7Desktop.coach`, and `e7:gear-file` `'coach'` action in `desktop/main.js` and `desktop/preload.js`.
+  - Updated `js/gearfile.js`, `js/gearstore.js`, `js/gearsort.js`, `js/gear-board.js`, `js/app.js`, `vision.html`, `rta.html`, `gear.html`, and `js/gear-app.js` (Import & rules card, `#gs-kind` label `Epic7Coach Tool`, `#gs-cov` scan coverage summary).
+- **Gear Lab — Enhance Assist, Gear Owner Finder, Farming Priorities & Speed Tuning:**
+  - New pure module `js/gearcoach.js` (`E7GearCoach`): `coherence()`, `project90()`, `nextRollImpact()`, `enhanceAssist()`, `ownerFinder()`, `farmingPriorities()`.
+  - Updated `js/gearauto.js` (`optimize()` hard `max` ceilings and `strict` matching flag), `gear.html`, and `js/gear-app.js`: item detail Synergy / Next-roll impact / collapsible Gear Owner Finder; Upgrades & space tab Farming Priorities (`#farm-card`, `#farm-meta`) and Enhance Assist + Owner Finder (`#b-target`, `#b-check`); Auto-gear `#ag-spd-max`, `#ag-strict`, `#ag-keep-spd`; By-Hero average Equipment Score & `#f-set` filter.
+- **New Library module (`library.html`):**
+  - New pure module `js/library.js` (`E7Library`), UI `js/library-app.js`, and page `library.html` with 3 tabs: Hero Library (role-colored & dual-role borders, skill-effect search, side-by-side build comparison), Artifact Library (inline effects toggle, identical-effect grouping, hero users, optional CeciliaBot artifact effects cached in `e7-cecilia-artifacts`), and customizable Tier List (drag/click move, custom tiers via `E7Ask`, PNG canvas export).
+  - Added `library.html` to `desktop/package.json` `extraResources`, to `.modules` nav across all module pages (marked `desktop-only` on `guild.html`), and as a card on `index.html`.
+- **Homework Checklist (`js/homework.js`, `index.html`, `js/home.js`):**
+  - New pure module `js/homework.js` (`E7Homework`) with Daily / Weekly / Rotation (2–3w) / Monthly tasks, server reset hours (Global/Europe/Asia/Korea/Japan), automatic rollover keys, live countdown timer, and custom tasks (`e7-homework`, only written after interaction). Updated `js/backup.js` to skip `e7-cecilia-artifacts` and summarize `e7-homework` and `e7-tierlist`.
+- **RTA Draft & Match Analysis (`js/rtasummary.js`, `rta.html`, `js/app.js`):**
+  - Added `pickOrder` and `playstyle()` to `js/rtasummary.js`; wired skill-effect search, optional hover Skill Tooltips (`#filter-tips`, `#draft-tip`), "Show more recommendations" (`#suggest-more`, 8 → 14), and First vs Second Pick + Playstyle cards in History (shown even before a top-player model is fitted).
+- **Styling & Docs:** responsive CSS in `css/styles.css`, updated `docs/SOURCES.md`, `docs/HANDOFF.md`, `CLAUDE.md`.
+
+**Bugs found and fixed:**
+- `GearStore.load()` in `js/gearstore.js` coerced any non-`'aria'` `fileKind` to `'fribbels'`, stripping `'coach'` on reload → preserved `'coach'`.
+- Initial dual-role threshold (`1.8`) in `js/library.js` tagged 376/395 heroes as dual-role → raised secondary threshold to `2.2` (222/395 dual-role).
+- Typing a hero in Auto-gear `#ag-hero` and clicking `#ag-keep-spd` blurred `#ag-hero`, inserting `#ag-tiers` above `.btn-row` and shifting the button away before `mouseup` → moved `#ag-tiers` below `.btn-row`.
+- History First vs Second pick and Playstyle cards were hidden when no top-player model was fitted → rendered them in `#hist-review` whenever enabled matches exist.
+- Fixed dropped edits in `js/gear-app.js` (`#gs-kind` / `#gs-cov`) and `js/app.js` (`#draft-tip` / `#suggest-more`) caught by headless Chrome E2E verification.
+
+**Tested:**
+- Unit tests (`npm test`): **416 passed, 0 failed** (1 skipped PowerShell test), including 4 new suites: `tests/coachfile.test.js`, `tests/gearcoach.test.js`, `tests/library.test.js`, `tests/homework.test.js`, plus `tests/no-prompt.test.js`, `tests/desktop.test.js`, `tests/theme.test.js`, `tests/backup.test.js`, `tests/ariatool-desktop.test.js`.
+- Browser E2E (headless Google Chrome via Python Playwright across all 10 module pages; Node Playwright test also added at `tests/e2e/epic7coach-features.e2e.js`): verified all 10 pages + Library nav link, `guild.html` web-mode hiding, clean `index.html` backup + Homework checklist (4 periods, custom task, server timezone, live countdown), `library.html` (395 heroes, 222 dual-role, 32 revive matches, Arbiter Vildred compare, 120 artifacts, Tagehel search, Tier List + custom tier), `gear.html` (`Epic7Coach.json` import, scan coverage, item detail Synergy/Next-roll/Owner Finder, By-Hero avg score, Farming Priorities, Enhance Assist + Owner Finder, Auto-gear Keep current speed / max speed / strict), `rta.html` (skill-effect search, hover Skill Tooltips, Show more 8→14, History First vs Second pick & Playstyle), and 390px mobile zero horizontal overflow — **0 page errors**.
+- **Not tested:** Windows itself, launching the real `Epic7CoachTool.exe` on Windows, importing a real `Epic7Coach.json` produced by the game, live Electron Windows build, or live CeciliaBot artifact fetch against the network.
+
+**Open / unverified:**
+- No real `Epic7Coach.json` file was available to inspect (Epic7CoachTool is closed-source), so `js/coachfile.js` uses a forgiving parser across common JSON shapes. Once the owner exports a real `Epic7Coach.json` on Windows, verify all items, Gear Storage pieces, and hero extras import cleanly and share any mismatched field names if needed.
+
 ## 2026-12-20 · #154 · Cards: E7gear's profile card gallery and card program in the app · this commit (previous: `18f19ce`)
 
 **Asked for:** "https://e7gear.github.io/e7-profilecard/ integrate this into our app".

@@ -7,4 +7,6 @@ tests/e2e/out/
 tests/desktop/out/
 tools/dev/out/
 .check/
+rust/*/target/
+desktop/bin/wintrack.exe
 !tests/e2e/expected.log

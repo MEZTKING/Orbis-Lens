@@ -47,6 +47,7 @@
           "summon.html",
           "cards.html",
           "gear.html",
+          "library.html",
           "guild.html",
           "live.html",
           "vision.html",
@@ -56,6 +57,13 @@
           "css/**",
           "js/**",
           "docs/**"
+        ]
+      },
+      {
+        "from": "bin",
+        "to": "bin",
+        "filter": [
+          "**/*"
         ]
       }
     ],

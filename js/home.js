@@ -152,4 +152,75 @@
     );
     addEventListener('focus', refresh); // a backup made while this page was open
   }
+
+  // ---- Homework checklist (Daily / Weekly / Rotation / Monthly; js/homework.js) -------------------------------------
+  const HW = window.E7Homework;
+  if (HW && $('home-hw')) {
+    let hwPeriod = 'daily';
+    let hwState = HW.normalize(read(HW.KEY));
+    const saveHw = () => {
+      try { localStorage.setItem(HW.KEY, JSON.stringify(hwState)); } catch (_) { /* ignore */ }
+    };
+    $('hw-server').innerHTML = Object.entries(HW.SERVERS).map(([k, v]) => `<option value="${k}"${hwState.server === k ? ' selected' : ''}>${esc(v.name)}</option>`).join('');
+    const renderHwTimer = () => {
+      const sum = HW.summary(hwState, Date.now());
+      const ms = (sum.byPeriod[hwPeriod] || sum.byPeriod.daily).nextMs;
+      const pName = (HW.PERIODS.find((p) => p.id === hwPeriod) || HW.PERIODS[0]).label;
+      set('hw-timer', `${pName} reset in ${HW.formatCountdown(ms)}`);
+    };
+    const renderHw = () => {
+      const now = Date.now();
+      const sum = HW.summary(hwState, now);
+      set('hw-count', `${sum.essentialDone} / ${sum.essentialTotal} essential · ${sum.left} left`);
+      $('hw-tabs').innerHTML = HW.PERIODS.map((p) => {
+        const bp = sum.byPeriod[p.id];
+        return `<button class="btn${hwPeriod === p.id ? ' primary' : ''}" data-hw-tab="${p.id}">${esc(p.label)} <small>(${bp.done}/${bp.total})</small></button>`;
+      }).join('');
+      const items = HW.tasks(hwState, now).filter((t) => t.period === hwPeriod);
+      $('hw-list').innerHTML = items
+        .map((t) => `<li class="hw-item${t.checked ? ' done' : ''}"><label class="inline"><input type="checkbox" data-hw-id="${esc(t.id)}"${t.checked ? ' checked' : ''} /> <span>${esc(t.title)}</span>${t.essential ? '' : ' <span class="hint small">(optional)</span>'}</label><button class="link hw-del" data-hw-del="${esc(t.id)}" title="Hide or remove">✕</button></li>`)
+        .join('') || '<li class="hint">No tasks in this period.</li>';
+      renderHwTimer();
+    };
+    $('hw-server').addEventListener('change', (e) => {
+      hwState = { ...hwState, server: e.target.value };
+      saveHw();
+      renderHw();
+    });
+    $('hw-tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-hw-tab]');
+      if (!b) return;
+      hwPeriod = b.dataset.hwTab;
+      renderHw();
+    });
+    $('hw-list').addEventListener('change', (e) => {
+      const id = e.target.dataset.hwId;
+      if (!id) return;
+      hwState = HW.toggle(hwState, id, Date.now());
+      saveHw();
+      renderHw();
+    });
+    $('hw-list').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-hw-del]');
+      if (!b) return;
+      hwState = HW.removeTask(hwState, b.dataset.hwDel);
+      saveHw();
+      renderHw();
+    });
+    $('hw-add').addEventListener('click', async () => {
+      const title = await window.E7Ask('New checklist task:', '');
+      if (!title || !title.trim()) return;
+      hwState = HW.addCustom(hwState, { period: hwPeriod, title: title.trim(), essential: true });
+      saveHw();
+      renderHw();
+    });
+    addEventListener('storage', (e) => {
+      if (e.key === HW.KEY) {
+        hwState = HW.normalize(read(HW.KEY));
+        renderHw();
+      }
+    });
+    renderHw();
+    setInterval(renderHwTimer, 1000);
+  }
 })();

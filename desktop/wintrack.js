@@ -111,41 +111,91 @@ function psArgs(hwnd, ourPid, dir, rclick = false) {
   return [...base, '-EncodedCommand', encoded];
 }
 
+/** Locate the optional compiled Rust wintrack.exe (packaged resources/bin or dev desktop/bin). */
+function exePath(custom) {
+  if (custom === false) return null;
+  if (typeof custom === 'string') return fs.existsSync(custom) ? custom : null;
+  const candidates = [
+    process.resourcesPath ? path.join(process.resourcesPath, 'bin', 'wintrack.exe') : '',
+    path.join(__dirname, 'bin', 'wintrack.exe'),
+  ].filter(Boolean);
+  for (const p of candidates) if (fs.existsSync(p)) return p;
+  return null;
+}
+
 function track(hwnd, ourPid, onState, opts = {}) {
   if ((process.platform !== 'win32' && !opts.spawn && !opts.force) || !hwnd) return { stop() {} };
   const run = opts.spawn || spawn;
+  const nativeExe = opts.exe !== undefined ? exePath(opts.exe) : opts.spawn ? null : exePath();
   let buf = '';
   let err = '';
   let stopped = false;
+  let proc = null;
+
   const fail = (text) => {
     if (stopped) return;
     stopped = true;
     onState({ failed: String(text || 'the window tracker stopped').replace(/\s+/g, ' ').trim().slice(0, 400) });
   };
-  let ps;
-  try {
-    ps = run('powershell.exe', psArgs(hwnd, ourPid, opts.dir, opts.rclick), { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-  } catch (e) {
-    setImmediate(() => fail(`PowerShell could not start: ${e.message}`)); // after the caller has kept the handle
-    return { stop: () => (stopped = true) };
-  }
-  if (ps.stderr) ps.stderr.on('data', (d) => (err = (err + d.toString()).slice(-2000)));
-  ps.on('exit', (code) => fail(`PowerShell stopped (exit ${code})${err ? `: ${err}` : ''}`));
-  ps.stdout.on('data', (d) => {
-    buf += d.toString();
-    let i;
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const s = parseLine(buf.slice(0, i));
-      buf = buf.slice(i + 1);
-      if (s && !stopped) onState(s);
+
+  const attach = (child, label, onFallback) => {
+    proc = child;
+    let fellBack = false;
+    if (child.stderr) child.stderr.on('data', (d) => (err = (err + d.toString()).slice(-2000)));
+    child.on('exit', (code) => {
+      if (fellBack) return;
+      if (onFallback && !stopped && code !== 0 && !buf) {
+        fellBack = true;
+        return onFallback();
+      }
+      fail(`${label} stopped (exit ${code})${err ? `: ${err}` : ''}`);
+    });
+    child.stdout.on('data', (d) => {
+      buf += d.toString();
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const s = parseLine(buf.slice(0, i));
+        buf = buf.slice(i + 1);
+        if (s && !stopped) onState(s);
+      }
+    });
+    child.on('error', (e) => {
+      if (fellBack) return;
+      if (onFallback && !stopped) {
+        fellBack = true;
+        return onFallback();
+      }
+      fail(`${label} could not start: ${e.message}`);
+    });
+  };
+
+  const startPs = () => {
+    buf = '';
+    err = '';
+    try {
+      const ps = run('powershell.exe', psArgs(hwnd, ourPid, opts.dir, opts.rclick), { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      attach(ps, 'PowerShell', null);
+    } catch (e) {
+      setImmediate(() => fail(`PowerShell could not start: ${e.message}`)); // after the caller has kept the handle
     }
-  });
-  ps.on('error', (e) => fail(`PowerShell could not start: ${e.message}`));
+  };
+
+  if (nativeExe) {
+    try {
+      const child = run(nativeExe, [String(hwnd), String(ourPid), opts.rclick ? '1' : '0'], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      attach(child, 'wintrack', startPs);
+    } catch (_) {
+      startPs();
+    }
+  } else {
+    startPs();
+  }
+
   return {
     stop() {
       stopped = true;
       try {
-        ps.kill();
+        if (proc) proc.kill();
       } catch (_) { /* already gone */ }
     },
   };
@@ -157,4 +207,4 @@ const hwndOf = (sourceId) => {
   return m ? m[1] : null;
 };
 
-module.exports = { track, parseLine, hwndOf, psArgs, SCRIPT };
+module.exports = { track, parseLine, hwndOf, psArgs, exePath, SCRIPT };
