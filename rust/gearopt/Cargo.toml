@@ -1,0 +1,15 @@
+[package]
+name = "orbis-gearopt"
+version = "0.1.0"
+edition = "2021"
+description = "WebAssembly accelerator for Orbis Lens' 6-slot Epic Seven gear optimizer"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

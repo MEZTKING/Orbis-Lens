@@ -9,6 +9,7 @@ on:
     branches: [main, ccr-2c9db930-kqvr1r]
     paths:
       - 'desktop/**'
+      - 'rust/**'
       - 'js/**'
       - 'css/**'
       - '*.html'
@@ -30,6 +31,8 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - run: cargo test --manifest-path rust/gearopt/Cargo.toml
+      - run: cargo test --manifest-path rust/wintrack/Cargo.toml
   build-windows:
     needs: test
     runs-on: windows-latest
@@ -46,6 +49,13 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
+      - name: Build native Windows tracker (Rust)
+        shell: pwsh
+        run: |
+          cargo build --release --manifest-path ../rust/wintrack/Cargo.toml
+          New-Item -ItemType Directory -Force -Path bin | Out-Null
+          Copy-Item ../rust/wintrack/target/release/wintrack.exe bin/wintrack.exe -Force
+          Get-Item bin/wintrack.exe | Format-Table Name, Length
       - name: Set version
         run: npm version ${{ env.APP_VERSION }} --no-git-tag-version --allow-same-version
       - run: npm run dist

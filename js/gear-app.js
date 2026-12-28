@@ -1303,7 +1303,8 @@
     out.innerHTML = '<p class="hint">Searching…</p>';
     setTimeout(() => {
       const t0 = performance.now();
-      const res = AG.optimize(base, pool, { goal: $('#ag-goal').value, heroName: nameOf(code), allowMod, min, max, strict, set4: $('#ag-set4').value, set2: [$('#ag-set2').value].filter(Boolean) });
+      const perSlot = AG.wasmReady && AG.wasmReady() ? 13 : 11;
+      const res = AG.optimize(base, pool, { goal: $('#ag-goal').value, heroName: nameOf(code), allowMod, perSlot, min, max, strict, set4: $('#ag-set4').value, set2: [$('#ag-set2').value].filter(Boolean) });
       agLast = { code, res, pick: 0, ms: Math.round(performance.now() - t0), pool: pool.length, strict, allowMod };
       agShow();
     }, 20);
@@ -1333,6 +1334,7 @@
     const modBox = b.mods && b.mods.length
       ? `<div class="ins info"><b>Suggested Mod Gems (${b.mods.length}):</b><ul>${b.mods.map((m) => `<li><b>${esc(m.slot)}</b>: replace ${esc(STAT_NAME[m.from] || m.from)} (${m.fromVal}) → <b>${esc(STAT_NAME[m.to] || m.to)} +${m.toVal}${pct(m.to) ? '%' : ''}</b></li>`).join('')}</ul></div>`
       : '';
+    const engTag = res.engine === 'rust-wasm' ? ' <span class="src good" title="Accelerated by compiled Rust WebAssembly">Rust/WASM</span>' : '';
     out.innerHTML = `${res.exact ? '' : '<p class="loses warn">No combination meets every minimum/maximum: these come closest.</p>'}
       <div class="btn-row ag-list">${list}</div>
       ${modBox}
@@ -1340,7 +1342,7 @@
       ${pp.a && pp.b ? cmpTable(pp.a, pp.b, ['now', 'with these'], pp.real) : ''}
       ${from.length ? `<div class="loses warn">${from.map((it) => `${esc(itemLabel(it))}: ${esc(nameOf(it.equipped))} wears it now`).join('<br>')}</div>` : ''}
       <div class="btn-row"><button class="btn primary" data-ag-act="preset">Save as a preset</button><button class="btn" data-ag-act="moves">Show the moves</button></div>
-      <p class="hint">${res.tried.toLocaleString()} combinations of ${agLast.pool} items tried in ${agLast.ms} ms (only the ${res.kept} most promising items are combined${agLast.allowMod ? '; includes 1 Greater Mod Gem swap per piece' : ''}).</p>`;
+      <p class="hint">${res.tried.toLocaleString()} combinations of ${agLast.pool} items tried in ${agLast.ms} ms${engTag} (only the ${res.kept} most promising items are combined${agLast.allowMod ? '; includes 1 Greater Mod Gem swap per piece' : ''}).</p>`;
   }
   // ---- targets per hero (DEVLOG #95): what the auto-gear form says, remembered for "Gear them all" ----------------
   function agForm() {

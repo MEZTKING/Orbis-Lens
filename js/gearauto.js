@@ -145,6 +145,185 @@
     return v;
   }
 
+  // ---- Rust/WebAssembly accelerator (DEVLOG #157, rust/gearopt -> js/wasm/gearopt.wasm) ---------------------------
+  const WASM_MAX_PER_SLOT = 64;
+  const WASM_ITEM_STRIDE = 16;
+  const WASM_OUT_HEADER = 4;
+  const WASM_OUT_STRIDE = 20;
+  const STAT_KEYS = ['atk', 'hp', 'def', 'spd', 'chc', 'chd', 'eff', 'efr'];
+  const SPECIAL_SETS = [
+    'AttackSet', 'HealthSet', 'WarfareSet', 'TorrentSet', 'DefenseSet', 'SpeedSet', 'RevengeSet',
+    'ReversalSet', 'WeakeningSet', 'CriticalSet', 'DestructionSet', 'HitSet', 'ResistSet', 'PenetrationSet',
+  ];
+  let wasmInst = null;
+  let wasmPromise = null;
+
+  function initWasmFromBytes(bytes) {
+    const mod = new WebAssembly.Module(bytes);
+    const inst = new WebAssembly.Instance(mod, {});
+    if (inst.exports && typeof inst.exports.run_optimize === 'function') wasmInst = inst;
+    return wasmInst;
+  }
+
+  function loadWasm(url = 'js/wasm/gearopt.wasm') {
+    if (wasmInst) return Promise.resolve(true);
+    if (wasmPromise) return wasmPromise;
+    if (typeof WebAssembly === 'undefined') return Promise.resolve(false);
+    if (typeof module !== 'undefined' && module.exports) {
+      try {
+        const fs = require('fs');
+        const path = require('path');
+        const file = path.join(__dirname, 'wasm', 'gearopt.wasm');
+        if (fs.existsSync(file)) initWasmFromBytes(fs.readFileSync(file));
+      } catch (_) { /* fall back to JS */ }
+      return Promise.resolve(!!wasmInst);
+    }
+    if (typeof fetch !== 'function') return Promise.resolve(false);
+    wasmPromise = fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((buf) => (buf ? WebAssembly.instantiate(buf, {}) : null))
+      .then((res) => {
+        if (res && res.instance && res.instance.exports && typeof res.instance.exports.run_optimize === 'function') {
+          wasmInst = res.instance;
+          return true;
+        }
+        return false;
+      })
+      .catch(() => false);
+    return wasmPromise;
+  }
+
+  // Load synchronously in Node (zero startup lag for unit tests) or asynchronously in browsers/Electron.
+  if (typeof module !== 'undefined' && module.exports) {
+    try {
+      const fs = require('fs');
+      const path = require('path');
+      const file = path.join(__dirname, 'wasm', 'gearopt.wasm');
+      if (typeof WebAssembly !== 'undefined' && fs.existsSync(file)) initWasmFromBytes(fs.readFileSync(file));
+    } catch (_) { /* fall back to JS */ }
+  } else if (typeof fetch === 'function' && typeof WebAssembly !== 'undefined') {
+    loadWasm();
+  }
+
+  function runWasm(base, lists, { goal, heroName, order, U, cap, min, max, strict, needSets, top, ownBonus, allowMod, ownIds }) {
+    if (!wasmInst || top > 32 || lists.some((l) => l.length > WASM_MAX_PER_SLOT)) return null;
+    const ex = wasmInst.exports;
+    const mem = ex.memory.buffer;
+    const itemsView = new Float64Array(mem, ex.get_items_ptr(), 6 * WASM_MAX_PER_SLOT * WASM_ITEM_STRIDE);
+    const cfgView = new Float64Array(mem, ex.get_cfg_ptr(), 128);
+    const outView = new Float64Array(mem, ex.get_out_ptr(), WASM_OUT_HEADER + 32 * WASM_OUT_STRIDE);
+
+    cfgView.fill(0);
+    cfgView[0] = num(base.atk);
+    cfgView[1] = num(base.hp);
+    cfgView[2] = num(base.def);
+    cfgView[3] = num(base.spd);
+    cfgView[4] = num(base.chc) * 100;
+    cfgView[5] = num(base.chd) * 100;
+    cfgView[6] = num(base.eff) * 100;
+    cfgView[7] = num(base.efr) * 100;
+    if (base.xv) for (let k = 0; k < 11; k++) cfgView[8 + k] = num(base.xv[k]);
+    for (let s = 0; s < 6; s++) {
+      cfgView[19 + s] = lists[s].length;
+      const slotBase = s * WASM_MAX_PER_SLOT * WASM_ITEM_STRIDE;
+      for (let i = 0; i < lists[s].length; i++) {
+        const c = lists[s][i];
+        const off = slotBase + i * WASM_ITEM_STRIDE;
+        for (let k = 0; k < 11; k++) itemsView[off + k] = c.v[k];
+        itemsView[off + 11] = c.set;
+        itemsView[off + 12] = c.own;
+      }
+    }
+    for (let k = 0; k < 8; k++) {
+      const key = STAT_KEYS[k];
+      cfgView[25 + k] = num(min[key]);
+      cfgView[33 + k] = num(max[key]);
+    }
+    for (const sid in needSets) {
+      const idx = Number(sid);
+      if (idx >= 0 && idx < 32) cfgView[41 + idx] = needSets[sid];
+    }
+    const mode = order.length
+      ? 4
+      : goal === 'skill' && D
+        ? 5
+        : { damage: 0, speed: 1, tank: 2, bruiser: 3 }[goal] ?? 0;
+    cfgView[73] = mode;
+    cfgView[74] = strict ? 1 : 0;
+    cfgView[75] = Math.max(1, Math.min(32, top));
+    cfgView[76] = ownBonus;
+    if (order.length) {
+      order.forEach((key, n) => {
+        const k = STAT_KEYS.indexOf(key);
+        if (k >= 0) {
+          cfgView[77 + k] = (RANK_W[n] || 0.1) * U[key];
+          cfgView[85 + k] = num(cap[key]);
+        }
+      });
+    }
+    for (let i = 0; i < SPECIAL_SETS.length; i++) {
+      const id = SET_ID[SPECIAL_SETS[i]];
+      cfgView[93 + i] = id !== undefined ? id : -1;
+    }
+    if (mode === 5 && D) {
+      const p = D.presetFor(heroName);
+      const sk = (p && p.skills && p.skills[0]) || D.CUSTOM_DEFAULT.skills[0];
+      cfgView[107] = num(sk.atkRate);
+      cfgView[108] = num(sk.hpScale);
+      cfgView[109] = num(sk.defScale);
+      cfgView[110] = num(sk.spdScale);
+      cfgView[111] = num(sk.spdMult);
+      cfgView[112] = num(sk.pow) || 1.0;
+      cfgView[113] = num(sk.enhance) || 1.3;
+      cfgView[114] = num(sk.pen);
+      cfgView[115] = sk.single !== false ? 1 : 0;
+      cfgView[116] = sk.noCrit ? 1 : 0;
+      cfgView[117] = 1400;
+    }
+
+    const nOut = ex.run_optimize();
+    const exact = outView[1] >= 0.5;
+    const tried = Math.round(outView[2]);
+    const builds = [];
+    for (let i = 0; i < nOut; i++) {
+      const o = WASM_OUT_HEADER + i * WASM_OUT_STRIDE;
+      const its = {};
+      const mods = [];
+      for (let s = 0; s < 6; s++) {
+        const cand = lists[s][outView[o + s] | 0];
+        if (cand && cand.it) {
+          its[SLOTS[s]] = cand.it;
+          if (allowMod && cand.mod) mods.push({ slot: SLOTS[s], itemId: cand.it.id, ...cand.mod });
+        }
+      }
+      const st = {
+        atk: outView[o + 6],
+        hp: outView[o + 7],
+        def: outView[o + 8],
+        spd: outView[o + 9],
+        chc: outView[o + 10],
+        chd: outView[o + 11],
+        eff: outView[o + 12],
+        efr: outView[o + 13],
+      };
+      const rawScore = outView[o + 14];
+      const bOwn = Math.round(outView[o + 15]);
+      const miss = outView[o + 16];
+      const baseSt = B.heroStats(base, Object.values(its));
+      builds.push({
+        items: its,
+        stats: { ...st, sets: baseSt ? baseSt.sets : [] },
+        buildScore: B.buildScore ? B.buildScore(base, Object.values(its)) : 0,
+        ...(mods.length ? { mods } : {}),
+        score: Math.round(rawScore - ownBonus * bOwn),
+        ...(ownIds.size ? { own: bOwn } : {}),
+        meets: exact,
+        ...(miss ? { miss } : {}),
+      });
+    }
+    return { builds, tried, kept: lists.reduce((a, l) => a + l.length, 0), exact, engine: 'rust-wasm' };
+  }
+
   function optimize(base, items, opts = {}) {
     const goal = GOALS[opts.goal] ? opts.goal : 'damage';
     const heroName = opts.heroName || '';
@@ -157,7 +336,7 @@
     const want = [...(set4 ? [set4] : []), ...set2];
     const top = opts.top || 5;
     const perSlot = opts.perSlot || 11;
-    if (!base) return { builds: [], tried: 0, kept: 0, exact: false };
+    if (!base) return { builds: [], tried: 0, kept: 0, exact: false, engine: 'js' };
     const U = unitOf(base);
     const order = Array.isArray(opts.order) ? opts.order.filter((k, i, a) => U[k] && a.indexOf(k) === i) : [];
     const cap = opts.cap || {};
@@ -197,6 +376,12 @@
     });
     const needSets = {};
     for (const s of want) needSets[SET_ID[s]] = (needSets[SET_ID[s]] || 0) + B.SET_PIECES[s];
+
+    if (opts.engine !== 'js' && wasmInst) {
+      const wr = runWasm(base, lists, { goal, heroName, order, U, cap, min, max, strict, needSets, top, ownBonus, allowMod, ownIds });
+      if (wr) return wr;
+    }
+
     const score = order.length
       ? (s) => order.reduce((a, k, n) => a + (RANK_W[n] || 0.1) * U[k] * (num(cap[k]) > 0 ? Math.min(s[k], num(cap[k])) : s[k]), 0)
       : goal === 'skill' && D
@@ -271,7 +456,7 @@
         ...(b.miss ? { miss: b.miss } : {}),
       };
     });
-    return { builds: out, tried, kept: lists.reduce((a, l) => a + l.length, 0), exact };
+    return { builds: out, tried, kept: lists.reduce((a, l) => a + l.length, 0), exact, engine: 'js' };
   }
 
   /**
@@ -298,7 +483,7 @@
   /** A goal for a hero without a target of their own: by class (knights tank, soul weavers speed, the rest damage). */
   const goalForRole = (role) => ({ knight: 'tank', manauser: 'speed' }[role] || 'damage');
 
-  const api = { GOALS, optimize, finish, vec, planAll, goalForRole };
+  const api = { GOALS, optimize, finish, vec, planAll, goalForRole, loadWasm, wasmReady: () => !!wasmInst };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.E7GearAuto = api;
 })(typeof self !== 'undefined' ? self : this);

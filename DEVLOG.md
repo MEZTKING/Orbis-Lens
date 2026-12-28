@@ -7,6 +7,43 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
+## 2026-12-28 · #157 · Rust/WASM gear optimizer core & native Rust Windows window tracker · this commit (previous: `0f3fdc2`)
+
+**Asked for:** Evaluate rewriting the app base in Rust; after recommending keeping the Electron + HTML/JS UI and adding Rust only where speed and native Windows integration matter (Option 1: Rust → WebAssembly gear optimizer + native Rust Windows window tracker), user replied "do the recommended".
+
+**Research / architecture decision:**
+- Rewriting all ~80 HTML/JS modules and Electron overlay windows in Rust/Tauri would stall feature delivery for weeks and risk breaking the transparent click-through overlay, `desktopCapturer` vision pipeline, and existing 434 tests, while most of the app is UI/DOM/vision I/O that gains little from Rust.
+- Two narrow hot paths benefit immediately from Rust with zero external crates (`crates.io`-free, deterministic offline builds in <1s):
+  1. **Gear Optimizer combinatorial search (`js/gearauto.js`)** — compiles to a 32 KB WebAssembly module (`js/wasm/gearopt.wasm`), served by `e7://app/js/wasm/gearopt.wasm` and bundled automatically by `desktop/package.json`'s `js/**` `extraResources`, with automatic JS fallback.
+  2. **Windows game-window tracker (`desktop/wintrack.js`)** — compiles on Windows CI into a tiny native Win32 binary (`desktop/bin/wintrack.exe`) that replaces the PowerShell + `Add-Type` C# startup overhead and RAM usage, with seamless automatic fallback to PowerShell if the `.exe` is absent or fails to start.
+
+**Changed:**
+- **Rust → WebAssembly gear optimizer (`rust/gearopt/Cargo.toml`, `rust/gearopt/src/lib.rs`, `js/wasm/gearopt.wasm`, `js/gearauto.js`, `js/gear-app.js`):**
+  - Zero-dependency Rust crate (`cdylib`, LTO + `opt-level = 3`, compiled to 32 KB `js/wasm/gearopt.wasm` committed in git so users and Node tests do not need Rust installed).
+  - Flat `f64` typed-array ABI supporting all 6 scoring modes (`damage`, `speed`, `tank`, `bruiser`, Roster Board `order`+`cap`, and `E7DmgCalc` `skill` damage), `min`/`max` constraints, `strict` vs near-miss fallback, `keep` own-item bonus, pre-modded candidate vectors (`allowMod`), branch-and-bound set pruning, and an unrolled innermost `slot == 5` loop.
+  - `js/gearauto.js` loads `js/wasm/gearopt.wasm` synchronously in Node and asynchronously via `fetch` in browsers/Electron, exposes `loadWasm()`, `wasmReady()`, `opts.engine` (`'auto' | 'js' | 'wasm'`), and returns `engine: 'rust-wasm' | 'js'`.
+  - `js/gear-app.js` expands the per-slot candidate pool (`perSlot: 13` vs `11`) when WASM is ready and shows a `Rust/WASM` badge on Auto-gear results.
+- **Native Rust Windows window tracker (`rust/wintrack/Cargo.toml`, `rust/wintrack/src/main.rs`, `desktop/wintrack.js`, `desktop/package.json`, `desktop/bin/.gitkeep`, `.github/workflows/desktop-build.yml`, `.gitignore`):**
+  - Zero-dependency Rust binary calling Win32 directly (`dwmapi.dll`, `user32.dll`, `kernel32.dll`: `DwmGetWindowAttribute`, `GetWindowRect`, `IsWindow`, `IsIconic`, `GetForegroundWindow`, `GetWindowThreadProcessId`, `GetAsyncKeyState`, `GetSystemMetrics`, `GetCursorPos`, `OpenProcess`, `WaitForSingleObject`) with 1:1 stdout protocol parity with PowerShell (`<x> <y> <w> <h> <front>`, `min`, `gone`, `rclick <unix_ms>`).
+  - `desktop/wintrack.js` checks `resources/bin/wintrack.exe` (installed) or `desktop/bin/wintrack.exe` (dev) and falls back cleanly to PowerShell if missing, on spawn error, or on non-zero exit before emitting data.
+  - Added `{ from: "bin", to: "bin", filter: ["**/*"] }` to `desktop/package.json` `extraResources`, ignored `rust/*/target/` and `desktop/bin/wintrack.exe` in `.gitignore`, and updated `.github/workflows/desktop-build.yml` (`paths: rust/**`, `cargo test` in the `test` job, and compiling `rust/wintrack` into `desktop/bin/wintrack.exe` on `windows-latest` before `npm run dist`).
+- **Tests (`tests/rust-accel.test.js`):**
+  - Parity tests comparing Rust/WASM vs JS engine across all 6 scoring modes, `extras` (artifact/EE/imprint), `max` ceilings, `strict`/near-miss, and `allowMod`, plus native `wintrack.exe` happy-path & PowerShell-fallback tests.
+
+**Measured speedups (1,800-item inventory, 11^6 = 1.77M combinations, exact score parity):**
+- `damage`: JS `1,375.0 ms` → Rust/WASM `99.5 ms` (**13.8× faster**, score `10701 == 10701`)
+- `skill + Speed+Pen + 1-Mod-Gem`: JS `182.5 ms` → Rust/WASM `19.1 ms` (**9.6× faster**, score `29840 == 29840`)
+- `order + caps` (Roster Board): JS `2,093.8 ms` → Rust/WASM `122.7 ms` (**17.1× faster**, score `1042 == 1042`)
+
+**Tested:**
+- Rust unit tests & cross-check: `cargo test --manifest-path rust/gearopt/Cargo.toml` (1/1 passed), `cargo test --manifest-path rust/wintrack/Cargo.toml` (1/1 passed), and `cargo check --target x86_64-pc-windows-gnu --manifest-path rust/wintrack/Cargo.toml` (0 errors, 0 warnings — full Windows Win32 module verified).
+- Full Node unit test suite (`npm test`): **434 passed, 0 failed** (1 skipped PowerShell test), including `tests/rust-accel.test.js` and `tests/desktop.test.js`.
+- Headless Google Chrome E2E on `gear.html` (Python Playwright): confirmed `js/wasm/gearopt.wasm` fetched with HTTP `200`, `E7GearAuto.wasmReady() === true`, Auto-gear ran via `rust-wasm` with exact JS parity (`5456 == 5456`), rendered the `Rust/WASM` badge, `0` horizontal overflow at 390px, and `0` page errors.
+- **Not tested:** Running the compiled `wintrack.exe` natively against a live Steam Epic Seven window on Windows, or executing the `windows-latest` GitHub Actions job (if anything unexpected happens on Windows, `desktop/wintrack.js` automatically falls back to PowerShell).
+
+**Open / unverified:**
+- Confirm the next GitHub Actions `Build Windows app` run produces `desktop/bin/wintrack.exe` cleanly and that the overlay tracks the Steam Epic Seven window smoothly on Windows without spawning PowerShell.
+
 ## 2026-12-28 · #156 · Skill Damage Calculator & Graph, Speed Solver, Gear Evaluator v2.1, Build Score & Mod-Gem Optimizer, Bulk 16-Piece Evaluator, GW Discord Reporter & Rotation Planner, EAB v1.9.2, E7 Gear Planner v3.10, E7 Codex & Labyrinth Morale · this commit (previous: `aa73941`)
 
 **Asked for:** Search r/EpicSeven for community GitHub repositories useful to Orbis Lens, identify which ones fit, then "add them all".
