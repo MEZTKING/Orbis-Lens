@@ -90,6 +90,25 @@ contextBridge.exposeInMainWorld('E7Desktop', {
     site: () => ipcRenderer.invoke('e7:pcard', { op: 'site' }),
     onChanged: (cb) => ipcRenderer.on('e7:pcard-changed', (_e, st) => cb(st)),
   },
+  // Epic7 Assist Bot (EAB v1.9.2, pelierze/EAB) & E7 Gear Planner (v3.10, Auto-Equip) (DEVLOG #156)
+  eab: {
+    status: () => ipcRenderer.invoke('e7:eab', { op: 'status' }),
+    install: () => ipcRenderer.invoke('e7:eab', { op: 'install' }),
+    start: () => ipcRenderer.invoke('e7:eab', { op: 'start' }),
+    folder: () => ipcRenderer.invoke('e7:eab', { op: 'folder' }),
+    remove: () => ipcRenderer.invoke('e7:eab', { op: 'remove' }),
+    page: () => ipcRenderer.invoke('e7:eab', { op: 'page' }),
+    onChanged: (cb) => ipcRenderer.on('e7:eab-changed', (_e, st) => cb(st)),
+  },
+  planner: {
+    status: () => ipcRenderer.invoke('e7:planner', { op: 'status' }),
+    install: () => ipcRenderer.invoke('e7:planner', { op: 'install' }),
+    start: () => ipcRenderer.invoke('e7:planner', { op: 'start' }),
+    folder: () => ipcRenderer.invoke('e7:planner', { op: 'folder' }),
+    remove: () => ipcRenderer.invoke('e7:planner', { op: 'remove' }),
+    page: () => ipcRenderer.invoke('e7:planner', { op: 'page' }),
+    onChanged: (cb) => ipcRenderer.on('e7:planner-changed', (_e, st) => cb(st)),
+  },
   // Idle Forge helper (DEVLOG #152; desktop/forgebot.js): one click at a time, at a place on the game picture
   forge: {
     status: () => ipcRenderer.invoke('e7:forge', { op: 'status' }),

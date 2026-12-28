@@ -7,6 +7,56 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
+## 2026-12-28 · #156 · Skill Damage Calculator & Graph, Speed Solver, Gear Evaluator v2.1, Build Score & Mod-Gem Optimizer, Bulk 16-Piece Evaluator, GW Discord Reporter & Rotation Planner, EAB v1.9.2, E7 Gear Planner v3.10, E7 Codex & Labyrinth Morale · this commit (previous: `aa73941`)
+
+**Asked for:** Search r/EpicSeven for community GitHub repositories useful to Orbis Lens, identify which ones fit, then "add them all".
+
+**Research:**
+- Surveyed Epic Seven community repositories across GitHub and verified licenses, releases, SHA-256 checksums, iframe headers, and API endpoints:
+  1. `argheth/epic7-damage-calc` & `tyopoyt/e7calc-beta` (no license — public Epic Seven damage & CR formulas used as design reference only, no code copied).
+  2. `Dearnees/Dearnees.github.io` (Gear Evaluator v2.1; no license — Equipment Reset Stone check, Scarcity `SELL E`, Stat Check, Roll-Budget Planner with leftover roll reinvestment used as design reference only, no code copied).
+  3. `fribbels/Fribbels-Epic-7-Optimizer` (Build Score & Mod-Gem optimization concepts — original implementation in `js/gearbuild.js` & `js/gearauto.js`).
+  4. `iAL-2/e7-enhancement-helper` (no license — bulk 16-piece grading & Mod-Gem qualification concept used as design reference only, 100% original code).
+  5. `Apen/epicseven` (no license) & `Hanro0812/e7-gw-rotation-bot` (MIT) — Discord GW scout report formatting and conveyor-belt weekly fortress defense rotation.
+  6. `pelierze/EAB` (**GPL-3.0**, `v1.9.2`, `EAB-v1.9.2.zip`, 209,291,867 bytes, SHA-256 `3c971b70a8bfd3c1de30a9308cc599f707566a33ec7521f87507da2bd02731ed`, launcher `EAB.exe`) — separate Windows program, never bundled in this repo.
+  7. `thejufowup-oss/e7-auto-equip-and-gear-planner` (**MIT**, `v3.10`, `E7-Gear-Planner-3.10.zip`, 85,066,735 bytes, SHA-256 `a32e12aec0f0b361d0801f7b076bbfb3902c65af89185d7414b4697f28c19a61`, launcher `Start E7 planner.bat`) — separate Windows program, never bundled in this repo.
+  8. `Aikiooo/e7codex` (`https://e7codex.com/`, HTTP 200, no `X-Frame-Options` / `frame-ancestors` block) & `CeciliaBot/CeciliaBot.github.io` (`CampingData.json` with `Access-Control-Allow-Origin: *`, and `camping-simulator/`, HTTP 200, no `X-Frame-Options`).
+
+**Changed:**
+- **Skill Damage Calculator, Damage Graph, Speed Solver & Skill-Damage Optimizer (`js/dmgcalc.js`, `js/gearauto.js`, `gear.html`, `js/gear-app.js`, `rta.html`, `js/app.js`):**
+  - New pure module `js/dmgcalc.js` (`E7DmgCalc`): Epic Seven damage formula, ~28 hero skill presets + custom fallback, 7-point target Defense curve (`600–2400 DEF`), `speedSolver()` (5% CR RNG guaranteed outspeed, follow-up speed-tune cap, CR push/cut math, observed CR speed range), and `skillScoreForStats()`.
+  - Wired `#dc-card` (Skill Damage Calculator & Damage Graph with "Fill stats from my gear") on Gear → Heroes tab, `'skill'` goal in `E7GearAuto`, and `#spd-solver` on RTA → Speed tab.
+- **Gear Evaluator v2.1, Build Score, Mod-Gem Optimizer & Bulk 16-Piece Evaluator (`js/geareval.js`, `js/gearbuild.js`, `js/gearauto.js`, `gear.html`, `js/gear-app.js`, `js/vision/consumers/gear.js`):**
+  - New pure module `js/geareval.js` (`E7GearEval`): `statCheck()` (protects standout non-Speed rolls), `resetCandidate()` (flags low-rolled synergistic +12/+15 Epics for Equipment Reset Stones), `scarcityFlags()` (`SELL E` warnings when mass-selling drops a set/slot bucket below `minKeep`), `modQualify()`, `bulkEvaluate()` (up to 16 pieces → `KEEP`/`CONTINUE`/`BORDERLINE`/`MOD`/`STOP`), and `rollPlanner()` (54-roll budget + leftover roll reinvestment, works offline without a gear file).
+  - Added `E7GearBuild.buildScore()` (Fribbels-style Build Score shown in By-Hero view and Auto-gear) and `allowMod: true` in `E7GearAuto.optimize()` (`#ag-mod`, suggests 1 Greater Mod Gem swap per piece).
+  - Added `#rp-card` (Hero Roll-Budget Planner) on Gear → Heroes, `#bulk-card` (Bulk 16-Piece Evaluator) on Gear → Upgrades, `#r-scarcity` & `#r-statcheck` rules on Gear → Import & rules, `SELL E` / `RESET` / `MOD` badges on tiles/detail view and screen-read inventory grid overlay labels.
+- **Guild War Discord Scout Reporter & Weekly Fortress Defense Rotation Planner (`js/gwtools.js`, `guild.html`, `js/guild-app.js`, `js/backup.js`):**
+  - New pure module `js/gwtools.js` (`E7GWTools`): `formatDiscordReport()`, `formatWarSummary()`, `normalizeRotation()`, `lineupFor()`, `advanceRotation()`, `formatRotationDiscord()`.
+  - Wired 1-click `Discord` copy button per enemy defense card, `Copy Discord report` war summary button on War tab, and `#gw-rot-card` Weekly Fortress Defense Rotation Planner on Members tab (`e7-gw-rotation`, only written after Save/Advance; summarized in `js/backup.js`).
+- **Pinned External Windows Tools — EAB v1.9.2 & E7 Gear Planner v3.10 (`js/exttools.js`, `desktop/profilecard.js`, `desktop/main.js`, `desktop/preload.js`, `gear.html`, `pve.html`, `js/gear-app.js`, `js/pve-app.js`):**
+  - New pure module `js/exttools.js` (`E7ExtTools`): SHA-256 pins for `TOOLS.eab` and `TOOLS.gearPlanner`, `E7CODEX.heroUrl()`, and `exportFribbelsPlan()` (exports items + Roster Board assignments as `orbis-lens-fribbels-plan.json`).
+  - Generalized `desktop/profilecard.js` (`findExe` supporting root or 1-level-nested ZIP launchers and `T.name` labels) and wired `e7:eab` / `E7Desktop.eab` and `e7:planner` / `E7Desktop.planner` in `desktop/main.js` and `desktop/preload.js` (no new desktop files needed, keeping `tests/desktop.test.js` green).
+  - Added risk-gated Download / Start / Open folder / Remove cards (`#planner-card` on Gear → Heroes and `#eab-card` on PvE): Download & Start stay disabled until the explicit click-automation risk checkbox is ticked.
+- **Labyrinth Camping Morale Optimizer & E7 Codex Live Model Viewer (`js/morale.js`, `pve.html`, `js/pve-app.js`, `library.html`, `js/library-app.js`, `js/backup.js`):**
+  - New pure module `js/morale.js` (`E7Morale`): built-in offline PvE/Raid starter set + on-demand CeciliaBot `CampingData.json` loader (cached in `e7-cecilia-camping`, skipped in backups) + 4-hero team optimizer (`optimizeTeams`) + opt-in sandboxed `camping-simulator` iframe on PvE.
+  - Added 4th tab **Models & Art** (`data-ltab="codex"`) on Library with an opt-in sandboxed `https://e7codex.com/` viewer (nothing loaded until clicked) plus direct `E7 Codex ↗` links on every Hero Library comparison card.
+- **Responsive styling (`css/styles.css`):** added responsive styles for Damage Graph, Bulk 16-Piece grid, Rotation cards, Morale rows, opt-in frames, and fixed `.rb-setname .setb` inline positioning.
+
+**Bugs found and fixed:**
+- IEEE-754 float rounding in `js/dmgcalc.js` (`0.575 * 100 = 57.49999999999999` → `57` instead of `58`) → added `1e-9` epsilon before `Math.round`.
+- `js/geareval.js` passed `item` instead of `item.subs` to `RTAGearSort.wss()` and referenced old field names on `E7GearCoach.coherence()` → aligned with exact signatures and return fields.
+- `renderSpeedSolver()` in `js/app.js` double-divided `store.settings.variance` by 100 (`5%` became `0.05%` → `0%` CR RNG), caught by Chrome E2E → passed `Number(store.settings.variance) || 5` directly.
+- `.rb-setname .setb` inherited `position: absolute; right: -6px` from `.setb`, causing a 6px horizontal overflow (`396 > 390`) on Gear → Heroes at 390px mobile width, caught by Chrome E2E → set `position: static; width: 20px; height: 20px; flex: none;`.
+
+**Tested:**
+- Syntax check (`node -c`) on all 17 modified/new JS files: **all OK**.
+- Unit tests (`npm test`): **432 passed, 0 failed** (1 skipped PowerShell test), including 4 new test files (`tests/dmgcalc.test.js`, `tests/geareval.test.js`, `tests/gwtools.test.js`, `tests/exttools-morale.test.js`) plus `tests/desktop.test.js`, `tests/profilecard-desktop.test.js`, `tests/backup.test.js`, `tests/no-prompt.test.js`, `tests/theme.test.js`.
+- Headless Google Chrome E2E (Python Playwright across `index.html`, `gear.html`, `rta.html`, `guild.html`, `pve.html`, `library.html`): verified Roll-Budget Planner offline without gear file, Damage Calculator + 7-point Defense Graph, `SELL E` / Equipment Reset Stone / Stat Check / By-Hero `BS`, Auto-gear Skill Damage goal + 1-Mod-Gem + `BS` + Fribbels JSON export, Bulk 16-Piece Evaluator, RTA Speed Solver with exact 5% CR RNG, Guild War Discord copy & Fortress Rotation conveyor belt (verifying no `localStorage` write on load), PvE Morale Optimizer & opt-in simulator + EAB risk gate, Library E7 Codex hero links & opt-in Models & Art tab, and **390px mobile zero horizontal overflow (`scrollWidth=390`) with 0 page errors**.
+- **Not tested:** Windows itself, downloading/launching the real `EAB.exe` or `Start E7 planner.bat` on Windows, live game clicks, live network fetches to `ceciliabot.github.io/data/CampingData.json`, or rendering live external iframes (`e7codex.com` / `camping-simulator`) inside an Electron window on Windows.
+
+**Open / unverified:**
+- Test downloading and starting `EAB v1.9.2` and `E7 Gear Planner v3.10` on Windows in the installed Electron app, and verify `orbis-lens-fribbels-plan.json` imports cleanly into E7 Gear Planner's Fribbels mode.
+
 ## 2026-12-27 · #155 · Epic7CoachTool v1.0.8 scanner, Library & Tier List, Gear Lab (Enhance Assist / Owner Finder / Farming), Homework Checklist, and RTA upgrades · this commit (previous: `9fcd3ad`)
 
 **Asked for:** "https://github.com/Epic7Coach/Epic7CoachTool  https://github.com/MEZTKING/Orbis-Lens  Improve my orbis lens using all the features from the other place".

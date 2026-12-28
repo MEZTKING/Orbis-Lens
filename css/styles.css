@@ -805,6 +805,7 @@ label.inline { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 
 .rb-setrow { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 4px 0; border-top: 1px solid rgba(255, 255, 255, .06); font-size: 12px; min-height: 36px; }
 .rb-setrow:not(.on) .rb-setname { opacity: .55; }
 .rb-setname { display: inline-flex; align-items: center; gap: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rb-setname .setb { position: static; width: 20px; height: 20px; flex: none; }
 .rb-setheroes { display: flex; flex-wrap: wrap; gap: 7px; }
 .rb-plus { font-size: 16px; }
 .rb-empty { padding: 14px; border: 1px dashed var(--line); border-radius: 12px; }
@@ -1165,3 +1166,53 @@ html.e7t .modcard[href="library.html"] .ico, html.e7t .modcard[href="cards.html"
 .dt-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
 .dt-skills div { margin-top: 3px; }
 
+
+/* DEVLOG #156: Damage Calculator & Graph, Speed Solver, Gear Eval flags, Bulk 16-Piece, GW Rotation, Morale, Opt-in Frames */
+.dmg-nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.dmg-stat { border: 1px solid var(--line, #2a2f45); border-radius: 8px; padding: 7px 10px; background: rgba(12, 16, 34, .55); display: flex; flex-direction: column; gap: 2px; }
+.dmg-stat span { font-size: 11px; color: var(--muted, #9aa4bf); }
+.dmg-stat b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.dmg-stat.good { border-color: rgba(110, 201, 110, .45); color: #9de09d; }
+.dmg-stat.bad { border-color: rgba(224, 88, 88, .45); color: #f3a6a6; }
+
+.dmg-graph { display: flex; flex-direction: column; gap: 5px; }
+.dmg-row { display: grid; grid-template-columns: 74px 1fr 82px; align-items: center; gap: 8px; font-size: 12px; }
+.dmg-lbl { color: var(--muted, #9aa4bf); font-variant-numeric: tabular-nums; }
+.dmg-bar-wrap { height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .06); overflow: hidden; }
+.dmg-bar { height: 100%; border-radius: 6px; background: linear-gradient(90deg, #4b78c7, #68a4f2); }
+.dmg-bar.lethal { background: linear-gradient(90deg, #3c9e64, #6ec96e); }
+.dmg-val { text-align: right; font-variant-numeric: tabular-nums; }
+
+.gt-flag { display: inline-block; margin-top: 2px; padding: 1px 4px; border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: .03em; line-height: 1.2; }
+.gt-flag.warn { background: rgba(224, 152, 60, .25); color: #f7c379; border: 1px solid rgba(224, 152, 60, .45); }
+.gt-flag.info { background: rgba(92, 156, 230, .22); color: #9ecbff; border: 1px solid rgba(92, 156, 230, .45); }
+.gt-flag.mod { background: rgba(164, 110, 224, .22); color: #d3b2ff; border: 1px solid rgba(164, 110, 224, .45); }
+
+.bulk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.bulk-item { text-align: left; border: 1px solid var(--line, #2a2f45); border-radius: 8px; padding: 8px 10px; background: rgba(12, 16, 34, .55); color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bulk-item:hover { border-color: var(--accent-lo, #8a6d3b); }
+.bulk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bulk-name { font-size: 12px; }
+.bulk-pill { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; letter-spacing: .04em; }
+.bulk-pill.bulk-keep, .bulk-pill.bulk-continue { background: rgba(110, 201, 110, .2); color: #9de09d; }
+.bulk-pill.bulk-borderline { background: rgba(224, 184, 70, .2); color: #f3dc8c; }
+.bulk-pill.bulk-mod { background: rgba(164, 110, 224, .25); color: #d3b2ff; }
+.bulk-pill.bulk-stop { background: rgba(224, 88, 88, .2); color: #f3a6a6; }
+
+.rot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.rot-card { border: 1px solid var(--line, #2a2f45); border-radius: 8px; padding: 10px 12px; background: rgba(12, 16, 34, .55); display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.rot-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+
+.morale-row { border: 1px solid var(--line, #2a2f45); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; background: rgba(12, 16, 34, .5); }
+.morale-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+.morale-team { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+
+.ext-frame-wrap { width: 100%; border: 1px solid var(--line, #2a2f45); border-radius: 10px; overflow: hidden; background: #0c0e18; }
+.ext-frame { width: 100%; height: 680px; border: 0; display: block; }
+@media (max-width: 600px) {
+  .dmg-row { grid-template-columns: 60px 1fr 72px; }
+  .ext-frame { height: 520px; }
+  .card.wide { overflow-x: hidden; }
+  .rb-grid > * { min-width: 0; }
+  .ag-form { grid-template-columns: minmax(0, 1fr); }
+}

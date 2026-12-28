@@ -56,27 +56,58 @@
     return { atk: Math.round(atk), hp: Math.round(hp), def: Math.round(def), spd, chc, chd, eff, efr };
   }
 
+  const D = typeof module !== 'undefined' && module.exports ? require('./dmgcalc.js') : root.E7DmgCalc;
   const dmg = (s) => s.atk * (1 + (Math.min(100, s.chc) / 100) * (s.chd / 100 - 1));
   const ehp = (s) => s.hp * (1 + s.def / 300);
   const GOALS = {
     damage: { name: 'Damage (attack × crits)', score: dmg },
+    skill: { name: 'Skill damage (hero multipliers)', score: dmg },
     speed: { name: 'Speed (then damage and health)', score: (s) => s.spd * 1e6 + Math.sqrt(dmg(s) * ehp(s)) },
     tank: { name: 'Tankiness (health × defense)', score: ehp },
     bruiser: { name: 'Bruiser (damage and tankiness)', score: (s) => Math.sqrt(dmg(s) * ehp(s)) },
   };
+  // Typical mid-roll Greater Mod Gem values (1-roll replacement) and slot restrictions
+  const MOD_VAL = { AttackPercent: 8, HealthPercent: 8, DefensePercent: 8, Speed: 4, CriticalHitChancePercent: 5, CriticalHitDamagePercent: 8, EffectivenessPercent: 8, EffectResistancePercent: 8 };
+  const SLOT_FORBID = { Weapon: new Set(['Defense', 'DefensePercent']), Armor: new Set(['Attack', 'AttackPercent']) };
+  function bestModFor(it, w) {
+    const subs = it && (it.subs || it.substats);
+    if (!Array.isArray(subs) || subs.length < 4 || subs.some((s) => s.modified)) return null;
+    const forbid = SLOT_FORBID[it.gear] || new Set();
+    const present = new Set([it.main && it.main.type, ...subs.map((s) => s.type)].filter(Boolean));
+    let bestTo = null;
+    let bestToScore = 0;
+    for (const [stat, val] of Object.entries(MOD_VAL)) {
+      if (present.has(stat) || forbid.has(stat)) continue;
+      const sc = val * (w[IDX[stat]] || 0);
+      if (sc > bestToScore) { bestToScore = sc; bestTo = { type: stat, value: val, score: sc }; }
+    }
+    if (!bestTo) return null;
+    let worst = null;
+    let worstScore = Infinity;
+    for (const s of subs) {
+      const sc = num(s.value) * (w[IDX[s.type]] || 0);
+      if (sc < worstScore) { worstScore = sc; worst = s; }
+    }
+    if (!worst || bestTo.score <= worstScore + 1.5) return null;
+    return { from: worst.type, fromVal: num(worst.value), to: bestTo.type, toVal: bestTo.value, gain: Math.round((bestTo.score - worstScore) * 10) / 10 };
+  }
   // rough worth of one point of each vector entry for picking candidates (relative to the base stats)
-  function weights(base, goal, min) {
+  function weights(base, goal, min, heroName) {
     const w = new Array(11).fill(0);
     const pa = 100 / Math.max(1, base.atk);
     const ph = 100 / Math.max(1, base.hp);
     const pd = 100 / Math.max(1, base.def);
-    if (goal === 'damage' || goal === 'bruiser' || goal === 'speed') {
+    const sk = goal === 'skill' && D && heroName && D.presetFor(heroName) ? D.presetFor(heroName).skills[0] : null;
+    if (goal === 'damage' || goal === 'skill' || goal === 'bruiser' || goal === 'speed') {
       w[0] = pa; w[1] = 1; w[7] = 1.2; w[8] = 0.9;
     }
+    if (sk && sk.hpScale) { w[2] = Math.max(w[2], ph * 1.4); w[3] = Math.max(w[3], 1.4); }
+    if (sk && sk.defScale) { w[4] = Math.max(w[4], pd * 1.4); w[5] = Math.max(w[5], 1.4); }
+    if (sk && sk.spdMult) { w[6] = Math.max(w[6], 4); }
     if (goal === 'tank' || goal === 'bruiser' || goal === 'speed') {
-      w[2] = ph; w[3] = 1; w[4] = pd; w[5] = 1;
+      w[2] = Math.max(w[2], ph); w[3] = Math.max(w[3], 1); w[4] = Math.max(w[4], pd); w[5] = Math.max(w[5], 1);
     }
-    w[6] = goal === 'speed' ? 8 : 2;
+    w[6] = Math.max(w[6], goal === 'speed' ? 8 : 2);
     // a minimum asked for makes its stat count when choosing candidates
     if (min.spd) w[6] = Math.max(w[6], 4);
     if (min.chc) w[7] = Math.max(w[7], 1.5);
@@ -116,6 +147,8 @@
 
   function optimize(base, items, opts = {}) {
     const goal = GOALS[opts.goal] ? opts.goal : 'damage';
+    const heroName = opts.heroName || '';
+    const allowMod = !!opts.allowMod;
     const min = opts.min || {};
     const max = opts.max || {};
     const strict = !!opts.strict;
@@ -128,7 +161,7 @@
     const U = unitOf(base);
     const order = Array.isArray(opts.order) ? opts.order.filter((k, i, a) => U[k] && a.indexOf(k) === i) : [];
     const cap = opts.cap || {};
-    const w = order.length ? orderWeights(base, order, min) : weights(base, goal, min);
+    const w = order.length ? orderWeights(base, order, min) : weights(base, goal, min, heroName);
     if (num(max.spd) > 0 && num(max.spd) < base.spd + 90) w[6] = Math.min(w[6], 0.5);
     const ownIds = new Set((opts.keep && opts.keep.ids) || []);
     const ownBonus = ownIds.size ? Math.max(0, num(opts.keep.bonus)) : 0;
@@ -136,7 +169,15 @@
     const lists = SLOTS.map((slot) => {
       const all = (items || []).filter((it) => it && it.gear === slot).map((it) => {
         const v = vec(it);
-        return { it, v, set: SET_ID[it.set] ?? -1, own: ownIds.has(it.id) ? 1 : 0, value: v.reduce((a, x, i) => a + x * w[i], 0) + (want.includes(it.set) ? 15 : 0) };
+        let mod = null;
+        if (allowMod) {
+          mod = bestModFor(it, w);
+          if (mod) {
+            if (IDX[mod.from] !== undefined) v[IDX[mod.from]] = Math.max(0, v[IDX[mod.from]] - mod.fromVal);
+            if (IDX[mod.to] !== undefined) v[IDX[mod.to]] += mod.toVal;
+          }
+        }
+        return { it, v, mod, set: SET_ID[it.set] ?? -1, own: ownIds.has(it.id) ? 1 : 0, value: v.reduce((a, x, i) => a + x * w[i], 0) + (want.includes(it.set) ? 15 : 0) };
       });
       all.sort((a, b) => b.value - a.value);
       const pick = all.slice(0, Math.max(3, perSlot - want.length * 2));
@@ -152,11 +193,20 @@
         const mine = all.filter((c) => c.own && !list.includes(c));
         if (mine.length) list = [...list.slice(0, Math.max(1, list.length - mine.length)), ...mine];
       }
-      return list.length ? list : [{ it: null, v: new Array(11).fill(0), set: -1, own: 0, value: 0 }];
+      return list.length ? list : [{ it: null, v: new Array(11).fill(0), mod: null, set: -1, own: 0, value: 0 }];
     });
     const needSets = {};
     for (const s of want) needSets[SET_ID[s]] = (needSets[SET_ID[s]] || 0) + B.SET_PIECES[s];
-    const score = order.length ? (s) => order.reduce((a, k, n) => a + (RANK_W[n] || 0.1) * U[k] * (num(cap[k]) > 0 ? Math.min(s[k], num(cap[k])) : s[k]), 0) : GOALS[goal].score;
+    const score = order.length
+      ? (s) => order.reduce((a, k, n) => a + (RANK_W[n] || 0.1) * U[k] * (num(cap[k]) > 0 ? Math.min(s[k], num(cap[k])) : s[k]), 0)
+      : goal === 'skill' && D
+        ? (s, cts) => {
+            const pen = (cts[SET_ID.PenetrationSet] || 0) >= 2;
+            const tor = Math.floor((cts[SET_ID.TorrentSet] || 0) / 2);
+            const sets = [...(pen ? [{ set: 'PenetrationSet', full: 1 }] : []), ...(tor ? [{ set: 'TorrentSet', full: tor }] : [])];
+            return D.skillScoreForStats({ ...s, sets }, heroName);
+          }
+        : GOALS[goal].score;
     const MIN_KEYS = Object.keys(min).filter((k) => num(min[k]) > 0);
     const MAX_KEYS = Object.keys(max).filter((k) => num(max[k]) > 0);
     const short = (st) =>
@@ -168,6 +218,7 @@
     const g = base.xv ? base.xv.slice() : new Array(11).fill(0);
     const counts = new Array(SET_LIST.length).fill(0);
     const chosen = new Array(6);
+    const chosenMods = new Array(6);
     let own = 0;
     const keep = (arr, entry, better) => {
       if (arr.length >= top && !better(entry, arr[arr.length - 1])) return arr;
@@ -181,14 +232,15 @@
         tried++;
         for (const k in needSets) if (counts[k] < needSets[k]) return;
         const st = calc(base, g, counts);
-        const sc = score(st) + ownBonus * own;
+        const sc = score(st, counts) + ownBonus * own;
         const miss = short(st);
-        if (miss === 0) best = keep(best, { pick: chosen.slice(), stats: st, score: sc, own }, (a, b) => a.score > b.score);
-        else if (!best.length && !strict) near = keep(near, { pick: chosen.slice(), stats: st, score: sc, own, miss }, (a, b) => a.miss < b.miss || (a.miss === b.miss && a.score > b.score));
+        if (miss === 0) best = keep(best, { pick: chosen.slice(), mods: allowMod ? chosenMods.slice() : null, stats: st, score: sc, own }, (a, b) => a.score > b.score);
+        else if (!best.length && !strict) near = keep(near, { pick: chosen.slice(), mods: allowMod ? chosenMods.slice() : null, stats: st, score: sc, own, miss }, (a, b) => a.miss < b.miss || (a.miss === b.miss && a.score > b.score));
         return;
       }
       for (const c of lists[i]) {
         chosen[i] = c.it;
+        chosenMods[i] = c.mod;
         for (let k = 0; k < 11; k++) g[k] += c.v[k];
         if (c.set >= 0) counts[c.set]++;
         own += c.own;
@@ -202,8 +254,22 @@
     const exact = best.length > 0;
     const out = (exact ? best : strict ? [] : near).map((b) => {
       const its = {};
-      b.pick.forEach((it, i) => it && (its[SLOTS[i]] = it));
-      return { items: its, stats: { ...b.stats, sets: B.heroStats(base, Object.values(its)).sets }, score: Math.round(b.score - ownBonus * b.own), ...(ownIds.size ? { own: b.own } : {}), meets: exact, ...(b.miss ? { miss: b.miss } : {}) };
+      const mods = [];
+      b.pick.forEach((it, i) => {
+        if (it) its[SLOTS[i]] = it;
+        if (b.mods && b.mods[i] && it) mods.push({ slot: SLOTS[i], itemId: it.id, ...b.mods[i] });
+      });
+      const baseSt = B.heroStats(base, Object.values(its));
+      return {
+        items: its,
+        stats: { ...b.stats, sets: baseSt ? baseSt.sets : [] },
+        buildScore: B.buildScore ? B.buildScore(base, Object.values(its)) : 0,
+        ...(mods.length ? { mods } : {}),
+        score: Math.round(b.score - ownBonus * b.own),
+        ...(ownIds.size ? { own: b.own } : {}),
+        meets: exact,
+        ...(b.miss ? { miss: b.miss } : {}),
+      };
     });
     return { builds: out, tried, kept: lists.reduce((a, l) => a + l.length, 0), exact };
   }

@@ -1257,6 +1257,27 @@
       ? `<div class="big">${os.guaranteed}+</div>to always go first.<br><span class="hint">${os.noVariance}+ beats them only if neither side gets random starting CR.</span>`
       : 'Enter enemy speed.';
     renderSim();
+    renderSpeedSolver();
+  }
+
+  function renderSpeedSolver() {
+    const out = $('#ss-out');
+    if (!out || !window.E7DmgCalc) return;
+    const r = window.E7DmgCalc.speedSolver({
+      mySpeed: Number($('#ss-myspd').value) || 0,
+      enemySpeed: Number($('#ss-espd').value) || 0,
+      myCr: Number($('#ss-mycr').value) || 0,
+      enemyCr: Number($('#ss-ecr').value) || 0,
+      myPush: Number($('#ss-mypush').value) || 0,
+      enemyPush: Number($('#ss-epush').value) || 0,
+      crRng: Number(store.settings.variance) || 5,
+    });
+    out.innerHTML = `<div class="dmg-nums">
+      <div class="dmg-stat"><span>Guarantee Outspeed</span><b>${r.safeOutspeed ? r.safeOutspeed + '+ SPD' : '—'}</b></div>
+      <div class="dmg-stat"><span>Max Follow-up Speed</span><b>${r.safeFollow ? '≤ ' + r.safeFollow + ' SPD' : '—'}</b></div>
+      <div class="dmg-stat"><span>Cut Speed Needed</span><b>${r.cutSpeed ? r.cutSpeed + '+ SPD' : '—'}</b></div>
+      <div class="dmg-stat"><span>Observed Enemy Speed</span><b>${r.enemyMin && r.enemyMax ? `${r.enemyMin}–${r.enemyMax}` : '—'}</b></div>
+    </div><p class="hint" style="margin-top:6px">${esc(r.summary || 'Enter speeds and CR values above.')}</p>`;
   }
 
   function renderSim() {
@@ -1286,7 +1307,7 @@
       })
       .join('');
   }
-  ['#cr-myspeed', '#cr-enemy', '#os-enemy', '#sim-turns'].forEach((s) => $(s).addEventListener('input', renderSpeed));
+  ['#cr-myspeed', '#cr-enemy', '#os-enemy', '#sim-turns', '#ss-myspd', '#ss-espd', '#ss-mycr', '#ss-ecr', '#ss-mypush', '#ss-epush'].forEach((s) => $(s) && $(s).addEventListener('input', renderSpeed));
   $('#cr-variance').addEventListener('input', (e) => {
     const n = Number(e.target.value);
     if (n >= 0 && n < 100) {

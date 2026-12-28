@@ -18,7 +18,7 @@
   'use strict';
   const SKIP = new Set([
     'e7-vision-log', 'e7-match-trace', 'e7-gw-results', 'e7-gw-pending-attack', 'e7-gw-scouted', 'e7-gw-fortseen', 'e7-gw-fort-cache',
-    'e7-gw-known-names', 'e7-gw-standby', 'e7-guild-heroes', 'e7-records-players', 'e7-records-seasons', 'e7-cecilia-heroes', 'e7-cecilia-artifacts', 'rta-helper-v1',
+    'e7-gw-known-names', 'e7-gw-standby', 'e7-guild-heroes', 'e7-records-players', 'e7-records-seasons', 'e7-cecilia-heroes', 'e7-cecilia-artifacts', 'e7-cecilia-camping', 'rta-helper-v1',
   ]);
   const wanted = (key) => /^(rta-|e7-)/.test(key) && !SKIP.has(key) && !/^e7-cecilia-hero-/.test(key) && !/^e7-diag/.test(key);
 
@@ -62,6 +62,8 @@
     if (conn && conn.guildCode) L.push(`Guild War: your guild's sharing settings${conn.myName ? ` (you are ${conn.myName})` : ''}`);
     const local = Object.keys(b.keys).filter((k) => /^rta-guild-/.test(k));
     if (local.length) L.push(`Guild War: the records kept on this PC (${local.length} guild${local.length === 1 ? '' : 's'})`);
+    const rot = json(b, 'e7-gw-rotation');
+    if (rot && Array.isArray(rot.forts)) L.push(`Guild War fortress rotation: Week ${rot.week || 1}`);
     const faces = json(b, 'e7-face-examples');
     if (faces && len(faces.examples)) L.push(`Taught hero faces: ${len(faces.examples)}`);
     const arts = json(b, 'e7-gear-arts');

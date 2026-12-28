@@ -20,6 +20,7 @@
       <button class="tab active" data-ltab="heroes" role="tab">Hero Library</button>
       <button class="tab" data-ltab="artifacts" role="tab">Artifact Library</button>
       <button class="tab" data-ltab="tiers" role="tab">Tier List</button>
+      <button class="tab" data-ltab="codex" role="tab">Models &amp; Art</button>
     </nav>
   </header>
 
@@ -79,6 +80,19 @@
         <div id="lt-board" class="lt-board"></div>
       </div>
     </section>
+
+    <section class="ltab" data-ltab="codex">
+      <div class="card wide">
+        <h3>E7 Codex — Live Hero Models, Skins &amp; Animations <span class="src other">e7codex.com</span></h3>
+        <p class="hint">External community viewer by Aikiooo (<a href="https://e7codex.com/" target="_blank" rel="noopener">e7codex.com</a> · <a href="https://github.com/Aikiooo/e7codex" target="_blank" rel="noopener">GitHub</a>) showing Live2D hero animations, skins, expressions, and voice lines. Nothing is loaded from e7codex.com until you click <b>Show E7 Codex viewer</b> below.</p>
+        <div class="btn-row">
+          <button id="codex-show" class="btn primary">Show E7 Codex viewer</button>
+          <button id="codex-hide" class="btn hidden">Hide viewer</button>
+          <a id="codex-open" class="btn" href="https://e7codex.com/" target="_blank" rel="noopener">Open in browser ↗</a>
+        </div>
+        <div id="codex-wrap" class="ext-frame-wrap hidden" style="margin-top:10px"></div>
+      </div>
+    </section>
   </main>
 
   <footer class="foot">Orbis Lens is a fan-made tool. Not affiliated with Smilegate or Epic Seven.</footer>
@@ -97,6 +111,7 @@
   <script src="js/logic.js"></script>
   <script src="js/ceciliabot.js"></script>
   <script src="js/heroinfo.js"></script>
+  <script src="js/exttools.js"></script>
   <script src="js/library.js"></script>
   <script src="js/library-app.js"></script>
   <script src="js/sync.js"></script>

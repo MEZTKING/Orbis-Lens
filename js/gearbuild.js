@@ -151,7 +151,37 @@
     return { ...base, extra, xv };
   }
 
-  const api = { SLOTS, SET_PIECES, KEYS, heroStats, diff, withItem, movesFor, conflicts, extras, withExtras, gradeName };
+  /**
+   * Build Score (BS, inspired by Fribbels v1.9): measures total stat efficiency contributed by the hero's 6 gear pieces
+   * relative to the hero's base stats (excluding base stats, artifact, EE, imprint, and set bonuses).
+   * Higher = better stat efficiency across all 6 pieces (typical endgame builds: ~420–560+).
+   */
+  function buildScore(base, items) {
+    if (!base || !Array.isArray(items) || !items.length) return 0;
+    let pts = 0;
+    const bAtk = Math.max(1, num(base.atk));
+    const bHp = Math.max(1, num(base.hp));
+    const bDef = Math.max(1, num(base.def));
+    const addSub = (s) => {
+      if (!s) return;
+      const v = num(s.value);
+      const t = s.type;
+      if (t === 'AttackPercent' || t === 'HealthPercent' || t === 'DefensePercent' || t === 'EffectivenessPercent' || t === 'EffectResistancePercent') pts += v;
+      else if (t === 'Attack') pts += (v / bAtk) * 100;
+      else if (t === 'Health') pts += (v / bHp) * 100;
+      else if (t === 'Defense') pts += (v / bDef) * 100;
+      else if (t === 'Speed') pts += v * 2;
+      else if (t === 'CriticalHitChancePercent') pts += v * 1.6;
+      else if (t === 'CriticalHitDamagePercent') pts += v * (8 / 7);
+    };
+    for (const it of items) {
+      if (!it) continue;
+      for (const s of it.subs || it.substats || []) addSub(s);
+    }
+    return Math.round(pts);
+  }
+
+  const api = { SLOTS, SET_PIECES, KEYS, heroStats, diff, withItem, movesFor, conflicts, extras, withExtras, gradeName, buildScore };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.E7GearBuild = api;
 })(typeof self !== 'undefined' ? self : this);

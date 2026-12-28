@@ -26,11 +26,15 @@
   }
   // The two lists of the Upgrades tab are only drawn while that tab shows (DEVLOG #142): with ~2,000 items they took
   // most of every click on the other tabs. Hidden, they are marked old and drawn when the tab opens.
+  const EV = window.E7GearEval;
+  const DMG = window.E7DmgCalc;
+  const EXT = window.E7ExtTools;
   let upStale = false;
   const tabShowing = (name) => { const p = document.querySelector(`.gtab[data-gtab="${name}"]`); return !!p && p.classList.contains('active'); };
   function renderUpTab() {
     upStale = false;
     renderUpgrades();
+    renderBulk();
     renderFarming();
     renderClean();
   }
@@ -60,12 +64,28 @@
   const tierMark = (b) => (b.tier ? ` <small class="tier-mark${b.tierBonus < 0 ? ' bad' : ''}" title="${esc(b.tier)}">${b.tierBonus < 0 ? '✗' : '★'}</small>` : '');
   function recompute() {
     evald = S.evaluateAll(allItems(), HEROES, gs.overrides, gs.rules, { only: gs.priority, skip: gs.skip, tiers: tiersMap() });
+    const useStatCheck = gs.rules.statCheck !== false;
     // screen items a hero wears (the tile shows the portrait, not who): keep, whatever the score (DEVLOG #78)
-    for (const r of evald.results)
+    for (const r of evald.results) {
       if (r.item.worn && r.verdict !== 'keep') {
         r.verdict = 'keep';
         r.reason = 'One of your heroes wears it';
       }
+      if (EV) {
+        r._statCheck = useStatCheck ? EV.statCheck(r.item) : null;
+        if (r._statCheck && (r.verdict === 'extract' || r.verdict === 'sell')) {
+          r.verdict = 'keep';
+          r.reason = r._statCheck.label;
+        }
+        r._reset = EV.resetCandidate(r.item, { keepWss: gs.rules.keepWss });
+        r._mod = r.verdict !== 'keep' ? EV.modQualify(r.item, gs.rules) : null;
+      }
+    }
+    if (EV) {
+      const minKeep = gs.rules.scarcityMin === undefined ? 3 : Number(gs.rules.scarcityMin) || 0;
+      const scMap = EV.scarcityFlags(evald.results, { minKeep });
+      for (const r of evald.results) r._scarcity = scMap.get(r.item.id) || null;
+    }
   }
   // ---- pictures of items as the game showed them (IndexedDB 'e7-gear-pics', js/gearpics.js; DEVLOG #78)
   let pics = new Map();
@@ -243,6 +263,22 @@
       render();
     });
   }
+  if ($('#r-scarcity')) {
+    $('#r-scarcity').addEventListener('change', (e) => {
+      gs.rules.scarcityMin = Math.max(0, Math.min(20, Math.floor(Number(e.target.value) || 0)));
+      save();
+      recompute();
+      render();
+    });
+  }
+  if ($('#r-statcheck')) {
+    $('#r-statcheck').addEventListener('change', (e) => {
+      gs.rules.statCheck = !!e.target.checked;
+      save();
+      recompute();
+      render();
+    });
+  }
 
   $('#r-score').addEventListener('change', (e) => {
     gs.rules.scoreMode = e.target.value;
@@ -300,8 +336,15 @@
   function tile(r) {
     const it = r.item;
     const line = (st, cls) => `<div class="${cls}"><span class="si">${STAT_ICON[st.type] || '·'}</span>${esc(val(st))}${cls === 'sub' && st.rolls > 1 ? `<sup>${st.rolls}</sup>` : ''}</div>`;
+    const flag = r._scarcity
+      ? `<span class="gt-flag warn" title="${esc(r._scarcity.warn)}">SELL E</span>`
+      : r._reset && r._reset.worthReset
+        ? `<span class="gt-flag info" title="${esc(r._reset.reason)}">RESET</span>`
+        : r._mod && (r.verdict === 'extract' || r.verdict === 'sell')
+          ? `<span class="gt-flag mod" title="${esc(r._mod.label)}">MOD</span>`
+          : '';
     return `<button class="gtile vdc-${r.verdict}${selected === it.id ? ' sel' : ''}" data-item="${esc(it.id)}" title="${esc(`${it.rank} ${it.gear} · ${setLabel(it.set)} · ${VERDICT_LABEL[r.verdict]}`)}">
-      <div class="gt-left">${iconBox(it)}<div class="gt-score" title="${esc(SCT())}">${SC(r)}</div></div>
+      <div class="gt-left">${iconBox(it)}<div class="gt-score" title="${esc(SCT())}">${SC(r)}</div>${flag}</div>
       <div class="gt-stats">${line(it.main, 'main')}${it.subs.map((x) => line(x, 'sub')).join('')}</div></button>`;
   }
   // ---- details: what to do, the game's picture, numbers you can fix, the enhance simulator (DEVLOG #78)
@@ -386,6 +429,12 @@
     const head = `<div class="gd-head">${iconBox(it)}<div><div class="gd-rank">${esc(it.rank)} ${esc(it.gear)}</div><div class="gd-name">${esc(it.name && it.name.length > 2 ? it.name : `${setLabel(it.set)} ${it.gear}`)}</div>
         <div class="hint">Level ${it.level} · +${it.enhance}${screen ? ' · <span class="src other">screen</span>' : ` · <span class="src fribbels">${srcName}</span>`}${it.stored ? ' · storage' : ''}${it.worn ? ' · on a hero' : ''}${fixed.length ? ` · <b class="fixed-note">${fixed.length} fixed by you</b>` : ''}</div></div></div>`;
     const todo = `<div class="gd-todo tone-${adv.tone}"><span class="vd ${r.verdict}">${esc(adv.action)}</span> ${esc(adv.text)}</div>`;
+    const evalNotes = [
+      r._scarcity ? `<div class="ins warn"><b>${esc(r._scarcity.badge)}</b> · ${esc(r._scarcity.warn)}</div>` : '',
+      r._reset && r._reset.worthReset ? `<div class="ins info"><b>Equipment Reset Stone</b> · ${esc(r._reset.reason)}</div>` : '',
+      r._statCheck ? `<div class="ins good"><b>Stat Check</b> · ${esc(r._statCheck.label)}</div>` : '',
+      r._mod ? `<div class="ins info"><b>Mod Gem</b> · ${esc(r._mod.label)}</div>` : '',
+    ].filter(Boolean).join('');
     const shot = pic && pic.shot ? `<div class="shot-box"><img alt="The item as the game showed it" src="${pic.shot}" /></div><div class="shot-cap">What the game showed (${new Date(pic.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}). If a number below is wrong, change it.</div>` : '';
     const numbers = screen
       ? `${editRow(it, 'main', fixed)}${[0, 1, 2, 3].map((k) => (it.subs[k] || k < 4 ? editRow(it, 'sub' + k, fixed) : '')).join('')}
@@ -394,7 +443,7 @@
         <div class="btn-row">${fixed.length ? '<button class="btn" data-act="restore">Back to what was read</button>' : ''}<button class="btn danger" data-act="delete">Delete item</button></div>`
       : `<div class="gd-main"><span><span class="si">${STAT_ICON[it.main.type] || ''}</span> ${esc(STAT_NAME[it.main.type] || it.main.type)}</span><span>${esc(val(it.main))}</span></div>
         ${it.subs.map((x) => `<div class="gd-sub"><span>${esc(STAT_NAME[x.type] || x.type)}${x.rolls > 1 ? ` <small class="hint">×${x.rolls}</small>` : ''}</span><span>${esc(val(x))}</span></div>`).join('')}`;
-    return `${head}${todo}${shot}${numbers}
+    return `${head}${todo}${evalNotes}${shot}${numbers}
       <div class="gd-score"><span title="${esc(SCT())}">${SCN()}${gameMode() && !(Number(r.item.gameScore) > 0) ? ' <small class="hint">(estimated)</small>' : ''}</span><span>${SC(r)}</span></div>
       ${r.reforgedWss !== r.wss ? `<div class="gd-sub"><span>After reforge</span><span>${SCref(r)}</span></div>` : ''}
       ${simBlock(r)}
@@ -489,8 +538,9 @@
         const spd = items.reduce((n, r) => n + (r.item.main.type === 'Speed' ? r.item.main.value : 0) + r.item.subs.filter((x) => x.type === 'Speed').reduce((m, x) => m + x.value, 0), 0);
         const total = items.reduce((n, r) => n + SC(r), 0);
         const avg = items.length ? Math.round((total / items.length) * 10) / 10 : 0;
+        const bs = B && B.buildScore && BASE[code] ? B.buildScore(BASE[code], items.map((r) => r.item)) : 0;
         return `<div class="hg-row"><div class="hg-hero clickable" data-hero="${esc(code)}">${portrait(code)}<b>${esc(nameOf(code))}</b>
-            <div class="hint">${SCN().toLowerCase()} ${Math.round(total)} (avg <b>${avg}</b>) · +${spd} speed from gear</div><div class="hg-sets">${sets}</div></div>
+            <div class="hint">${SCN().toLowerCase()} ${Math.round(total)} (avg <b>${avg}</b>)${bs ? ` · <span title="Fribbels-style Build Score">BS <b>${bs}</b></span>` : ''} · +${spd} speed from gear</div><div class="hg-sets">${sets}</div></div>
           <div class="hg-slots">${G.GEAR_SLOTS.map((g) => (slots[g] ? tile(slots[g]) : `<div class="gtile hg-empty"><span class="hint">${g}: empty</span></div>`)).join('')}</div></div>`;
       });
     return rows.join('') || '<p class="hint">No heroes wear that full set.</p>';
@@ -552,6 +602,8 @@
       }
     }
     for (const [sel, k] of Object.entries(RULE_INPUTS)) $(sel).value = gs.rules[k] + (SHIFTED[k] ? RULE_OFF() : 0);
+    if ($('#r-scarcity')) $('#r-scarcity').value = gs.rules.scarcityMin === undefined ? 3 : gs.rules.scarcityMin;
+    if ($('#r-statcheck')) $('#r-statcheck').checked = gs.rules.statCheck !== false;
     $('#r-score').value = gameMode() ? 'game' : 'wss';
     for (const el of document.querySelectorAll('[data-score-name]')) el.textContent = gameMode() ? 'score' : 'gear score';
     const counts = {};
@@ -1246,12 +1298,13 @@
     const spdMax = Number($('#ag-spd-max') && $('#ag-spd-max').value);
     if (spdMax > 0) max.spd = spdMax;
     const strict = !!($('#ag-strict') && $('#ag-strict').checked);
+    const allowMod = !!($('#ag-mod') && $('#ag-mod').checked);
     const pool = agPool(code, $('#ag-pool').value);
     out.innerHTML = '<p class="hint">Searching…</p>';
     setTimeout(() => {
       const t0 = performance.now();
-      const res = AG.optimize(base, pool, { goal: $('#ag-goal').value, min, max, strict, set4: $('#ag-set4').value, set2: [$('#ag-set2').value].filter(Boolean) });
-      agLast = { code, res, pick: 0, ms: Math.round(performance.now() - t0), pool: pool.length, strict };
+      const res = AG.optimize(base, pool, { goal: $('#ag-goal').value, heroName: nameOf(code), allowMod, min, max, strict, set4: $('#ag-set4').value, set2: [$('#ag-set2').value].filter(Boolean) });
+      agLast = { code, res, pick: 0, ms: Math.round(performance.now() - t0), pool: pool.length, strict, allowMod };
       agShow();
     }, 20);
   }
@@ -1274,14 +1327,20 @@
     const now = wearing(code);
     const pp = statsPair(code, now, items);
     const from = items.filter((it) => it.equipped && it.equipped !== code);
-    const list = res.builds.map((x, i) => `<button class="btn${i === pick ? ' primary' : ''}" data-ag-pick="${i}">#${i + 1} · Spd ${x.stats.spd} · CC ${x.stats.chc}% · CD ${x.stats.chd}% · Atk ${x.stats.atk} · HP ${x.stats.hp}</button>`).join('');
+    const list = res.builds
+      .map((x, i) => `<button class="btn${i === pick ? ' primary' : ''}" data-ag-pick="${i}">#${i + 1}${x.buildScore ? ` · BS ${x.buildScore}` : ''} · Spd ${x.stats.spd} · CC ${x.stats.chc}% · CD ${x.stats.chd}% · Atk ${x.stats.atk} · HP ${x.stats.hp}</button>`)
+      .join('');
+    const modBox = b.mods && b.mods.length
+      ? `<div class="ins info"><b>Suggested Mod Gems (${b.mods.length}):</b><ul>${b.mods.map((m) => `<li><b>${esc(m.slot)}</b>: replace ${esc(STAT_NAME[m.from] || m.from)} (${m.fromVal}) → <b>${esc(STAT_NAME[m.to] || m.to)} +${m.toVal}${pct(m.to) ? '%' : ''}</b></li>`).join('')}</ul></div>`
+      : '';
     out.innerHTML = `${res.exact ? '' : '<p class="loses warn">No combination meets every minimum/maximum: these come closest.</p>'}
       <div class="btn-row ag-list">${list}</div>
-      ${heroBoard(code, items, b.stats, 'worked out from the items (no artifact / exclusive equipment)')}
+      ${modBox}
+      ${heroBoard(code, items, b.stats, `worked out from the items${b.buildScore ? ` · Build Score ${b.buildScore}` : ''} (no artifact / exclusive equipment)`)}
       ${pp.a && pp.b ? cmpTable(pp.a, pp.b, ['now', 'with these'], pp.real) : ''}
       ${from.length ? `<div class="loses warn">${from.map((it) => `${esc(itemLabel(it))}: ${esc(nameOf(it.equipped))} wears it now`).join('<br>')}</div>` : ''}
       <div class="btn-row"><button class="btn primary" data-ag-act="preset">Save as a preset</button><button class="btn" data-ag-act="moves">Show the moves</button></div>
-      <p class="hint">${res.tried.toLocaleString()} combinations of ${agLast.pool} items tried in ${agLast.ms} ms (only the ${res.kept} most promising items are combined).</p>`;
+      <p class="hint">${res.tried.toLocaleString()} combinations of ${agLast.pool} items tried in ${agLast.ms} ms (only the ${res.kept} most promising items are combined${agLast.allowMod ? '; includes 1 Greater Mod Gem swap per piece' : ''}).</p>`;
   }
   // ---- targets per hero (DEVLOG #95): what the auto-gear form says, remembered for "Gear them all" ----------------
   function agForm() {
@@ -1767,6 +1826,254 @@
   });
   addEventListener('e7-synced', () => window.GearApp.reload()); // My devices sync brought new gear
 
+
+  // ---- Bulk 16-Piece Enhancement Evaluator (DEVLOG #156, E7GearEval) ------------------------------------------------
+  function renderBulk() {
+    const out = $('#bulk-out');
+    if (!out || !EV) return;
+    const items = allItems();
+    if (!items.length) {
+      out.innerHTML = '<p class="hint">Import a gear file (or read items from the screen) to batch-evaluate up to 16 pieces at once.</p>';
+      return;
+    }
+    const mode = ($('#bulk-filter') && $('#bulk-filter').value) || 'unmaxed';
+    const targetWss = Number($('#bulk-target') && $('#bulk-target').value) || gs.rules.keepWss || 56;
+    let pool = items.slice();
+    if (mode === 'unmaxed') pool = pool.filter((x) => Number(x.enhance || 0) < 15 && Number(x.level || 0) >= 85);
+    else if (mode === 'borderline') pool = pool.filter((x) => Number(x.enhance || 0) >= 15 && !x.equipped && S.wss(x.subs) < targetWss + 4 && S.wss(x.subs) >= targetWss - 14);
+    else pool = pool.filter((x) => !x.equipped);
+    pool.sort((a, b) => S.wss(b.subs) - S.wss(a.subs));
+    const batch = EV.bulkEvaluate(pool.slice(0, 16), { rules: gs.rules, targetWss });
+    if (!batch.length) {
+      out.innerHTML = '<p class="hint">No items match this batch filter right now.</p>';
+      return;
+    }
+    out.innerHTML = batch
+      .map((x) => `<button class="bulk-item bulk-${x.verdict.toLowerCase()}" data-item="${esc(x.item.id)}">
+        <div class="bulk-top">${iconBox(x.item)}<span class="bulk-pill bulk-${x.verdict.toLowerCase()}">${esc(x.verdict)}</span></div>
+        <div class="bulk-name">${esc(setLabel(x.item.set))} ${esc(x.item.gear)} <b>+${x.item.enhance}</b></div>
+        <div class="hint small">Score ${x.nowWss}${x.chance ? ` · ${x.chance}% hit` : ''}</div>
+        <div class="hint small">${esc(x.reason)}</div>
+      </button>`)
+      .join('');
+  }
+  if ($('#bulk-go')) $('#bulk-go').addEventListener('click', renderBulk);
+  if ($('#bulk-filter')) $('#bulk-filter').addEventListener('change', renderBulk);
+  if ($('#bulk-out')) $('#bulk-out').addEventListener('click', (e) => openItem(e.target.closest('[data-item]')));
+
+  // ---- Skill Damage Calculator & Damage Graph (DEVLOG #156, E7DmgCalc) ----------------------------------------------
+  if (DMG && $('#dc-card')) {
+    let dcSkills = DMG.CUSTOM_DEFAULT.skills;
+    function dcPopulateSkills(heroName) {
+      const p = DMG.presetFor(heroName);
+      dcSkills = (p && p.skills) || DMG.CUSTOM_DEFAULT.skills;
+      const sel = $('#dc-skill');
+      sel.innerHTML = dcSkills.map((sk, i) => `<option value="${i}">${esc(sk.label)}${p ? '' : ' (custom)'}</option>`).join('');
+      dcApplySkill(0);
+    }
+    function dcApplySkill(idx) {
+      const sk = dcSkills[idx] || dcSkills[0];
+      if (!sk) return;
+      $('#dc-rate').value = sk.atkRate;
+      $('#dc-pow').value = sk.pow;
+      $('#dc-pen').value = Math.round((sk.pen || 0) * 100);
+    }
+    function dcFillFromGear() {
+      const name = $('#dc-hero').value.trim();
+      const code = codeOfName(name);
+      if (!code || !BASE[code]) {
+        $('#dc-msg').textContent = 'Pick a hero with base stats first.';
+        return;
+      }
+      const items = wearing(code);
+      const st = realStats(code) || B.heroStats(BASE[code], items);
+      if (!st) return;
+      $('#dc-atk').value = Math.round(st.atk || 0);
+      $('#dc-hp').value = Math.round(st.hp || 0);
+      $('#dc-def').value = Math.round(st.def || 0);
+      $('#dc-spd').value = Math.round(st.spd || 0);
+      $('#dc-chd').value = Math.round(st.chd || 150);
+      const sets = (B.heroStats(BASE[code], items) || {}).sets || [];
+      $('#dc-penset').checked = sets.some((s) => s.set === 'PenetrationSet' && s.full > 0);
+      const tor = sets.find((s) => s.set === 'TorrentSet');
+      $('#dc-torrent').value = tor ? tor.full : 0;
+      $('#dc-msg').textContent = items.length ? `Filled from ${nameOf(code)}'s current gear (${items.length} pieces).` : `Filled ${nameOf(code)}'s base stats (no gear worn yet).`;
+      dcRun();
+    }
+    function dcRun() {
+      const idx = Number($('#dc-skill').value) || 0;
+      const sk = dcSkills[idx] || DMG.CUSTOM_DEFAULT.skills[0];
+      const r = DMG.calculate({
+        atk: Number($('#dc-atk').value),
+        hp: Number($('#dc-hp').value),
+        def: Number($('#dc-def').value),
+        spd: Number($('#dc-spd').value),
+        chd: Number($('#dc-chd').value),
+        atkRate: Number($('#dc-rate').value),
+        pow: Number($('#dc-pow').value),
+        enhance: sk.enhance || 1.3,
+        hpScale: sk.hpScale || 0,
+        defScale: sk.defScale || 0,
+        spdScale: sk.spdScale || 0,
+        spdMult: sk.spdMult || 0,
+        single: sk.single !== false,
+        noCrit: !!sk.noCrit,
+        pen: (Number($('#dc-pen').value) || 0) / 100,
+        penSet: $('#dc-penset').checked,
+        torrentSets: Number($('#dc-torrent').value) || 0,
+        atkBuff: $('#dc-atkbuff').value,
+        vigor: $('#dc-vigor').checked,
+        elemAdv: $('#dc-elem').checked,
+        targetDebuff: $('#dc-targetdb').checked,
+        defBreak: $('#dc-defbrk').checked,
+        adamant: $('#dc-adamant').checked,
+        artifactDmgPct: Number($('#dc-art').value) || 0,
+        targetDef: Number($('#dc-tdef').value),
+        targetHp: Number($('#dc-thp').value),
+        mitigationPct: Number($('#dc-mit').value),
+      });
+      const maxCrit = Math.max(1, ...r.defCurve.map((x) => x.crit));
+      const targetHp = Math.max(1, Number($('#dc-thp').value) || 18000);
+      const bars = r.defCurve
+        .map((pt) => {
+          const w = Math.max(4, Math.round((pt.crit / maxCrit) * 100));
+          const lethal = pt.crit >= targetHp;
+          return `<div class="dmg-row"><span class="dmg-lbl">${pt.def} DEF</span><div class="dmg-bar-wrap"><div class="dmg-bar${lethal ? ' lethal' : ''}" style="width:${w}%"></div></div><span class="dmg-val"><b>${pt.crit.toLocaleString()}</b>${lethal ? ' ✓' : ''}</span></div>`;
+        })
+        .join('');
+      $('#dc-out').innerHTML = `
+        <div class="dmg-nums">
+          <div class="dmg-stat"><span>Crit</span><b>${r.crit.toLocaleString()}</b></div>
+          <div class="dmg-stat"><span>Normal</span><b>${r.normal.toLocaleString()}</b></div>
+          <div class="dmg-stat"><span>Crush</span><b>${r.crush.toLocaleString()}</b></div>
+          <div class="dmg-stat"><span>Miss</span><b>${r.miss.toLocaleString()}</b></div>
+          <div class="dmg-stat"><span>Total Pen</span><b>${r.totalPenPct}%</b></div>
+          <div class="dmg-stat ${r.killsTarget ? 'good' : 'bad'}"><span>vs ${targetHp.toLocaleString()} HP</span><b>${r.killsTarget ? `KILLS (+${r.overkill.toLocaleString()})` : `Short by ${Math.abs(r.overkill).toLocaleString()}`}</b></div>
+        </div>
+        <div class="dmg-graph"><div class="hint small" style="margin-bottom:4px"><b>Damage Graph</b> — Crit damage vs target Defense (✓ = kills ${targetHp.toLocaleString()} HP target; target EHP ${r.ehp.toLocaleString()})</div>${bars}</div>`;
+    }
+    dcPopulateSkills('');
+    $('#dc-hero').addEventListener('change', () => {
+      dcPopulateSkills($('#dc-hero').value.trim());
+      if (codeOfName($('#dc-hero').value.trim())) dcFillFromGear();
+      else dcRun();
+    });
+    $('#dc-skill').addEventListener('change', () => {
+      dcApplySkill(Number($('#dc-skill').value) || 0);
+      dcRun();
+    });
+    $('#dc-calc').addEventListener('click', dcRun);
+    $('#dc-fill').addEventListener('click', dcFillFromGear);
+    dcRun();
+  }
+
+  // ---- Hero Roll-Budget Planner (DEVLOG #156, Dearnees-style, no gear file required) --------------------------------
+  if (EV && $('#rp-card')) {
+    const sets = (n) => Object.entries(G.SETS).filter(([, v]) => v[1] === n).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join('');
+    $('#rp-set4').innerHTML = `<option value="SpeedSet">Speed</option>${sets(4)}`;
+    $('#rp-set2').innerHTML = `<option value="CriticalSet">Critical</option><option value="">Any / Broken</option>${sets(2)}`;
+    $('#rp-go').addEventListener('click', () => {
+      const code = codeOfName($('#rp-hero').value.trim());
+      const out = $('#rp-out');
+      if (!code || !BASE[code]) {
+        out.innerHTML = '<p class="hint">Pick a hero with base stats first (e.g. Ran, Straze, Choux, Arbiter Vildred).</p>';
+        return;
+      }
+      const plan = EV.rollPlanner(BASE[code], {
+        set4: $('#rp-set4').value,
+        set2: $('#rp-set2').value,
+        neck: $('#rp-neck').value,
+        ring: $('#rp-ring').value,
+        boots: $('#rp-boots').value,
+        target: {
+          atk: Number($('#rp-atk').value) || 0,
+          hp: Number($('#rp-hp').value) || 0,
+          def: Number($('#rp-def').value) || 0,
+          spd: Number($('#rp-spd').value) || 0,
+          chc: Number($('#rp-chc').value) || 0,
+          chd: Number($('#rp-chd').value) || 0,
+          eff: Number($('#rp-eff').value) || 0,
+          efr: Number($('#rp-efr').value) || 0,
+        },
+        reinvest: $('#rp-reinvest').value || '',
+      });
+      const rows = plan.breakdown.length
+        ? `<table class="cmp"><tr><td>Stat needed</td><td>From subs</td><td>Rolls</td><td>Avg / piece</td></tr>${plan.breakdown.map((b) => `<tr><td>${esc(b.label)}</td><td>+${b.missing}</td><td><b>${b.rolls}</b></td><td>${b.perPiece}</td></tr>`).join('')}</table>`
+        : '<p class="hint">Target stats are already met by base stats + sets + right-side mains alone.</p>';
+      const reinv = plan.reinvested
+        ? `<div class="ins good"><b>Leftover rolls reinvested into ${esc(plan.reinvested.label)}:</b> ${plan.reinvested.spareRolls} spare rolls → +${plan.reinvested.extraVal} ${esc(plan.reinvested.label)} · Projected build: Atk <b>${plan.reinvested.finalProjected.atk}</b> · HP <b>${plan.reinvested.finalProjected.hp}</b> · Def <b>${plan.reinvested.finalProjected.def}</b> · Spd <b>${plan.reinvested.finalProjected.spd}</b> · CC <b>${plan.reinvested.finalProjected.chc}%</b> · CD <b>${plan.reinvested.finalProjected.chd}%</b></div>`
+        : '';
+      out.innerHTML = `<div class="ins ${plan.feasible ? 'good' : 'bad'}"><b>${esc(nameOf(code))}: ${plan.totalRolls} / ${plan.maxRolls} rolls</b> (${plan.spareRolls >= 0 ? `${plan.spareRolls} spare` : `${Math.abs(plan.spareRolls)} over budget`}) · ${esc(plan.difficulty)}</div>${rows}${reinv}${plan.notes.length ? `<div class="hint small">${plan.notes.map(esc).join(' · ')}</div>` : ''}`;
+    });
+  }
+
+  // ---- Export Fribbels JSON + risk-gated E7 Gear Planner v3.10 (DEVLOG #156) ----------------------------------------
+  if (EXT && $('#rb-export-fribbels')) {
+    $('#rb-export-fribbels').addEventListener('click', () => {
+      const items = allItems();
+      if (!items.length) {
+        $('#rb-export-msg').textContent = 'Import a gear file first.';
+        return;
+      }
+      const assignments = {};
+      if (glLast && Array.isArray(glLast.res)) {
+        for (const r of glLast.res) {
+          if (!r.build) continue;
+          assignments[r.code] = {};
+          for (const [slot, it] of Object.entries(r.build.items || {})) if (it && it.id) assignments[r.code][slot] = it.id;
+        }
+      }
+      const payload = EXT.exportFribbelsPlan({ items, heroes: HEROES, assignments });
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'orbis-lens-fribbels-plan.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      $('#rb-export-msg').textContent = `Exported ${payload.items.length} items (${payload.heroes.length} heroes) as orbis-lens-fribbels-plan.json.`;
+    });
+  }
+  const DP = window.E7Desktop && window.E7Desktop.planner;
+  const PLANNER = EXT ? EXT.TOOLS.gearPlanner : null;
+  let plannerLast = null;
+  function renderPlanner(st) {
+    plannerLast = st;
+    if (!PLANNER || !$('#planner-state')) return;
+    const el = $('#planner-state');
+    const agreed = !!($('#planner-risk') && $('#planner-risk').checked);
+    if (!DP || !st) {
+      el.textContent = `· Desktop app only (Windows) — or download v${PLANNER.version} from GitHub above.`;
+      return;
+    }
+    const mb = (n) => Math.round(n / 1048576);
+    el.textContent = !st.supported
+      ? '· Windows only.'
+      : st.installing
+        ? `· downloading… ${mb(st.installing.got)} MB of ${mb(st.installing.total || PLANNER.bytes)} MB`
+        : st.error
+          ? `· ${st.error}`
+          : st.present
+            ? `· v${st.version || PLANNER.version} is on this PC.`
+            : `· not downloaded yet (~${mb(PLANNER.bytes)} MB, SHA-256 verified).`;
+    el.classList.toggle('bad', !!st.error);
+    $('#planner-get').classList.toggle('hidden', !st.supported || st.present);
+    $('#planner-get').disabled = !agreed || !!st.installing;
+    $('#planner-start').classList.toggle('hidden', !st.supported || !st.present);
+    $('#planner-start').disabled = !agreed;
+    $('#planner-folder').classList.toggle('hidden', !st.present);
+    $('#planner-remove').classList.toggle('hidden', !st.present);
+  }
+  renderPlanner(null);
+  if ($('#planner-risk')) $('#planner-risk').addEventListener('change', () => renderPlanner(plannerLast));
+  if (DP && $('#planner-get')) {
+    const act = (fn) => () => fn().then(renderPlanner, (e) => renderPlanner({ supported: true, error: e.message, tool: PLANNER, present: false }));
+    $('#planner-get').addEventListener('click', act(() => DP.install()));
+    $('#planner-start').addEventListener('click', act(() => DP.start()));
+    $('#planner-folder').addEventListener('click', act(() => DP.folder()));
+    $('#planner-remove').addEventListener('click', act(() => DP.remove()));
+    DP.onChanged(renderPlanner);
+    DP.status().then(renderPlanner);
+  }
 
   recompute();
   render();

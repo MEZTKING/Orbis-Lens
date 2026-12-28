@@ -39,13 +39,30 @@ function unzip(buf, to, Z) {
   }
 }
 
+function findExe(baseDir, rel) {
+  const parts = String(rel || '').split('/').filter(Boolean);
+  if (!parts.length) return '';
+  const direct = path.join(baseDir, ...parts);
+  if (fs.existsSync(direct)) return direct;
+  try {
+    for (const d of fs.readdirSync(baseDir, { withFileTypes: true })) {
+      if (!d.isDirectory()) continue;
+      const nested = path.join(baseDir, d.name, ...parts);
+      if (fs.existsSync(nested)) return nested;
+    }
+  } catch (_) { /* baseDir missing */ }
+  return '';
+}
+
 function create({ dir, tool, zip, platform = process.platform, fetchImpl = null, open = null, onChange = null }) {
   const T = tool;
+  const label = T.name || 'This program';
   const supported = platform === 'win32';
   const home = path.join(dir, 'program');
   const fresh = path.join(dir, 'program.new');
   const note = path.join(dir, 'installed.json');
   const exe = path.join(home, ...T.exe.split('/'));
+  const activeExe = () => findExe(home, T.exe);
   let installing = null;
   let error = '';
   let timer = null;
@@ -62,7 +79,7 @@ function create({ dir, tool, zip, platform = process.platform, fetchImpl = null,
     }
   }
   const status = () => {
-    const present = fs.existsSync(exe);
+    const present = Boolean(activeExe());
     return { supported, tool: { name: T.name, version: T.version, page: T.page, site: T.site }, present, version: present ? version() : '', installing: installing && { ...installing }, error };
   };
   function changed() {
@@ -74,9 +91,9 @@ function create({ dir, tool, zip, platform = process.platform, fetchImpl = null,
   }
   async function install() {
     if (installing) return status();
-    if (!supported) throw new Error('The Profile Card program is a Windows program.');
+    if (!supported) throw new Error(`${label} is a Windows program.`);
     if (!fetchImpl) throw new Error('This app cannot download here.');
-    if (fs.existsSync(exe)) return status(); // it updates itself; remove it first to download it again
+    if (activeExe()) return status(); // it updates itself; remove it first to download it again
     error = '';
     installing = { got: 0, total: T.bytes || 0 };
     changed();
@@ -100,7 +117,7 @@ function create({ dir, tool, zip, platform = process.platform, fetchImpl = null,
       }
       if (hash.digest('hex') !== T.sha256) throw new Error('The download is not the published release (its fingerprint is different). It was deleted; nothing was installed.');
       unzip(Buffer.concat(parts), fresh, zip);
-      if (!fs.existsSync(path.join(fresh, ...T.exe.split('/')))) throw new Error('The program is not in the download. Nothing was installed.');
+      if (!findExe(fresh, T.exe)) throw new Error('The program is not in the download. Nothing was installed.');
       rm(home);
       fs.renameSync(fresh, home);
       fs.writeFileSync(note, JSON.stringify({ version: T.version, sha256: T.sha256, at: new Date().toISOString() }));
@@ -114,8 +131,8 @@ function create({ dir, tool, zip, platform = process.platform, fetchImpl = null,
     return status();
   }
   async function launch(p, what) {
-    if (!supported) throw new Error('The Profile Card program is a Windows program.');
-    if (!fs.existsSync(exe)) throw new Error('The Profile Card program is not on this PC yet.');
+    if (!supported) throw new Error(`${label} is a Windows program.`);
+    if (!activeExe()) throw new Error(`${label} is not on this PC yet.`);
     error = '';
     const r = open ? await open(p) : 'This app cannot start programs here.';
     if (r) error = `Windows could not open ${what}: ${r}`;
@@ -123,11 +140,13 @@ function create({ dir, tool, zip, platform = process.platform, fetchImpl = null,
     return status();
   }
   /** Start the program in its own window. */
-  const start = () => launch(exe, 'the program');
-  /** Open the folder where it keeps the cards (made on the program's first run; its own folder until then). */
+  const start = () => launch(activeExe() || exe, 'the program');
+  /** Open the folder where it keeps its files (or its own folder). */
   function cards() {
+    const found = activeExe() || exe;
+    if (!T.cards) return launch(path.dirname(found), 'the folder');
     const c = path.join(home, ...T.cards.split('/'));
-    return launch(fs.existsSync(c) ? c : path.dirname(exe), 'the folder');
+    return launch(fs.existsSync(c) ? c : path.dirname(found), 'the folder');
   }
   function remove() {
     if (installing) return status();

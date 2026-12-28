@@ -282,6 +282,19 @@
         </div>
         <ol id="sim-out" class="sim-out"></ol>
       </div>
+
+      <div class="card wide" id="spd-solver" style="margin-top:12px">
+        <h3>Speed Solver &amp; CR Cut Calculator <span class="src other">E7 formula</span> <small class="hint">(guaranteed outspeed, follow-up speed-tune cap, and CR push/cut math)</small></h3>
+        <div class="ag-form">
+          <label>My speed <input id="ss-myspd" type="number" min="1" value="300" /></label>
+          <label>Enemy speed <input id="ss-espd" type="number" min="1" value="285" /></label>
+          <label>My current CR % <input id="ss-mycr" type="number" min="0" max="100" value="0" /></label>
+          <label>Enemy current CR % <input id="ss-ecr" type="number" min="0" max="100" value="85" /></label>
+          <label>My CR push % <input id="ss-mypush" type="number" min="0" max="100" value="25" /></label>
+          <label>Enemy CR push % <input id="ss-epush" type="number" min="0" max="100" value="0" /></label>
+        </div>
+        <div id="ss-out" class="out" style="margin-top:8px"></div>
+      </div>
     </section>
 
     <!-- ============================== HEROES ============================= -->
@@ -585,6 +598,7 @@
   <script src="js/records.js"></script>
   <script src="js/ariafile.js"></script>
   <script src="js/coachfile.js"></script>
+  <script src="js/dmgcalc.js"></script>
   <script src="js/app.js"></script>
   <script src="js/frame.js"></script>
   <script src="js/game-area.js"></script>

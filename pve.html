@@ -46,6 +46,25 @@
       <label>Note <input id="pve-note" class="full" placeholder="Skill order, what to watch for, auto or manual" autocomplete="off" /></label>
       <div class="btn-row"><button id="pve-save" class="btn primary">Save setup</button><button id="pve-cancel" class="btn hidden">Cancel</button><span id="pve-msg" class="hint"></span></div>
     </div>
+    <div class="card wide" id="pve-morale-card" style="margin-top:12px">
+      <h3>Labyrinth &amp; Raid Camping Morale Optimizer <span id="morale-src" class="src other">built-in PvE</span> <small class="hint">(finds the highest-morale 4-hero camping team &amp; exact 2 topics)</small></h3>
+      <p class="hint">Works offline right away for core Labyrinth/Raid heroes; click <b>Load full CeciliaBot camping data</b> to load all heroes on demand (cached locally). You can also open CeciliaBot's full camping simulator inside an opt-in viewer.</p>
+      <div class="ag-form">
+        <label>Must include hero 1 <input id="morale-must1" list="pve-heroes" placeholder="e.g. Tamarinne" autocomplete="off" /></label>
+        <label>Must include hero 2 <input id="morale-must2" list="pve-heroes" placeholder="optional (e.g. Adventurer Ras)" autocomplete="off" /></label>
+        <label>Hero pool <select id="morale-pool"><option value="all">All supported heroes</option><option value="owned">My owned roster only</option></select></label>
+      </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button id="morale-go" class="btn primary">Find best camping teams</button>
+        <button id="morale-load" class="btn">Load full CeciliaBot camping data</button>
+        <button id="morale-sim-show" class="btn">Show CeciliaBot Simulator</button>
+        <button id="morale-sim-hide" class="btn hidden">Hide simulator</button>
+        <a class="btn" href="https://ceciliabot.github.io/camping-simulator/" target="_blank" rel="noopener">Open simulator ↗</a>
+        <span id="morale-msg" class="hint"></span>
+      </div>
+      <div id="morale-out" style="margin-top:10px"></div>
+      <div id="morale-sim-wrap" class="ext-frame-wrap hidden" style="margin-top:10px"></div>
+    </div>
     <div class="card wide" id="forge-card">
       <h3>Artena's Idle Forge helper <small class="hint">(sells, upgrades and takes the challenge by itself)</small></h3>
       <p class="shop-warn"><b>At your account's risk.</b> This part clicks in the game for you. Smilegate's terms forbid automation like this, and an account can be penalised or banned for it. It clicks only while a run you started is going, only in the game window, and only while the game is in front.</p>
@@ -64,6 +83,17 @@
       <div class="btn-row"><button id="forge-test" class="btn">Test (looks only, no clicks)</button><button id="forge-start" class="btn primary">Start</button><button id="forge-stop" class="btn danger">Stop</button><span id="forge-msg" class="hint"></span></div>
       <div id="forge-run"></div>
     </div>
+    <div class="card wide" id="eab-card" style="margin-top:12px">
+      <h3>Epic7 Assist Bot (EAB v1.9.2) <span class="src other">separate program</span> <span id="eab-state" class="hint"></span></h3>
+      <p class="shop-warn"><b>At your account's risk.</b> A separate open-source Windows program by pelierze (GPL-3.0, <a href="https://github.com/pelierze/EAB" target="_blank" rel="noopener">GitHub</a>) that sends clicks to Epic Seven (STOVE PC or ADB emulator). Modes include <b>Secret Shop (+ Free Refresh Only 15m)</b>, <b>Penguin Shop</b>, <b>Dimensional Exploration</b>, and <b>Artena's Idle Forge</b>. Orbis Lens only downloads the SHA-256-verified official ZIP when you confirm below.</p>
+      <p><label class="inline shop-agree"><input type="checkbox" id="eab-risk" /> I understand this separate program sends clicks to the game</label></p>
+      <div class="btn-row desktop-only">
+        <button id="eab-get" class="btn" disabled>Download EAB (v1.9.2)</button>
+        <button id="eab-start" class="btn primary hidden" disabled>Start EAB</button>
+        <button id="eab-folder" class="btn hidden">Open folder</button>
+        <button id="eab-remove" class="btn hidden">Remove it</button>
+      </div>
+    </div>
   </main>
   <footer class="foot">Orbis Lens is a fan-made tool. Not affiliated with Smilegate or Epic Seven.</footer>
 
@@ -77,6 +107,8 @@
   <script src="js/gearbuild.js"></script>
   <script src="js/pve.js"></script>
   <script src="js/pveprogress.js"></script>
+  <script src="js/morale.js"></script>
+  <script src="js/exttools.js"></script>
   <script src="js/pve-app.js"></script>
   <script src="js/vision/core.js"></script>
   <script src="js/vision/bus.js"></script>

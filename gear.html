@@ -64,6 +64,21 @@
     <div class="card wide" style="margin-top:12px" id="rb-card">
       <h3>Roster board <span class="src notes">my list</span> <span class="src fribbels">your items</span> <small class="hint">(every hero you gear, geared together: who picks first, the stats and sets each one wants, and what to swap in the game)</small></h3>
       <div id="rb-out"></div>
+      <div class="btn-row" style="margin-top:10px">
+        <button id="rb-export-fribbels" class="btn" title="Export your items &amp; Roster Board assignments as Fribbels-compatible JSON for E7 Gear Planner">Export Fribbels JSON (for E7 Gear Planner)</button>
+        <span id="rb-export-msg" class="hint"></span>
+      </div>
+    </div>
+    <div class="card wide" style="margin-top:12px" id="planner-card">
+      <h3>E7 Gear Planner v3.10 — Auto-Equip <span class="src other">separate program</span> <span id="planner-state" class="hint"></span></h3>
+      <p class="hint">A separate open-source Windows program by thejufowup-oss (MIT, <a href="https://github.com/thejufowup-oss/e7-auto-equip-and-gear-planner" target="_blank" rel="noopener">GitHub</a>) that reads Fribbels JSON (use the export button above), pulls items from Gear Storage, and clicks in the game to equip whole rosters automatically (with a safety guard that never sells, unlocks, or extracts). <b>Notice:</b> it sends clicks to Epic Seven, which carries ToS risk — Orbis Lens only downloads the SHA-256-verified release when you confirm below.</p>
+      <label class="inline"><input type="checkbox" id="planner-risk" /> I understand this separate program sends clicks to the game</label>
+      <div class="btn-row desktop-only" style="margin-top:8px">
+        <button id="planner-get" class="btn" disabled>Download E7 Gear Planner (v3.10)</button>
+        <button id="planner-start" class="btn primary hidden" disabled>Start E7 Gear Planner</button>
+        <button id="planner-folder" class="btn hidden">Open folder</button>
+        <button id="planner-remove" class="btn hidden">Remove it</button>
+      </div>
     </div>
     <div class="card wide" style="margin-top:12px">
       <h3>Heroes you are gearing <span class="src notes">my list</span></h3>
@@ -81,7 +96,7 @@
       <div id="sk-list" class="pr-list"></div>
     </div>
     <div class="card wide" style="margin-top:12px" id="ag-card">
-      <h3>Auto-gear a hero <span class="src fribbels">your items</span> <small class="hint">(the best six items for a goal, with the minimums and sets you want)</small></h3>
+      <h3>Auto-gear a hero <span class="src fribbels">your items</span> <small class="hint">(the best six items for a goal, with Build Score &amp; optional 1-Mod-Gem substat optimization)</small></h3>
       <div id="ag-pve" class="ag-pve hidden"></div>
       <div class="ag-form">
         <label>Hero <input id="ag-hero" list="gs-allheroes" placeholder="Hero" autocomplete="off" /></label>
@@ -101,9 +116,67 @@
           <option value="all">+ worn by any hero</option>
         </select></label>
         <label class="inline"><input type="checkbox" id="ag-strict" /> Strict matches only</label>
+        <label class="inline"><input type="checkbox" id="ag-mod" /> Allow 1 mod gem / piece</label>
       </div>
       <div class="btn-row"><button id="ag-go" class="btn primary">Find the best gear</button><button id="ag-keep-spd" class="btn" title="Set Speed minimum to this hero's current speed">Keep current speed</button><button id="ag-target" class="btn">Remember as this hero's target</button><span id="ag-target-msg" class="hint"></span></div>
       <div id="ag-out"></div>
+    </div>
+    <div class="card wide" style="margin-top:12px" id="dc-card">
+      <h3>Skill Damage Calculator &amp; Damage Graph <span class="src other">E7 formula</span> <small class="hint">(auto-fills from your hero's real gear; compares damage across target Defense 600–2400)</small></h3>
+      <div class="ag-form">
+        <label>Hero <input id="dc-hero" list="gs-allheroes" placeholder="Pick a hero (e.g. Straze, Ran, Choux…)" autocomplete="off" /></label>
+        <label>Skill preset <select id="dc-skill"></select></label>
+        <label>Attack <input id="dc-atk" type="number" min="0" value="3800" /></label>
+        <label>Health <input id="dc-hp" type="number" min="0" value="12000" /></label>
+        <label>Defense <input id="dc-def" type="number" min="0" value="1100" /></label>
+        <label>Speed <input id="dc-spd" type="number" min="0" value="230" /></label>
+        <label>Crit Damage % <input id="dc-chd" type="number" min="150" max="350" value="280" /></label>
+        <label>ATK Buff <select id="dc-atkbuff"><option value="none">None</option><option value="atk">Attack Buff (+50%)</option><option value="greater">Greater Attack (+75%)</option></select></label>
+        <label>Target Defense <input id="dc-tdef" type="number" min="0" value="1400" /></label>
+        <label>Target HP <input id="dc-thp" type="number" min="1" value="18000" /></label>
+        <label>Mitigation % <input id="dc-mit" type="number" min="0" max="80" value="0" title="e.g. 20 for Aurius, 30 for Escort / Proof" /></label>
+        <label>Skill Pen % <input id="dc-pen" type="number" min="0" max="100" value="0" /></label>
+        <label>Skill ATK Rate <input id="dc-rate" type="number" step="0.05" min="0" value="1.5" /></label>
+        <label>Skill POW <input id="dc-pow" type="number" step="0.05" min="0.1" value="1.0" /></label>
+        <label>Artifact Bonus % <input id="dc-art" type="number" min="0" max="100" value="0" /></label>
+        <label>Torrent Sets <input id="dc-torrent" type="number" min="0" max="3" value="0" /></label>
+      </div>
+      <div class="btn-row" style="margin-top:6px">
+        <label class="inline"><input type="checkbox" id="dc-defbrk" /> Def Break (-70%)</label>
+        <label class="inline"><input type="checkbox" id="dc-penset" /> Penetration Set (15%)</label>
+        <label class="inline"><input type="checkbox" id="dc-elem" /> Elemental Adv (+10%)</label>
+        <label class="inline"><input type="checkbox" id="dc-vigor" /> Vigor (+30%)</label>
+        <label class="inline"><input type="checkbox" id="dc-targetdb" /> Target Debuff (+15%)</label>
+        <label class="inline"><input type="checkbox" id="dc-adamant" /> Enemy Adamant (-16% CD)</label>
+      </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button id="dc-calc" class="btn primary">Calculate damage</button>
+        <button id="dc-fill" class="btn">Fill stats from my gear</button>
+        <span id="dc-msg" class="hint"></span>
+      </div>
+      <div id="dc-out" style="margin-top:10px"></div>
+    </div>
+    <div class="card wide" style="margin-top:12px" id="rp-card">
+      <h3>Hero Roll-Budget Planner <span class="src other">Dearnees-style</span> <small class="hint">(check if a target build is realistic out of 54 gear rolls — works even without a gear file)</small></h3>
+      <div class="ag-form">
+        <label>Hero <input id="rp-hero" list="gs-allheroes" placeholder="Hero" autocomplete="off" /></label>
+        <label>4-piece set <select id="rp-set4"></select></label>
+        <label>2-piece set <select id="rp-set2"></select></label>
+        <label>Necklace main <select id="rp-neck"><option value="chd">Crit Damage %</option><option value="chc">Crit Chance %</option><option value="hpP">Health %</option><option value="defP">Defense %</option><option value="atkP">Attack %</option></select></label>
+        <label>Ring main <select id="rp-ring"><option value="atkP">Attack %</option><option value="hpP">Health %</option><option value="defP">Defense %</option><option value="eff">Effectiveness %</option><option value="efr">Effect Resistance %</option></select></label>
+        <label>Boots main <select id="rp-boots"><option value="spd">Speed (45)</option><option value="atkP">Attack %</option><option value="hpP">Health %</option><option value="defP">Defense %</option></select></label>
+        <label>Target Attack <input id="rp-atk" type="number" min="0" placeholder="e.g. 3800" /></label>
+        <label>Target HP <input id="rp-hp" type="number" min="0" placeholder="e.g. 12000" /></label>
+        <label>Target Defense <input id="rp-def" type="number" min="0" placeholder="e.g. 1100" /></label>
+        <label>Target Speed <input id="rp-spd" type="number" min="0" placeholder="e.g. 250" /></label>
+        <label>Target Crit % <input id="rp-chc" type="number" min="0" max="100" placeholder="100" /></label>
+        <label>Target CritD % <input id="rp-chd" type="number" min="150" max="350" placeholder="280" /></label>
+        <label>Target Eff % <input id="rp-eff" type="number" min="0" placeholder="–" /></label>
+        <label>Target Res % <input id="rp-efr" type="number" min="0" placeholder="–" /></label>
+        <label>Reinvest spare rolls into <select id="rp-reinvest"><option value="">None</option><option value="atkP">Attack %</option><option value="hpP">Health %</option><option value="defP">Defense %</option><option value="spd">Speed</option><option value="chd">Crit Damage %</option><option value="eff">Effectiveness %</option><option value="efr">Effect Resistance %</option></select></label>
+      </div>
+      <div class="btn-row" style="margin-top:8px"><button id="rp-go" class="btn primary">Plan roll budget</button></div>
+      <div id="rp-out" style="margin-top:8px"></div>
     </div>
     <div class="card wide" style="margin-top:12px">
       <h3>Gear presets <span class="src notes">my presets</span> <small class="hint">(6 items you choose per hero, e.g. "RTA speed"; saved on this PC)</small></h3>
@@ -122,6 +195,15 @@
       <details id="up-box" open><summary><b>Item upgrades</b> <small class="hint">what is worth enhancing, reforging or modifying next (click one to see it and simulate)</small></summary>
         <div id="up-out" class="up-cols"></div>
       </details>
+    </div>
+    <div class="card wide" style="margin-top:12px" id="bulk-card">
+      <h3>Bulk 16-Piece Enhancement Evaluator <span class="src other">batch check</span> <small class="hint">(grades up to 16 pieces at once: KEEP · CONTINUE · BORDERLINE · MOD · STOP)</small></h3>
+      <div class="btn-row">
+        <label class="inline">Batch <select id="bulk-filter"><option value="unmaxed">Unmaxed (&lt; +15)</option><option value="borderline">Borderline +15 / Mod candidates</option><option value="all">Top 16 spare pieces</option></select></label>
+        <label class="inline">Target pre-reforge score <input id="bulk-target" type="number" min="35" max="90" style="width:72px" placeholder="keep" /></label>
+        <button id="bulk-go" class="btn primary">Evaluate 16 pieces</button>
+      </div>
+      <div id="bulk-out" class="bulk-grid" style="margin-top:10px"></div>
     </div>
     <div class="card wide" style="margin-top:12px" id="farm-card">
       <h3>Farming priorities <span class="src notes">your +15 gear</span> <small class="hint">(compares your +15 pieces slot-by-slot against the sets your heroes want)</small></h3>
@@ -197,6 +279,8 @@
         <label>Below +15, always roll for speed: a red piece with speed ≥ <input id="r-spd-red" type="number" min="0" max="20" /></label>
         <label>… any other piece with speed ≥ <input id="r-spd-other" type="number" min="0" max="20" /> <small class="hint">(0 = off)</small></label>
         <label>"Upgrade" means fit better by more than <input id="r-margin" type="number" min="0" max="30" /></label>
+        <label>Scarcity protection (warn <b>SELL E</b> if a set/slot bucket drops below) <input id="r-scarcity" type="number" min="0" max="20" /> <small class="hint">(0 = off)</small></label>
+        <label class="inline" style="margin-top:6px"><input type="checkbox" id="r-statcheck" /> Protect standout single-stat rolls (Stat Check: Atk/HP/Def 25%+, CC 17%+, CD 21%+, Eff/Res 25%+)</label>
       </div>
     </div>
     </div>
@@ -265,11 +349,14 @@
   <script src="js/gearsim.js"></script>
   <script src="js/geararts.js"></script>
   <script src="js/gearbuild.js"></script>
+  <script src="js/dmgcalc.js"></script>
   <script src="js/gearauto.js"></script>
   <script src="js/gearplan.js"></script>
   <script src="js/pve.js"></script>
   <script src="js/gearclean.js"></script>
   <script src="js/gearcoach.js"></script>
+  <script src="js/geareval.js"></script>
+  <script src="js/exttools.js"></script>
   <script src="js/ariafile.js"></script>
   <script src="js/coachfile.js"></script>
   <script src="js/gearfile.js"></script>

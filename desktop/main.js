@@ -257,6 +257,45 @@ ipcMain.handle('e7:pcard', async (e, req) => {
   if (op === 'site') return shell.openExternal(t.status().tool.site);
   throw new Error('Unknown request.');
 });
+// ---- Epic7 Assist Bot (EAB v1.9.2, pelierze/EAB, GPL-3.0) & E7 Gear Planner (v3.10, MIT) (DEVLOG #156) ------------
+// Both are separate Windows programs that send clicks to the game. Orbis Lens only downloads the SHA-256-pinned
+// official GitHub ZIP and starts them when the owner ticks the risk notice and clicks Download / Start.
+function makeZipTool(slug, key, eventName) {
+  let inst = null;
+  return () => {
+    if (inst) return inst;
+    const Z = require(path.join(ROOT, 'js', 'profilecard.js'));
+    const E = require(path.join(ROOT, 'js', 'exttools.js'));
+    inst = pcardLib.create({
+      dir: path.join(app.getPath('userData'), slug),
+      tool: E.TOOLS[key],
+      zip: Z,
+      fetchImpl: (url, opts) => net.fetch(url, opts),
+      open: (p) => shell.openPath(p),
+      onChange: (st) => {
+        for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send(eventName, st);
+      },
+    });
+    return inst;
+  };
+}
+const eabTool = makeZipTool('eab', 'eab', 'e7:eab-changed');
+const plannerTool = makeZipTool('gearplanner', 'gearPlanner', 'e7:planner-changed');
+for (const [channel, getTool] of [['e7:eab', eabTool], ['e7:planner', plannerTool]]) {
+  ipcMain.handle(channel, async (e, req) => {
+    const url = e.senderFrame ? e.senderFrame.url : '';
+    if (!url.startsWith(`${ORIGIN}/`)) throw new Error('Not allowed.');
+    const t = getTool();
+    const op = req && req.op;
+    if (op === 'status') return t.status();
+    if (op === 'install') return t.install();
+    if (op === 'start') return t.start();
+    if (op === 'folder') return t.cards();
+    if (op === 'remove') return t.remove();
+    if (op === 'page') return shell.openExternal(t.status().tool.page);
+    throw new Error('Unknown request.');
+  });
+}
 let gearWatched = null;
 let gearTimer = null;
 function gearFileInfo() {

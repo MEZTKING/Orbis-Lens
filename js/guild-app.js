@@ -312,6 +312,7 @@
               <span class="spacer"></span>
               <select data-assign="${esc(t.id)}" title="Assigned to"><option value="">Unassigned</option>${state.members.map((m) => `<option ${GW.playerKey(m.name) === GW.playerKey(t.assignedTo) ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
               ${window.E7RecordsApp && window.E7RecordsApp.available() ? `<button class="btn desktop-only" data-record="${esc(t.id)}" title="This player's arena habits and builds from the official record site">Arena record</button>` : ''}
+              <button class="btn" data-gw-copy="${esc(t.id)}" title="Copy formatted Discord scout report for this defense">Discord</button>
               <button class="btn" data-pin="${esc(t.player)}" title="Show in the pop-out window">⧉</button>
               <button class="btn" data-edit="${esc(t.id)}">Edit</button></div>
             ${teams.join('') || '<div class="hint">Defense not scouted yet: open this player in the game while watching, then "Save as … defense".</div>'}
@@ -910,6 +911,25 @@
       const card = e.target.closest('.gw-card');
       const nameBtn = card && card.querySelector('[data-history]');
       if (nameBtn) return openHistory(nameBtn.dataset.history);
+    }
+    const cp = e.target.closest('[data-gw-copy]');
+    if (cp && window.E7GWTools) {
+      const t = state.targets.find((x) => x.id === cp.dataset.gwCopy);
+      if (!t) return;
+      const war = state.wars.find((w) => w.id === t.warId);
+      const book = bookNow();
+      const tms = (t.teams || []).map((x) => x.heroes || []);
+      const sps = (t.teams || []).map((x) => x.speeds || {});
+      const counters = tms[0] && tms[0].length ? GW.suggestCounters(tms[0], book, { members: state.members, limit: 2 }).map((c) => ({ team: c.attack, rate: c.games ? c.wins / c.games : null })) : [];
+      const md = window.E7GWTools.formatDiscordReport(
+        { fort: t.tower, enemy: t.player, stronghold: !!t.keep, teams: tms, speeds: sps, note: t.notes || '' },
+        { nameOf, warName: war ? `vs ${war.enemyGuild}` : '', counters },
+      );
+      copyText(md).then((ok) => {
+        cp.textContent = ok ? 'Copied!' : 'Copy failed';
+        setTimeout(() => { cp.textContent = 'Discord'; }, 1600);
+      });
+      return;
     }
     const ed = e.target.closest('[data-edit]');
     if (ed) return openTarget(ed.dataset.edit);
@@ -1607,6 +1627,7 @@
     });
     const owned = localRoster();
     $('#roster-info').textContent = `${owned.length} owned heroes found in your RTA helper data on this device. Shared: ${mm && mm.roster ? mm.roster.length : 0}.`;
+    renderRotation();
   }
   /** Owned heroes from the RTA helper's own store on this device (Fribbels import + owned ticks). */
   // Read once and kept until the RTA page (another window) saves again (DEVLOG #143): this is asked for with every
@@ -2050,6 +2071,115 @@
     },
     saveConn,
   };
+
+  // ---- Discord Scout Reporter & Weekly Fortress Defense Rotation Planner (DEVLOG #156, E7GWTools) -------------------
+  async function copyText(txt) {
+    window.__gwDiscordText = txt;
+    try {
+      await navigator.clipboard.writeText(txt);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  if ($('#gw-copy-war') && window.E7GWTools) {
+    $('#gw-copy-war').addEventListener('click', async () => {
+      const war = state.wars.find((w) => w.id === warId);
+      const list = state.targets
+        .filter((t) => t.warId === warId)
+        .map((t) => ({
+          fort: t.tower,
+          enemy: t.player,
+          stronghold: !!t.keep,
+          teams: (t.teams || []).map((x) => x.heroes || []),
+          speeds: (t.teams || []).map((x) => x.speeds || {}),
+          note: t.notes || '',
+        }));
+      const md = window.E7GWTools.formatWarSummary(war || {}, { targets: list, nameOf });
+      const ok = await copyText(md);
+      const btn = $('#gw-copy-war');
+      btn.textContent = ok ? 'Copied Discord report!' : 'Copied (check clipboard)';
+      setTimeout(() => { btn.textContent = 'Copy Discord report'; }, 1800);
+    });
+  }
+
+  const ROT_KEY = 'e7-gw-rotation';
+  function loadRotation() {
+    if (!window.E7GWTools) return null;
+    try {
+      const raw = localStorage.getItem(ROT_KEY);
+      return window.E7GWTools.normalizeRotation(raw ? JSON.parse(raw) : null);
+    } catch (_) {
+      return window.E7GWTools.normalizeRotation(null);
+    }
+  }
+  function saveRotation(st) {
+    try {
+      localStorage.setItem(ROT_KEY, JSON.stringify(st));
+    } catch (_) { /* ignore */ }
+  }
+  function readRotationInputs(cur) {
+    const split = (v) => String(v || '').split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean);
+    return window.E7GWTools.normalizeRotation({
+      week: cur ? cur.week : 1,
+      forts: [0, 1, 2].map((i) => ({
+        name: ($('#rot-n' + i) && $('#rot-n' + i).value.trim()) || window.E7GWTools.DEFAULT_FORTS[i],
+        members: split($('#rot-m' + i) && $('#rot-m' + i).value),
+      })),
+      bench: split($('#rot-bench') && $('#rot-bench').value),
+    });
+  }
+  let rotHydrated = false;
+  function renderRotation() {
+    const out = $('#rot-out');
+    if (!out || !window.E7GWTools) return;
+    const st = loadRotation();
+    if (!rotHydrated) {
+      rotHydrated = true;
+      st.forts.forEach((f, i) => {
+        if ($('#rot-n' + i)) $('#rot-n' + i).value = f.name;
+        if ($('#rot-m' + i)) $('#rot-m' + i).value = f.members.join(', ');
+      });
+      if ($('#rot-bench')) $('#rot-bench').value = st.bench.join(', ');
+    }
+    const offset = $('#rot-preview') && $('#rot-preview').checked ? 1 : 0;
+    const rows = window.E7GWTools.lineupFor(st, offset);
+    out.innerHTML = rows
+      .map(
+        (r) => `<div class="rot-card">
+        <div class="rot-head"><b>${esc(r.name)}</b> <span class="hint">Week ${st.week + offset}${offset ? ' (preview)' : ''} · ${r.activeCount} active</span></div>
+        <div>🏰 <b>Stronghold:</b> ${esc(r.stronghold || '—')}</div>
+        <div>🛡️ <b>Defense Towers:</b> ${esc(r.defenseTowers.join(', ') || '—')}</div>
+        <div class="hint small">🗼 Small Towers: ${esc(r.smallTowers.join(', ') || '—')}</div>
+      </div>`,
+      )
+      .join('');
+  }
+  if ($('#rot-save') && window.E7GWTools) {
+    $('#rot-save').addEventListener('click', () => {
+      const next = readRotationInputs(loadRotation());
+      saveRotation(next);
+      rotHydrated = false;
+      renderRotation();
+      $('#rot-msg').textContent = `Saved (Week ${next.week}).`;
+    });
+    $('#rot-advance').addEventListener('click', () => {
+      const cur = readRotationInputs(loadRotation());
+      const next = window.E7GWTools.advanceRotation(cur);
+      saveRotation(next);
+      rotHydrated = false;
+      renderRotation();
+      $('#rot-msg').textContent = `Advanced to Week ${next.week}.`;
+    });
+    $('#rot-copy').addEventListener('click', async () => {
+      const cur = readRotationInputs(loadRotation());
+      const offset = $('#rot-preview') && $('#rot-preview').checked ? 1 : 0;
+      const md = window.E7GWTools.formatRotationDiscord(cur, offset);
+      const ok = await copyText(md);
+      $('#rot-msg').textContent = ok ? 'Copied Discord lineup!' : 'Lineup ready (clipboard blocked by browser).';
+    });
+    $('#rot-preview').addEventListener('change', renderRotation);
+  }
 
   // ------------------------------------------------------------------ start
   (async () => {

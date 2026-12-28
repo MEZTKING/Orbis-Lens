@@ -139,11 +139,13 @@
         </details>`
       : '';
 
+    const codexUrl = window.E7ExtTools && window.E7ExtTools.E7CODEX ? window.E7ExtTools.E7CODEX.heroUrl(h.name) : 'https://e7codex.com/';
     box.classList.remove('hidden');
     box.innerHTML = `<div class="lh-chead">${portrait(h.code)}<div><h3>${esc(h.name)}</h3>
         <div class="hint">${esc(R.ELEMENT_LABEL[h.element] || h.element)} · ${esc(R.ROLE_LABEL[h.role] || h.role)}${base ? ` · Base Spd ${base.spd} · Atk ${base.atk} · HP ${base.hp} · Def ${base.def}` : ''}</div>
         <div class="lh-rchips">${roles.map((rc) => `<span class="tag" style="border-color:${rc.color};color:${rc.color}">${esc(rc.label)}</span>`).join('')}</div></div>
         <span class="spacer"></span>
+        <a class="btn" href="${esc(codexUrl)}" target="_blank" rel="noopener" title="Open live model, skins &amp; animations on E7 Codex">E7 Codex ↗</a>
         <button class="btn" data-hero="${esc(h.code)}">Skills &amp; notes</button>
         <button class="btn" id="lh-close">Close</button></div>
       ${tags.length || mechs.length ? `<div class="hi-tags">${tags.map((t) => `<span class="tag">${esc(t.tag)}</span>`).join('')}${mechs.map((m) => `<span class="tag">${esc(m.label)}</span>`).join('')}</div>` : ''}
@@ -490,6 +492,25 @@
     a.download = `orbis-lens-tierlist-${new Date().toISOString().slice(0, 10)}.png`;
     a.click();
   });
+
+  // ---- 4. Models & Art (E7 Codex opt-in viewer, DEVLOG #156) ------------------------------------------------------
+  if ($('#codex-show')) {
+    const codexSite = (window.E7ExtTools && window.E7ExtTools.E7CODEX && window.E7ExtTools.E7CODEX.site) || 'https://e7codex.com/';
+    $('#codex-show').addEventListener('click', () => {
+      const wrap = $('#codex-wrap');
+      if (!wrap.querySelector('iframe')) {
+        wrap.innerHTML = `<iframe class="ext-frame" src="${esc(codexSite)}" title="E7 Codex" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>`;
+      }
+      wrap.classList.remove('hidden');
+      $('#codex-show').classList.add('hidden');
+      $('#codex-hide').classList.remove('hidden');
+    });
+    $('#codex-hide').addEventListener('click', () => {
+      $('#codex-wrap').classList.add('hidden');
+      $('#codex-show').classList.remove('hidden');
+      $('#codex-hide').classList.add('hidden');
+    });
+  }
 
   // Refresh hero tags when CeciliaBot list finishes loading
   if (window.HeroInfo && window.HeroInfo.onTagsReady) window.HeroInfo.onTagsReady(renderHeroes);
