@@ -49,7 +49,7 @@ importer doesn't work with the Steam version of the game**, owner-reported 2026-
 | **Openbox** (window manager) | apt, dev only | `tests/desktop/withwm.sh` | Needed so the virtual display (Xvfb) lists windows for the window-picker test |
 | **Playwright** (Chromium) | dev only | `tests/e2e/*.e2e.js` | Pre-installed in Claude Code cloud sessions; elsewhere `npm i -D playwright` |
 | GitHub Actions: `actions/checkout@v4`, `setup-node@v4`, `configure-pages@v5`, `upload-pages-artifact@v3`, `deploy-pages@v4` | GitHub | `.github/workflows/pages.yml` | Publishes the site from `main` |
-| GitHub Actions: `actions/checkout@v4`, `setup-node@v4`, `upload-artifact@v4`, `softprops/action-gh-release@v2`; runner `windows-latest` | GitHub | `.github/workflows/desktop-build.yml` | Builds the installer + portable .exe and publishes Release `v0.1.<run number>` on every app change (the updater reads it) |
+| GitHub Actions: `actions/checkout@v4`, `setup-node@v4`, `upload-artifact@v4`, `softprops/action-gh-release@v2`; runners `ubuntu-latest` (tests) & `[self-hosted, windows]` (desktop build) | GitHub | `.github/workflows/desktop-build.yml` | Runs `npm test` + `cargo test`, builds the installer + portable .exe (plus native Rust `wintrack.exe` when `cargo` is installed on the runner), and publishes Release `v0.1.<run number>` on every app change (the updater reads it) |
 
 ## 2b. Outside advice (not used at runtime)
 

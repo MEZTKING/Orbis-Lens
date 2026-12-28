@@ -7,6 +7,21 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
+## 2026-12-28 · #158 · Use self-hosted Windows GitHub runner for desktop builds · this commit (previous: `cf5cfba`)
+
+**Asked for:** Switch the Windows desktop build workflow to run on the owner's local self-hosted Windows GitHub Actions runner (`[self-hosted, windows]`) and push `feat/epic7coach-features` to open a PR.
+
+**Changed:**
+- `.github/workflows/desktop-build.yml`: switched `build-windows` from `windows-latest` to `[self-hosted, windows]` (keeping the fast `test` job on `ubuntu-latest`), and guarded the Rust `wintrack.exe` compile step with `Get-Command cargo` so if Rust is not yet installed on the local Windows runner it cleanly removes any stale `desktop/bin/wintrack.exe` and lets the app use its built-in PowerShell fallback.
+- `docs/SOURCES.md`: updated the GitHub Actions workflow row to note `ubuntu-latest` (tests) + `[self-hosted, windows]` (desktop build).
+
+**Tested:**
+- Verified YAML structure of `.github/workflows/desktop-build.yml` and ran `tests/desktop.test.js` + `tests/rust-accel.test.js`.
+- **Not tested:** Running the workflow on the owner's local Windows runner itself (will run once the PR is merged into `ccr-2c9db930-kqvr1r` or triggered via **Actions → Build Windows app → Run workflow**).
+
+**Open / unverified:**
+- Confirm the local Windows runner picks up the `build-windows` job cleanly and check whether `cargo` is installed on it (if installed, `desktop/bin/wintrack.exe` is compiled and bundled automatically).
+
 ## 2026-12-28 · #157 · Rust/WASM gear optimizer core & native Rust Windows window tracker · this commit (previous: `0f3fdc2`)
 
 **Asked for:** Evaluate rewriting the app base in Rust; after recommending keeping the Electron + HTML/JS UI and adding Rust only where speed and native Windows integration matter (Option 1: Rust → WebAssembly gear optimizer + native Rust Windows window tracker), user replied "do the recommended".
