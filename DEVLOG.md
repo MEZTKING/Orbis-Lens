@@ -7,6 +7,16 @@ bugs found and fixed, how it was tested, and what is still open. Newest entries 
 
 ---
 
+## 2026-12-29 · #155 · Standalone phone edition and Guild War defence planner
+
+**Asked for** A version for mobile and help with Guild War defence.
+
+**Changed** mobile/build.py bundles six browser modules into one HTML file with a private two-team draft, roster filter and explicit handoff to Members. See mobile/README.md. No deployment, desktop or shared schema changes.
+
+**Tested** npm test (399 passed, one skipped). Offline Chromium smoke tests at 320, 360 and 412 CSS pixels covered draft persistence, duplicate exclusion, hero changes, form transfer, roster sharing between modules and navigation. Physical phones and online services remain unverified.
+
+---
+
 ## 2026-12-20 · #154 · Cards: E7gear's profile card gallery and card program in the app · this commit (previous: `18f19ce`)
 
 **Asked for:** "https://e7gear.github.io/e7-profilecard/ integrate this into our app".

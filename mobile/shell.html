@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101523">
+<title>Orbis Lens · Mobile</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#0d1220;color:#f5f2ea;font:15px/1.45 system-ui,sans-serif}
+main,header{max-width:680px;margin:auto;padding:0 16px}
+header{height:60px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #293145}
+header img{width:36px}header b{font: bold 21px Georgia;letter-spacing:.6px}
+button,input,textarea{color:inherit;background:#1a2336;border:1px solid #35425a;border-radius:12px;padding:10px;font:inherit;min-height:46px}
+button,summary{cursor:pointer}
+button:active,button:hover{border-color:#e4c185}
+button:focus-visible,input:focus-visible{outline:2px solid #ffd78b}
+#back{margin-left:auto;background:none;border:none;color:#f3ce88}
+main{padding-bottom:36px;background:radial-gradient(ellipse at 85% 0%,#233450,transparent 50%)}
+h1{font:normal 30px Georgia;margin:0 0 6px}
+small,.hint,p{color:#acbbd2;font-size:13px;margin:6px 0}
+.label{font-size:11px;color:#edca89;letter-spacing:2px;font-weight:bold;padding:20px 0 7px;text-transform:uppercase}
+section{margin:14px 0;background:#161e30;border:1px solid #344057;border-radius:17px;padding:12px}
+h2{display:flex;justify-content:space-between;font-size:15px;margin:0 0 10px}
+.slots,.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.slots button{font-size:13px;overflow-wrap:anywhere;padding:8px 3px;display:flex;align-items:center;flex-direction:column;gap:6px;background:#101827}
+.face{display:grid;place-items:center;position:relative;width:44px;height:44px;border:1px solid #7d7159;border-radius:50%;font:20px Georgia;color:#f1ce85;background:#202d44}
+.face img{position:absolute;width:100%;height:100%;border-radius:50%;background:#202d44}
+.primary{background:#eccb8c;color:#1b1924;font-weight:650;width:100%;border:none}
+.grid{grid-template-columns:1fr 1fr}
+.grid button{text-align:left;padding:13px;font-weight:600}
+.grid small{display:block;font-weight:400}
+details{margin:10px 0}
+summary{padding:10px 0;color:#f4d294}
+textarea{width:100%;font-size:16px}
+dialog{background:#131b2b;border:1px solid #45516a;color:inherit;width:min(94%,500px);border-radius:18px;padding:14px}
+dialog::backdrop{background:#040713bc}
+.row{display:flex;align-items:center;gap:8px}
+.row input{min-width:0;flex:1;font-size:16px}
+#results{height:46dvh;overflow:auto}
+#results button{display:flex;align-items:center;text-align:left;width:100%;gap:12px;border:0;border-bottom:1px solid #303a4f;border-radius:0;background:none}
+#results small{display:block;margin:0;text-transform:capitalize}
+label{display:flex;align-items:center;min-height:44px}
+iframe{width:100%;height:calc(100dvh - 60px);border:none;display:block}
+#save{margin-left:auto}
+</style>
+<header><img alt="" src="ICON_URI"><b id="title">Orbis Lens</b><small id="save" role="status"></small><button hidden id="back">‹ Home</button></header>
+<main>
+<div class="label">Guild War &nbsp; / &nbsp; My defence</div>
+<h1>Defence planner</h1>
+<p>Tap a slot to pick a hero. Your draft stays on this device.</p>
+<div id="teams"></div>
+<button class="primary" id="war">Open Guild War →</button>
+<details><summary>Strategy &amp; notes</summary>
+<p>Try two different threats. Harsetti limits Speed and Belian denies Souls. Boss Arunka draws targeted attacks while her allies apply pressure. Watch for extra turns in round one and Defence penetration in round two.</p>
+<button id="example">Load example teams</button>
+<p><a style="color:#eac983" href="https://epic7tools.dev/guides/guild-war-defense/" target="_blank" rel="noopener">Epic7Tools defence guide ↗</a></p>
+<textarea id="notes" rows="3" placeholder="Builds, speeds, what beat each team…" aria-label="Private notes"></textarea>
+</details>
+<div class="label">Tools</div><div class="grid" id="tools"></div>
+<p>Use RTA → Data to import your roster. Online features include portraits, gallery and guild sync. Game capture and overlays require Windows.</p>
+<small>Unofficial Epic Seven fan tool · Orbis Lens</small>
+</main>
+<dialog><form method="dialog" class="row"><input type="search" id="search" placeholder="Search heroes" aria-label="Hero name" autofocus><button>Close</button></form>
+<label><input type="checkbox" id="owned"> Owned in RTA</label>
+<div id="results"></div><button id="remove">Clear slot</button></dialog>
+<script>
+/* roster */
+</script>
+<script>
+const bundle=/* bundle */;
+const $=s=>document.querySelector(s), heroes=RTASources.allHeroes.slice().sort((a,b)=>a.name.localeCompare(b.name));
+const byCode=new Map(heroes.map(h=>[h.code,h]));
+const key='orbis.mobile.defence.1';
+// Some phone file viewers deny persistent storage. Share an in-memory store across tools for that session.
+let temporary=false;
+try{localStorage.getItem(key)}catch{
+ temporary=true;
+ const items=new Map();
+ Object.defineProperty(window,'localStorage',{value:{
+  getItem:k=>items.get(k)??null,setItem:(k,v)=>items.set(k,String(v)),removeItem:k=>items.delete(k),
+  key:i=>Array.from(items.keys())[i]??null,get length(){return items.size},clear:()=>items.clear()
+ }});
+}
+window.temporaryStorage=temporary;
+function read(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch{return {}}}
+let draft=read(key), slots=Array.from({length:6},(_,i)=>byCode.get(draft.slots?.[i])||null);
+$('#notes').value=draft.notes||'';
+function save(){
+ try{localStorage.setItem(key,JSON.stringify({slots:slots.map(h=>h?.code),notes:$('#notes').value}));$('#save').textContent=temporary?'Session only':'Saved locally'}
+ catch{$('#save').textContent='Session only'}
+}
+$('#notes').oninput=save;
+function el(tag,text,cls){const node=document.createElement(tag);node.textContent=text||'';if(cls)node.className=cls;return node}
+function face(h){
+ const f=el('span',h?h.name[0]:'+','face');
+ if(h){const img=el('img');img.alt='';img.loading='lazy';img.onerror=()=>img.remove();img.src=RTARoster.PORTRAIT_URL(h.code);f.append(img)}
+ return f
+}
+function draw(){
+ $('#teams').replaceChildren();
+ for(let t=0;t<2;t++){
+  const group=el('section'), heading=el('h2','Team '+(t+1)), row=el('div','','slots');
+  heading.append(el('small',slots.slice(t*3,t*3+3).filter(Boolean).length+' / 3'));
+  for(let i=t*3;i<t*3+3;i++){
+   const h=slots[i], b=el('button');b.append(face(h),h?.name||'Add hero');b.onclick=()=>pick(i);row.append(b)
+  }
+  group.append(heading,row);$('#teams').append(group)
+ }
+}
+function pick(i){
+ const s=read('rta-helper-v2'), owned=new Set([...(s.manualOwned||[]),...(s.fribbels?.heroes||[]).map(h=>h.code)]);
+ const choose=h=>{slots[i]=h;save();$('dialog').close();draw()};
+ const search=$('#search'), filter=$('#owned'), list=$('#results');
+ search.value='';filter.checked=false;
+ function refresh(){
+  list.replaceChildren();list.scrollTop=0;
+  for(const h of heroes){
+   if((filter.checked&&!owned.has(h.code))||slots.includes(h)||!h.name.toLowerCase().includes(search.value.trim().toLowerCase()))continue;
+   const b=el('button'), desc=el('span',h.name);desc.append(el('small',[h.element,h.role].filter(Boolean).join(' · ')));
+   b.append(face(h),desc);b.onclick=()=>choose(h);list.append(b)
+  }
+  if(!list.children.length)list.textContent=filter.checked?'No matches. Check your RTA roster or untick Owned.':'No unused heroes match.'
+ }
+ search.oninput=filter.onchange=refresh;$('#remove').onclick=()=>choose(null);
+ refresh();$('dialog').showModal()
+}
+$('#example').onclick=()=>{
+ if(slots.some(Boolean)&&!confirm('Replace your six slots with example teams?'))return;
+ slots=['Harsetti','Belian','Haru','Boss Arunka','School Nurse Yulha','Genesis Ras'].map(name=>heroes.find(h=>h.name===name));
+ save();draw()
+};
+const modules={guild:['Guild War','War log & counters'],rta:['RTA','Draft & roster'],gear:['Gear','Sort & upgrade'],pve:['PvE','Teams & runs'],summon:['Summon','Simulate pulls'],cards:['Cards','Online gallery']};
+for(const [id,[name,detail]] of Object.entries(modules)){
+ const b=el('button',name);b.append(el('small',detail));b.onclick=()=>location.hash=id;$('#tools').append(b)
+}
+$('#war').onclick=()=>location.hash='guild';
+$('#back').onclick=()=>location.hash='';
+function route(){
+ $('iframe')?.remove();
+ const [id,fragment='']=location.hash.slice(1).split('#'), open=Object.hasOwn(modules,id);
+ $('main').hidden=open;$('#back').hidden=!open;$('#save').hidden=open;
+ $('#title').textContent=open?modules[id][0]:'Orbis Lens';
+ if(!open)return;
+ const frame=el('iframe');frame.title=modules[id][0];
+ frame.onload=()=>{
+  const doc=frame.contentDocument;if(!doc?.querySelector('main'))return;
+  doc.addEventListener('click',e=>{
+   const href=e.target.closest('a')?.getAttribute('href')||'';
+   const local=href.match(/^([a-z]+)\.html/);
+   if(id==='gear'&&href.startsWith('#autogear=')){e.preventDefault();location.hash='gear'+href;return}
+   if(local){e.preventDefault();if(Object.hasOwn(modules,local[1]))location.hash=local[1]+(href.includes('#')?href.slice(href.indexOf('#')):'');else alert('Available in the desktop app.')}
+  },true);
+  if(id==='guild'&&slots.every(Boolean)){
+   const btn=el('button','Fill from private draft','btn');
+   btn.onclick=()=>{
+    for(let i=0;i<6;i++)doc.querySelectorAll('#mydef-'+(i<3?1:2)+' .h3')[i%3].value=slots[i].name;
+   };
+   doc.querySelector('#mydef-save').before(btn)
+  }
+ };
+ frame.srcdoc=bundle.pages[id]
+ .replace('href="docs/GUILD_SETUP.md"', 'href="https://github.com/MEZTKING/Orbis-Lens/blob/ccr-2c9db930-kqvr1r/docs/GUILD_SETUP.md"')
+ .replace('Invite links carry the config, so guildmates don\'t need to paste anything.', 'Use the same guild code and config on each device.').replace(/<link[^>]+(?:css\/styles.css|icon.svg)[^>]*>/g,'')
+ .replace('</head>',()=>'<script>if(parent.temporaryStorage)Object.defineProperty(window,"localStorage",{value:parent.localStorage});window.mobileFragment=decodeURIComponent("'+encodeURIComponent(fragment?'#'+fragment:'')+'")<\/script><style>'+bundle.css+'</style></head>')
+ .replaceAll('this PC','this device')
+ .replace(/<script src="(js\/[^"]+)"><\/script>/g,(_,src)=>'<script>'+(src==='js/gear-app.js'||src==='js/app.js'
+   ?bundle.scripts[src].replaceAll('location.hash','window.mobileFragment'):bundle.scripts[src]).replace(/<\/script/gi,'<\\/script')+'<\/script>');
+ document.body.append(frame)
+}
+if(temporary)$('#save').textContent='Session only'
+window.onhashchange=route;draw();route();
+</script></html>

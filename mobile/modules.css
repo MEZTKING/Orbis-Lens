@@ -1,0 +1,17 @@
+.appbar,.desktop-only,[data-tab="auto"],[data-diag-copy],.card:has(#gs-scan),.card:has(#forge-start),a[href="live.html"]{display:none!important}
+.topbar:has(.tabs){padding:6px 10px}
+.topbar:not(:has(.tabs)){display:none}
+.topbar .tabs{flex-wrap:nowrap;overflow-x:auto;border:none;gap:4px}
+.tabs .tab{flex:none}
+main{padding:10px;overflow-wrap:anywhere}
+.card,.table-wrap,.btn-row>*{min-width:0;max-width:100%}
+.card,.table-wrap{overflow-x:auto}
+.btn,.tab,select,input:not([type=checkbox],[type=radio],[type=range]){min-height:44px}
+input,select,textarea{font-size:16px;max-width:100%}
+@media(max-width:640px){
+ .card{padding:12px}
+ .btn-row{flex-wrap:wrap}
+ .cards,.src-grid{grid-template-columns:minmax(0,1fr)}
+}
+#shop-card,#forge-card,#pc-tool-card,#gw-pip,#pip-btn,#gw-watch-read,#gw-screen,#guild-invite{display:none!important}
+main:has(#pc-gallery-card)>p:first-child{display:none}
